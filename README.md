@@ -1,93 +1,134 @@
-# aqapp
+# AQapp
 
+This is an Android application for controlling and configuring an automated aquarium. The app is written in Rust, using [Tauri](https://tauri.app/) and [Dioxus](https://dioxuslabs.com/).
 
+## 📌 Getting Started
+A step-by-step guide on installing the necessary dependencies for a Tauri project. 
 
-## Getting started
+👉 Find current information and alternative installation paths on the official website: [Tauri Prerequisites](https://tauri.app/start/prerequisites/)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## ⚙️ System Dependencies
+- [Linux](#linux)
+- [Windows](#windows)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Linux
+Here are the required dependencies for some popular distributions:
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+```sh
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev \
+  build-essential \
+  curl \
+  wget \
+  file \
+  libxdo-dev \
+  libssl-dev \
+  libayatana-appindicator3-dev \
+  librsvg2-dev
 ```
-cd existing_repo
-git remote add origin https://gitlab.oth-regensburg.de/trj31700/aqapp.git
-git branch -M main
-git push -uf origin main
+
+👉 Next: [Install Rust](#install-rust)
+
+---
+
+## Windows
+### 🔧 Install Microsoft C++ Build Tools
+1. Download [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/de/visual-cpp-build-tools/).
+2. During installation, select the **“Desktop development with C++”** option.
+
+---
+
+## Install Rust
+
+### Windows
+Download and install [Rust](https://www.rust-lang.org/tools/install).
+
+### Linux
+Install Rust via `rustup`:
+
+```sh
+curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
 ```
 
-## Integrate with your tools
+---
 
-- [ ] [Set up project integrations](https://gitlab.oth-regensburg.de/trj31700/aqapp/-/settings/integrations)
+## Configure for Android
 
-## Collaborate with your team
+### 1️⃣ Install Android Studio
+Download and install [Android Studio](https://developer.android.com/studio?hl=en).
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### 2️⃣ Set `JAVA_HOME` Environment Variable
 
-## Test and Deploy
+#### Linux
+```sh
+export JAVA_HOME=/opt/android-studio/jbr
+```
 
-Use the built-in continuous integration in GitLab.
+#### Windows
+```sh
+[System.Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\\Program Files\\Android\\Android Studio\\jbr", "User")
+```
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+### 3️⃣ Install Android SDK & Tools
 
-***
+📌 **The following components must be installed via the SDK Manager:**
 
-# Editing this README
+- **Android SDK Platform**  
+- **Android SDK Platform-Tools**  
+- **NDK (Side by Side)**  
+- **Android SDK Build-Tools**  
+- **Android SDK Command-line Tools**  
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+#### 📋 Installation Steps
+1. **Open Android Studio**
+2. Navigate to **Tools** > **SDK Manager**
+3. In **SDK Platforms**, select the latest **Android SDK Platform**
+4. Switch to the **SDK Tools** tab
+5. Select the following items:
+   - Android SDK Platform-Tools
+   - NDK (Side by Side)
+   - Android SDK Build-Tools
+   - Android SDK Command-line Tools
+6. Click **“Apply”** and wait for the installation to complete
 
-## Suggestions for a good README
+### 4️⃣ Set `ANDROID_HOME` and `NDK_HOME`
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+#### Linux
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export NDK_HOME="$ANDROID_HOME/ndk/$(ls -1 $ANDROID_HOME/ndk)"
+```
 
-## Name
-Choose a self-explaining name for your project.
+#### Windows
+```sh
+[System.Environment]::SetEnvironmentVariable("ANDROID_HOME", "$env:LocalAppData\\Android\\Sdk", "User")
+$VERSION = Get-ChildItem -Name "$env:LocalAppData\\Android\\Sdk\\ndk"
+[System.Environment]::SetEnvironmentVariable("NDK_HOME", "$env:LocalAppData\\Android\\Sdk\\ndk\\$VERSION", "User")
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### 5️⃣ Add Android Targets with `rustup`
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+```
+### 6️⃣ Install Dioxus
+```
+cargo install dioxus-cli --locked
+```
+### 🎉 **Congratulations, you've installed everything and can start with the project!**
+Run the application with the command:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+cd AQappPath
+cargo tauri android dev
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## 🚀 Tips
+Here are some links that may be useful for working with the project:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### Create a new project
+If you want to learn how to create a new project, [visit the website](https://tauri.app/start/create-project/#using-create-tauri-app).
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Dioxus 
+Here you can find the [Dioxus documentation](https://dioxuslabs.com/learn/0.6/).
