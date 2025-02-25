@@ -1,12 +1,24 @@
 [application]
-name = "aqapp-ui"
-default_platform = "web"
-out_dir = "dist"
-asset_dir = "assets"
+
+# App (Project) Name
+name = "a-qtest"
 
 [web.app]
-title = "Tauri + Dioxus App"
 
-[web.watcher]
-reload_html = true
-watch_path = ["src", "assets"]
+# HTML title tag content
+title = "a-qtest"
+
+# include `assets` in web platform
+[web.resource]
+
+# Additional CSS style files
+style = []
+
+# Additional JavaScript files
+script = []
+
+[web.resource.dev]
+
+# Javascript code file
+# serve: [dev-server] only
+script = []

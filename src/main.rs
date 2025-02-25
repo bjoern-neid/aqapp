@@ -1,10 +1,35 @@
-mod app;
+mod components;
+mod backend;
 
-use app::App;
 use dioxus::prelude::*;
-use dioxus_logger::tracing::Level;
+use components::*;
+static CSS: Asset = asset!("/assets/main.css");
+
+#[derive(Routable, PartialEq, Clone)]
+enum Route {
+    #[layout(NavBar)]
+    #[route("/")]
+    MenuView, 
+
+    #[route("/connect")]
+    Connect,
+
+    #[route("/loadcfg")]
+    LoadConfig,
+
+    #[route("/actions")]
+    ActionsView,
+}
 
 fn main() {
-    dioxus_logger::init(Level::INFO).expect("failed to init logger");
-    launch(App);
+    dioxus::launch(App);
+}
+
+#[component]
+fn App() -> Element {
+    rsx! {
+        document::Stylesheet { href: CSS }
+        
+        Router::<Route> {}
+    }
 }
