@@ -1,5 +1,6 @@
 mod components;
 mod backend;
+mod bf;
 
 use dioxus::prelude::*;
 use components::*;
