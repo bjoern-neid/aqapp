@@ -117,6 +117,24 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 cargo install dioxus-cli --locked
 ```
 
+An error similar to the one below might occur:
+```
+CMake Error at CMakeLists.txt:4 (cmake_minimum_required):
+    Compatibility with CMake < 3.5 has been removed from CMake.
+
+    Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+    to tell CMake that the project requires at least <min> but has been updated
+    to work with policies introduced by <max> or earlier.
+
+    Or, add -DCMAKE_POLICY_VERSION_MINIMUM=3.5 to try configuring anyway.
+```
+
+To fix this, install dioxus-cli from a binary (without building it yourself) using cargo-binstall.
+```
+cargo install cargo-binstall
+cargo binstall dioxus-cli
+```
+
 ### 7️⃣ Verify your setup
 ```
 dx --version
