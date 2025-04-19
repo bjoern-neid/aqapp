@@ -20,6 +20,9 @@ enum Route {
 
     #[route("/actions")]
     ActionsView,
+
+    #[route("/aquariums")]
+    AquariumsView,
 }
 
 fn main() {

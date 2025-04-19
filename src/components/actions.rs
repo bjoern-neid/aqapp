@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
 use dioxus::hooks::*; 
+use rust_i18n::t;
+rust_i18n::i18n!("locales");
+
 #[component]
 pub fn ActionsView() -> Element {
 
