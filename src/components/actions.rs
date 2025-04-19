@@ -1,14 +1,9 @@
 use dioxus::prelude::*;
 use dioxus::hooks::*; 
-use rust_i18n::t;
-rust_i18n::i18n!("locales");
-
+use aqlib::*;
+use crate::bf::backendfunctions::run_actions;
 #[component]
 pub fn ActionsView() -> Element {
-
-    // Handler für den Button
-    let on_start_click = move |_| {
-    };
 
     rsx! {
         div {
@@ -35,10 +30,13 @@ pub fn ActionsView() -> Element {
                 }
 
                 button {
-                    id: "start-button",
-                    onclick: on_start_click,
-                    "Start"
+                        id: "start-button",
+                        onclick: move |_| {
+                            spawn(async move {
+                                run_actions().await;
+                            });
                 }
+            }
             }
         }
     }
