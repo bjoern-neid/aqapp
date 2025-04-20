@@ -1,6 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Aquariums {
+    pub aquariums: Vec<Aquarium>
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquarium {
     #[serde(default)]
     pub id: String,
