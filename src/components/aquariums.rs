@@ -12,19 +12,20 @@ rust_i18n::i18n!("locales");
 pub fn AquariumsView() -> Element {
 
     let mut my_aquariums = Aquariums {aquariums: Vec::new()};
-    let aquarium = use_signal(|| Aquarium {id: Uuid::new_v4().to_string(), name: "aquarium1".to_string(), volume_liters: 5.0, floor_height_cm: None});
 
-    let mut aquariums_json = use_persistent("aquariums", || "".to_string());
-    let on_start_click = move |_| {
-        my_aquariums.aquariums.push(aquarium());
-        let aquarium_json = serde_json::to_string(&my_aquariums).unwrap();
-        aquariums_json.set(aquarium_json);
-    };
+    let empty_aquariums = Aquariums {aquariums: Vec::new()};
+    let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
+    let mut aquariums_json = use_persistent("aquariums", || empty_aquariums_json);
 
-    let on_read_click = move |_| {
-        let aquarium_json = aquariums_json();
-        let aquarium = serde_json::from_str::<Aquariums>(&aquarium_json).unwrap();
-        dioxus::logger::tracing::info!("{:?}", aquarium);
+    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
+
+    let on_add_aquarium_click = move |_| {
+        let new_aquarium = Aquarium {id: Uuid::new_v4().to_string(), name: "aquarium1".to_string(), volume_liters: 5.0, floor_height_cm: None};
+
+        let mut aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
+        aquariums.aquariums.push(new_aquarium);
+        let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
+        aquariums_json.set(new_aquarium_json);
     };
 
     rsx! {
@@ -33,19 +34,21 @@ pub fn AquariumsView() -> Element {
 
             label {
                 class: "input-label",
-                {aquariums_json()}
+                {t!("Aquariums_MyAquariums")}
+            }
+
+            ul {
+                for aquarium in &existing_aquariums.aquariums {
+                    li {
+                        "{aquarium.name}"
+                    }
+                }
             }
 
             button {
-                id: "start-button",
-                onclick: on_start_click,
-                "Start"
-            }
-
-            button {
-                id: "start-button",
-                onclick: on_read_click,
-                "Read"
+                id: "add-aquarium-button",
+                onclick: on_add_aquarium_click,
+                {t!("Aquariums_AddNewAquarium")}
             }
         }
     }
