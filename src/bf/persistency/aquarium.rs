@@ -50,10 +50,10 @@ pub fn get_aquarium(id: String) -> Option<Aquarium> {
     return aquariums.aquariums.get(&id).cloned();
 }
 
-pub fn save_aquarium(aquarium: Aquarium) -> () {
+pub fn save_aquarium(aquarium: &Aquarium) -> () {
     let mut json = get_aquariums_signal();
     let mut aquariums = get_existing_aquariums(&json);
-    aquariums.aquariums.insert(aquarium.id.clone(), aquarium);
+    aquariums.aquariums.insert(aquarium.id.clone(), aquarium.clone());
 
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
     json.set(new_aquarium_json);

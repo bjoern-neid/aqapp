@@ -11,13 +11,20 @@ rust_i18n::i18n!("locales");
 #[component]
 pub fn EditAquariumView(id: String) -> Element {
 
+    let mut volume_error = use_signal(|| "".to_string());
+    let mut floor_height_error = use_signal(|| "".to_string());
+    let mut name_error = use_signal(|| "".to_string());
+
     let aquarium = get_aquarium(id);
     match aquarium {
         Some(aquarium) => {
-            let mut aquarium_signal = use_signal(|| aquarium);
+            let mut aquarium_signal = use_signal(|| aquarium.clone());
+            let mut input_volume = use_signal(|| aquarium.volume_liters.clone().to_string());
+            let mut input_floor_height = use_signal(|| aquarium.floor_height_cm.map(|v| v.to_string()).unwrap_or("".to_string()));
+            let mut input_name = use_signal(|| aquarium.name.clone());
 
             let on_save_aquarium_click = move |_| {
-                save_aquarium(aquarium_signal());
+                save_aquarium(&aquarium_signal());
             };
 
             rsx! {
@@ -35,12 +42,27 @@ pub fn EditAquariumView(id: String) -> Element {
                             r#type: "text",
                             id: "aquarium-name",
                             name: "aquarium-name",
-                            value: "{aquarium_signal().name}",
+                            value: "{input_name()}",
                             oninput: move |event| {
                                 let mut aquarium = aquarium_signal();
-                                aquarium.name = event.value();
-                                aquarium_signal.set(aquarium)
-                                },
+                                let input_value = event.value();
+                                input_name.set(input_value.clone());
+                                if input_value.is_empty() {
+                                    name_error.set("Name must not be empty".to_string());
+                                }
+                                else {
+                                    aquarium.name = input_value;
+                                    aquarium_signal.set(aquarium);
+                                    name_error.set("".to_string());
+                                }
+                            },
+                        }
+
+                        if !name_error().is_empty() {
+                            div {
+                                class: "input-validation-error",
+                                "{name_error()}"
+                            }
                         }
 
                         label {
@@ -51,12 +73,29 @@ pub fn EditAquariumView(id: String) -> Element {
                             r#type: "number",
                             id: "aquarium-volume",
                             name: "aquarium-volume",
-                            value: "{aquarium_signal().volume_liters}",
+                            value: "{input_volume()}",
                             oninput: move |event| {
                                 let mut aquarium = aquarium_signal();
-                                aquarium.volume_liters = event.value().parse::<f32>().unwrap();
-                                aquarium_signal.set(aquarium)
+                                let input_value = event.value();
+                                input_volume.set(input_value.clone());
+                                let parsed_value = input_value.parse::<f32>();
+                                match parsed_value {
+                                    Ok(value) => {
+                                        aquarium.volume_liters = value;
+                                        aquarium_signal.set(aquarium);
+                                        volume_error.set("".to_string())
+                                    }
+                                    Err(error) => {
+                                        volume_error.set("Volume must be a floating point number".to_string());
+                                    }
+                                }
                             },
+                        }
+                        if !volume_error().is_empty() {
+                            div {
+                                class: "input-validation-error",
+                                "{volume_error()}"
+                            }
                         }
 
                         label {
@@ -65,17 +104,39 @@ pub fn EditAquariumView(id: String) -> Element {
                         }
                         
                         input {
-                            r#type: "number",
+                            r#type: "text",
                             id: "aquarium-floor-height",
                             name: "aquarium-floor-height",
                             placeholder: "{t!(\"EditAquarium_Optional\")}",
-                            value: "{aquarium_signal().floor_height_cm.map(|v| v.to_string()).unwrap_or(\"\".to_string())}",
+                            value: "{input_floor_height()}",
                             oninput: move |event| {
                                 let mut aquarium = aquarium_signal();
-                                let input_height = event.value().parse::<f32>().ok();
-                                aquarium.floor_height_cm = input_height;
-                                aquarium_signal.set(aquarium)
+                                let input_value = event.value();
+                                input_floor_height.set(input_value.clone());
+                                if input_value.is_empty() {
+                                    aquarium.floor_height_cm = None;
+                                    floor_height_error.set("".to_string());
+                                    return;
+                                }
+                                let parsed_value = input_value.parse::<f32>();
+                                match parsed_value {
+                                    Ok(value) => {
+                                        aquarium.floor_height_cm = Some(value);
+                                        aquarium_signal.set(aquarium);
+                                        floor_height_error.set("".to_string())
+                                    }
+                                    Err(error) => {
+                                        floor_height_error.set("Floor height must be a floating point number".to_string());
+                                    }
+                                }
                             },
+                        }
+
+                        if !floor_height_error().is_empty() {
+                            div {
+                                class: "input-validation-error",
+                                "{floor_height_error()}"
+                            }
                         }
 
                         button {
