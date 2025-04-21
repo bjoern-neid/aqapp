@@ -4,6 +4,7 @@ mod bf;
 
 use dioxus::prelude::*;
 use components::*;
+use crate::bf::persistency::aquarium::Aquarium;
 static CSS: Asset = asset!("/assets/main.css");
 
 #[derive(Routable, PartialEq, Clone)]
@@ -21,8 +22,12 @@ enum Route {
     #[route("/actions")]
     ActionsView,
 
-    #[route("/aquariums")]
-    AquariumsView,
+    #[nest("/aquariums")]
+        #[route("/")]
+        AquariumsView,
+        #[route("/edit/:id")]
+        EditAquariumView {id: String}
+    // #[end_nest] missing here?
 }
 
 fn main() {

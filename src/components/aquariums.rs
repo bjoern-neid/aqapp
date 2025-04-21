@@ -5,50 +5,53 @@ use rust_i18n::t;
 use crate::bf::persistency::aquarium;
 use crate::bf::persistency::aquarium::*;
 use uuid::Uuid;
+use crate::Route;
 
 rust_i18n::i18n!("locales");
 
 #[component]
 pub fn AquariumsView() -> Element {
 
-    let mut my_aquariums = Aquariums {aquariums: Vec::new()};
+    let aquariums_json = get_aquariums_signal();
 
-    let empty_aquariums = Aquariums {aquariums: Vec::new()};
-    let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
-    let mut aquariums_json = use_persistent("aquariums", || empty_aquariums_json);
-
-    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
+    let existing_aquariums = get_existing_aquariums(&aquariums_json);
 
     let on_add_aquarium_click = move |_| {
-        let new_aquarium = Aquarium {id: Uuid::new_v4().to_string(), name: "aquarium1".to_string(), volume_liters: 5.0, floor_height_cm: None};
-
-        let mut aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
-        aquariums.aquariums.push(new_aquarium);
-        let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
-        aquariums_json.set(new_aquarium_json);
+        add_aquarium(aquariums_json);
     };
 
     rsx! {
         div {
             id: "aquariums-view-container", 
 
-            label {
-                class: "input-label",
-                {t!("Aquariums_MyAquariums")}
-            }
+            div {
+                id: "aquariums-form",
 
-            ul {
-                for aquarium in &existing_aquariums.aquariums {
-                    li {
-                        "{aquarium.name}"
+                label {
+                    class: "input-label",
+                    {t!("Aquariums_MyAquariums")}
+                }
+    
+                ul {
+                    for aquarium in existing_aquariums.aquariums.values() {
+                        li {
+                            "{aquarium.name}  "
+                            Link {
+                                id: "edit-aquarium-button",
+                                to: Route::EditAquariumView {
+                                    id: {aquarium.id.clone()}
+                                },
+                                {t!("Aquariums_Edit")}
+                            }
+                        }
                     }
                 }
-            }
-
-            button {
-                id: "add-aquarium-button",
-                onclick: on_add_aquarium_click,
-                {t!("Aquariums_AddNewAquarium")}
+    
+                button {
+                    id: "add-aquarium-button",
+                    onclick: on_add_aquarium_click,
+                    {t!("Aquariums_AddNewAquarium")}
+                }
             }
         }
     }

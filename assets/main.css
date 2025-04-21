@@ -377,3 +377,30 @@ body {
 #start-button:focus {
     outline: none;         
 }
+
+#aquariums-view-container {
+    display: flex;
+    justify-content: center;  
+    align-items: center;      
+    height: 80vh;     
+}
+
+#aquariums-form {
+    background-color: #3d0436;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 400px;
+}
+
+#add-aquarium-button {
+    background-color: #5e81f4; 
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    color: #fff;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
