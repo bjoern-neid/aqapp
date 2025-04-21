@@ -40,7 +40,42 @@ pub fn EditAquariumView(id: String) -> Element {
                             oninput: move |event| {
                                 let mut aquarium = reference();
                                 aquarium.name = event.value();
-                                 reference.set(aquarium)
+                                reference.set(aquarium)
+                                },
+                        }
+
+                        label {
+                            class: "input-label",
+                            "Volume [l]:"
+                        }
+                        input {
+                            r#type: "number",
+                            id: "aquarium-volume",
+                            name: "aquarium-volume",
+                            placeholder: "Volume [l]",
+                            value: "{reference().volume_liters}",
+                            oninput: move |event| {
+                                let mut aquarium = reference();
+                                aquarium.volume_liters = event.value().parse::<f32>().unwrap();
+                                reference.set(aquarium)
+                            },
+                        }
+
+                        label {
+                            class: "input-label",
+                            "Floor height [cm]:"
+                        }
+                        input {
+                            r#type: "number",
+                            id: "aquarium-floor-height",
+                            name: "aquarium-floor-height",
+                            placeholder: "Floor height (optional)",
+                            value: "{reference().floor_height_cm.map(|v| v.to_string()).unwrap_or(\"\".to_string())}",
+                            oninput: move |event| {
+                                let mut aquarium = reference();
+                                let input_height = event.value().parse::<f32>().ok();
+                                aquarium.floor_height_cm = input_height;
+                                reference.set(aquarium)
                                 },
                         }
 
