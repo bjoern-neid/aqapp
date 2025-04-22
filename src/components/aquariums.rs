@@ -16,10 +16,6 @@ pub fn AquariumsView() -> Element {
 
     let existing_aquariums = get_existing_aquariums(&aquariums_json);
 
-    let on_add_aquarium_click = move |_| {
-        add_aquarium(aquariums_json);
-    };
-
     rsx! {
         div {
             id: "aquariums-view-container", 
@@ -46,12 +42,15 @@ pub fn AquariumsView() -> Element {
                         }
                     }
                 }
-    
-                button {
+
+                Link {
                     id: "add-aquarium-button",
-                    onclick: on_add_aquarium_click,
+                    to: Route::EditAquariumView {
+                        id: {"add".to_string()}
+                    },
                     {t!("Aquariums_AddNewAquarium")}
                 }
+
             }
         }
     }
