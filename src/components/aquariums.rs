@@ -4,6 +4,8 @@ use dioxus_sdk::storage::use_persistent;
 use rust_i18n::t;
 use crate::bf::persistency::aquarium;
 use crate::bf::persistency::aquarium::*;
+use crate::components::edit_aquarium;
+use crate::components::ADD_AQUARIUM_PATH;
 use uuid::Uuid;
 use crate::Route;
 
@@ -46,7 +48,7 @@ pub fn AquariumsView() -> Element {
                 Link {
                     id: "add-aquarium-button",
                     to: Route::EditAquariumView {
-                        id: {"add".to_string()}
+                        id: {ADD_AQUARIUM_PATH.to_string()}
                     },
                     {t!("Aquariums_AddNewAquarium")}
                 }

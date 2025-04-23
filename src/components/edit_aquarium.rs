@@ -8,21 +8,19 @@ use uuid::Uuid;
 
 rust_i18n::i18n!("locales");
 
+pub const ADD_AQUARIUM_PATH: &str = "add";
+
 #[component]
 pub fn EditAquariumView(id: String) -> Element {
 
-    let mut volume_error = use_signal(|| "".to_string());
-    let mut floor_height_error = use_signal(|| "".to_string());
-    let mut name_error = use_signal(|| "".to_string());
-
-    if id.eq("add") {
+    if id.eq(ADD_AQUARIUM_PATH) {
         return render_view(Aquarium::new());
     }
     else {
         let aquarium = get_aquarium(id);
         match aquarium {
             Some(aquarium) => {
-                let mut aquarium_builder = AquariumBuilder::from(&aquarium);
+                let aquarium_builder = AquariumBuilder::from(&aquarium);
                 return render_view(aquarium_builder);
             }
             None => {
