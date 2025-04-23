@@ -44,8 +44,59 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut input_floor_height = use_signal(|| aquarium_builder.floor_height_cm.map(|v| v.to_string()).unwrap_or("".to_string()));
     let mut input_name = use_signal(|| aquarium_builder.name.clone());
 
+    let mut validate_input = move || {
+        let mut valid = true;
+        let mut aquarium = aquarium_builder_signal();
+        // Name
+        let name = input_name();
+        if name.is_empty() {
+            name_error.set("Name must not be empty".to_string());
+            valid = false;
+        }
+        else {
+            aquarium.name(name);
+            name_error.set("".to_string());
+        }
+        // Volume
+        let parsed_volume = input_volume().parse::<f32>();
+        match parsed_volume {
+            Ok(volume) => {
+                aquarium.volume_liters(volume);
+                volume_error.set("".to_string())
+            }
+            Err(error) => {
+                volume_error.set("Volume must be a floating point number".to_string());
+                valid = false;
+            }
+        }
+        // Floor height
+        let floor_height = input_floor_height();
+        if floor_height.is_empty() {
+            aquarium.floor_height_cm(None);
+            floor_height_error.set("".to_string());
+        }
+        else {
+            let parsed_value = floor_height.parse::<f32>();
+            match parsed_value {
+                Ok(value) => {
+                    aquarium.floor_height_cm(Some(value));
+                    floor_height_error.set("".to_string())
+                }
+                Err(error) => {
+                    floor_height_error.set("Floor height must be a floating point number".to_string());
+                    valid = false;
+                }
+            }
+        }
+
+        aquarium_builder_signal.set(aquarium);
+        return valid;
+    };
+
     let on_save_aquarium_click = move |_| {
-        save_aquarium(&aquarium_builder_signal().build());
+        if(validate_input()) {
+            save_aquarium(&aquarium_builder_signal().build());
+        }
     };
 
     rsx! {
@@ -65,17 +116,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     name: "aquarium-name",
                     value: "{input_name()}",
                     oninput: move |event| {
-                        let mut aquarium = aquarium_builder_signal();
                         let input_value = event.value();
-                        input_name.set(input_value.clone());
-                        if input_value.is_empty() {
-                            name_error.set("Name must not be empty".to_string());
-                        }
-                        else {
-                            aquarium.name(input_value);
-                            aquarium_builder_signal.set(aquarium);
-                            name_error.set("".to_string());
-                        }
+                        input_name.set(input_value);
                     },
                 }
 
@@ -96,20 +138,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     name: "aquarium-volume",
                     value: "{input_volume()}",
                     oninput: move |event| {
-                        let mut aquarium = aquarium_builder_signal();
                         let input_value = event.value();
-                        input_volume.set(input_value.clone());
-                        let parsed_value = input_value.parse::<f32>();
-                        match parsed_value {
-                            Ok(value) => {
-                                aquarium.volume_liters(value);
-                                aquarium_builder_signal.set(aquarium);
-                                volume_error.set("".to_string())
-                            }
-                            Err(error) => {
-                                volume_error.set("Volume must be a floating point number".to_string());
-                            }
-                        }
+                        input_volume.set(input_value);
                     },
                 }
                 if !volume_error().is_empty() {
@@ -131,26 +161,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     placeholder: "{t!(\"EditAquarium_Optional\")}",
                     value: "{input_floor_height()}",
                     oninput: move |event| {
-                        let mut aquarium = aquarium_builder_signal();
                         let input_value = event.value();
-                        input_floor_height.set(input_value.clone());
-                        if input_value.is_empty() {
-                            aquarium.floor_height_cm(None);
-                            aquarium_builder_signal.set(aquarium);
-                            floor_height_error.set("".to_string());
-                            return;
-                        }
-                        let parsed_value = input_value.parse::<f32>();
-                        match parsed_value {
-                            Ok(value) => {
-                                aquarium.floor_height_cm(Some(value));
-                                aquarium_builder_signal.set(aquarium);
-                                floor_height_error.set("".to_string())
-                            }
-                            Err(error) => {
-                                floor_height_error.set("Floor height must be a floating point number".to_string());
-                            }
-                        }
+                        input_floor_height.set(input_value);
                     },
                 }
 
