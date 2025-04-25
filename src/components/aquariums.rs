@@ -13,10 +13,10 @@ rust_i18n::i18n!("locales");
 
 #[component]
 pub fn AquariumsView() -> Element {
-
+    let router = router();
     let aquariums_json = get_aquariums_signal();
-
     let existing_aquariums = get_existing_aquariums(&aquariums_json);
+    let aquariums_signal = use_signal(|| existing_aquariums.clone());
 
     rsx! {
         div {
@@ -31,13 +31,13 @@ pub fn AquariumsView() -> Element {
                 }
     
                 ul {
-                    for aquarium in existing_aquariums.aquariums.values() {
+                    for aquarium in existing_aquariums.aquariums.clone().into_values() {
                         li {
                             "{aquarium.name}  "
-                            Link {
-                                id: "edit-aquarium-button",
-                                to: Route::EditAquariumView {
-                                    id: {aquarium.id.clone()}
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router.push(Route::EditAquariumView {id: {aquarium.id.clone()}});
                                 },
                                 {t!("Aquariums_Edit")}
                             }
@@ -45,10 +45,10 @@ pub fn AquariumsView() -> Element {
                     }
                 }
 
-                Link {
+                button {
                     class: "button primary-button",
-                    to: Route::EditAquariumView {
-                        id: {ADD_AQUARIUM_PATH.to_string()}
+                    onclick: move |_| {
+                        router.push(Route::EditAquariumView {id: {ADD_AQUARIUM_PATH.to_string()}});
                     },
                     {t!("Aquariums_AddNewAquarium")}
                 }

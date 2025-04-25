@@ -1,10 +1,7 @@
 use dioxus::prelude::*;
-use dioxus::hooks::*; 
-use dioxus_sdk::storage::use_persistent;
 use rust_i18n::t;
-use crate::bf::persistency::aquarium;
 use crate::bf::persistency::aquarium::*;
-use uuid::Uuid;
+use crate::Route;
 
 rust_i18n::i18n!("locales");
 
@@ -43,6 +40,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut input_volume = use_signal(|| aquarium_builder.volume_liters.clone().map(|v| v.to_string()).unwrap_or("".to_string()));
     let mut input_floor_height = use_signal(|| aquarium_builder.floor_height_cm.map(|v| v.to_string()).unwrap_or("".to_string()));
     let mut input_name = use_signal(|| aquarium_builder.name.clone());
+
+    let router = router();
 
     let mut validate_input = move || {
         let mut valid = true;

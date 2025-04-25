@@ -388,3 +388,7 @@ body {
 .menu-button:active {
     background-color: #2a0020;  /* Noch dunkleres Lila bei Klick */
 }
+
+.button-small {
+    padding: 4px;
+}
