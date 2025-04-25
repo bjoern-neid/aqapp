@@ -46,7 +46,7 @@ pub fn AquariumsView() -> Element {
                 }
 
                 Link {
-                    id: "add-aquarium-button",
+                    class: "button primary-button",
                     to: Route::EditAquariumView {
                         id: {ADD_AQUARIUM_PATH.to_string()}
                     },

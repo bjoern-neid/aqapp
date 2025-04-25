@@ -41,7 +41,7 @@ pub fn LoadConfig() -> Element {
                 }
                 button {
                     onclick: loadCfg,
-                    class: "primary-button",
+                    class: "button primary-button",
                     "Upload Config"
                 }
             }

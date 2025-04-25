@@ -56,7 +56,7 @@ pub fn Connect() -> Element {
                             }
                         });
                     },    
-                    class: "primary-button",
+                    class: "button primary-button",
                     "Connect"
                 }
                 // Dropdown-Menu  SSIDs
@@ -108,7 +108,7 @@ pub fn Connect() -> Element {
                             }
                         });
                     },
-                    class: "primary-button",
+                    class: "button primary-button",
                     "Connect to WiFi"
                 }
             }

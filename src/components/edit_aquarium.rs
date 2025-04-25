@@ -174,7 +174,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 }
 
                 button {
-                    id: "save-aquarium-button",
+                    class: "button primary-button",
                     onclick: on_save_aquarium_click,
                     {t!("EditAquarium_Save")}
                 }
