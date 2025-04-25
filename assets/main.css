@@ -212,27 +212,6 @@ body {
     box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
 }
 
-#connect-button {
-    background-color: #5e81f4; 
-    padding: 12px;
-    border-radius: 8px;
-    border: none;
-    color: #fff;
-    font-size: 1.2rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-#connect-button:hover {
-    background-color: #4c70e0; 
-    transform: translateY(-2px);
-}
-
-#connect-button:active {
-    background-color: #3a5bbf;
-    transform: translateY(2px); 
-}
-
 /*###############################################################################
  *
  *   LoadConfig View
@@ -273,28 +252,6 @@ body {
     color: #eaeee9;
     outline: none;
     transition: all 0.3s ease;
-}
-
-
-#loadcfg-button {
-    background-color: #5e81f4;
-    padding: 12px;
-    border-radius: 8px;
-    border: none;
-    color: #fff;
-    font-size: 1.2rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-#loadcfg-button:hover {
-    background-color: #4c70e0; 
-    transform: translateY(-2px); 
-}
-
-#loadcfg-button:active {
-    background-color: #3a5bbf; 
-    transform: translateY(2px); 
 }
 
 /*###############################################################################
@@ -410,4 +367,31 @@ body {
 
 .input-validation-error {
     color: red
+}
+
+/*###############################################################################
+ *
+ *   General styling
+ *
+#################################################################################*/
+
+.primary-button {
+    background-color: #5e81f4; 
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    color: #fff;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.primary-button:hover {
+    background-color: #4c70e0; 
+    transform: translateY(-2px);
+}
+
+.primary-button:active {
+    background-color: #3a5bbf;
+    transform: translateY(2px); 
 }
