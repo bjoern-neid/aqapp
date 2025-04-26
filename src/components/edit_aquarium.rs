@@ -8,13 +8,13 @@ rust_i18n::i18n!("locales");
 pub const ADD_AQUARIUM_PATH: &str = "add";
 
 #[component]
-pub fn EditAquariumView(id: String) -> Element {
+pub fn EditAquariumView(name: String) -> Element {
 
-    if id.eq(ADD_AQUARIUM_PATH) {
+    if name.eq(ADD_AQUARIUM_PATH) {
         return render_view(Aquarium::new());
     }
     else {
-        let aquarium = get_aquarium(id);
+        let aquarium = get_aquarium(name);
         match aquarium {
             Some(aquarium) => {
                 let aquarium_builder = AquariumBuilder::from(&aquarium);

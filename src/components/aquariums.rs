@@ -35,7 +35,7 @@ pub fn AquariumsView() -> Element {
                             button {
                                 class: "button button-small primary-button",
                                 onclick: move |_| {
-                                    router.push(Route::EditAquariumView {id: {aquarium.id.clone()}});
+                                    router.push(Route::EditAquariumView {name: {aquarium.name.clone()}});
                                 },
                                 {t!("Aquariums_Edit")}
                             }
@@ -46,7 +46,7 @@ pub fn AquariumsView() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-                        router.push(Route::EditAquariumView {id: {ADD_AQUARIUM_PATH.to_string()}});
+                        router.push(Route::EditAquariumView {name: {ADD_AQUARIUM_PATH.to_string()}});
                     },
                     {t!("Aquariums_AddNewAquarium")}
                 }

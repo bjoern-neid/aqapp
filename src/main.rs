@@ -29,8 +29,8 @@ enum Route {
     #[nest("/aquariums")]
         #[route("/")]
         AquariumsView,
-        #[route("/edit/:id")]
-        EditAquariumView {id: String}
+        #[route("/edit/:name")]
+        EditAquariumView {name: String}
     // #[end_nest] missing here?
 }
 

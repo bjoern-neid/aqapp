@@ -4,19 +4,17 @@ use dioxus::prelude::Signal;
 use dioxus::prelude::Writable;
 use uuid::Uuid;
 use dioxus_sdk::storage::use_persistent;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use dioxus::prelude::use_context;
 use dioxus::prelude::use_context_provider;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
-    pub aquariums: HashMap<String, Aquarium>
+    pub aquariums: BTreeMap<String, Aquarium>
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquarium {
-    #[serde(default)]
-    pub id: String,
     #[serde(default)]
     pub name: String,
     #[serde(default)]
@@ -27,7 +25,6 @@ pub struct Aquarium {
 
 #[derive(Clone, Debug)]
 pub struct AquariumBuilder {
-    pub id: String,
     pub name: String,
     pub volume_liters: Option<f32>,
     pub floor_height_cm: Option<f32>
@@ -41,7 +38,6 @@ pub struct AquariumsJson{
 impl Aquarium {
     pub fn new() -> AquariumBuilder {
         AquariumBuilder {
-            id: Uuid::new_v4().to_string(),
             name: "".to_string(),
             volume_liters: None,
             floor_height_cm: None
@@ -53,7 +49,6 @@ impl AquariumBuilder {
 
     pub fn from(aquarium: &Aquarium) -> AquariumBuilder {
         AquariumBuilder {
-            id: aquarium.id.clone(),
             name: aquarium.name.clone(),
             volume_liters: Some(aquarium.volume_liters.clone()),
             floor_height_cm: aquarium.floor_height_cm.clone()
@@ -77,7 +72,6 @@ impl AquariumBuilder {
 
     pub fn build(&mut self) -> Aquarium {
         Aquarium {
-            id: self.id.clone(),
             name: self.name.clone(),
             volume_liters: self.volume_liters.unwrap_or(0.0),
             floor_height_cm: self.floor_height_cm
@@ -90,7 +84,7 @@ impl AquariumBuilder {
 // It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
 // The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
 pub fn init_aquariums_context() {
-    let empty_aquariums = Aquariums {aquariums: HashMap::new()};
+    let empty_aquariums = Aquariums {aquariums: BTreeMap::new()};
     let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
     let aquariums = use_persistent("aquariums", || empty_aquariums_json);
     use_context_provider(|| AquariumsJson{signal: aquariums});
@@ -106,15 +100,15 @@ pub fn get_existing_aquariums() -> Aquariums {
     existing_aquariums
 }
 
-pub fn get_aquarium(id: String) -> Option<Aquarium> {
+pub fn get_aquarium(name: String) -> Option<Aquarium> {
     let aquariums = get_existing_aquariums();
-    return aquariums.aquariums.get(&id).cloned();
+    return aquariums.aquariums.get(&name).cloned();
 }
 
 pub fn save_aquarium(aquarium: &Aquarium) -> () {
     let mut aquariums_json = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums();
-    aquariums.aquariums.insert(aquarium.id.clone(), aquarium.clone());
+    aquariums.aquariums.insert(aquarium.name.clone(), aquarium.clone());
 
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
     aquariums_json.set(new_aquarium_json);
