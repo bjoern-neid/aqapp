@@ -2,7 +2,7 @@ mod components;
 mod backend;
 mod bf;
 
-use bf::persistency::aquarium::AquariumsJson;
+use bf::persistency::aquarium::{init_aquariums_context, AquariumsJson};
 use dioxus::prelude::*;
 use components::*;
 use dioxus_sdk::storage::use_persistent;
@@ -41,10 +41,7 @@ fn main() {
 #[component]
 fn App() -> Element {
 
-    let empty_aquariums = Aquariums {aquariums: HashMap::new()};
-    let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
-    let aquariums = use_persistent("aquariums", || empty_aquariums_json);
-    use_context_provider(|| AquariumsJson{signal: aquariums});
+    init_aquariums_context();
 
     rsx! {
         document::Stylesheet { href: CSS }

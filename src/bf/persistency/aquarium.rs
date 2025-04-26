@@ -6,6 +6,7 @@ use uuid::Uuid;
 use dioxus_sdk::storage::use_persistent;
 use std::collections::HashMap;
 use dioxus::prelude::use_context;
+use dioxus::prelude::use_context_provider;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
@@ -84,43 +85,37 @@ impl AquariumBuilder {
     }
 }
 
-
-
-pub fn get_aquariums_signal() -> Signal<String> {
+/// Initializes a persistent signal containing the JSON string describing all saved aquariums.
+/// To ensure the signal is available anywhere in the app using [use_context_provider], the function must be called in the root Dioxus component.
+// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
+// The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
+pub fn init_aquariums_context() {
     let empty_aquariums = Aquariums {aquariums: HashMap::new()};
     let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
-    return use_persistent("aquariums", || empty_aquariums_json);
+    let aquariums = use_persistent("aquariums", || empty_aquariums_json);
+    use_context_provider(|| AquariumsJson{signal: aquariums});
 }
 
-pub fn get_aquariums_from_context() -> AquariumsJson {
-    return use_context::<AquariumsJson>();
+fn get_aquariums_from_context() -> Signal<String> {
+    return use_context::<AquariumsJson>().signal;
 }
 
-pub fn get_existing_aquariums(aquariums_json: &AquariumsJson) -> Aquariums {
-    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json.signal.read()).unwrap();
+pub fn get_existing_aquariums() -> Aquariums {
+    let aquariums_json = get_aquariums_from_context();
+    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
     existing_aquariums
 }
 
-pub fn add_aquarium(mut aquariums_json: Signal<String>) -> () {
-    let new_aquarium = Aquarium {id: Uuid::new_v4().to_string(), name: "aquarium1".to_string(), volume_liters: 5.0, floor_height_cm: None};
-
-        let mut aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
-        aquariums.aquariums.insert(new_aquarium.id.clone(), new_aquarium);
-        let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
-        aquariums_json.set(new_aquarium_json);
-}
-
 pub fn get_aquarium(id: String) -> Option<Aquarium> {
-    let json = get_aquariums_from_context();
-    let aquariums = get_existing_aquariums(&json);
+    let aquariums = get_existing_aquariums();
     return aquariums.aquariums.get(&id).cloned();
 }
 
 pub fn save_aquarium(aquarium: &Aquarium) -> () {
-    let mut json = get_aquariums_from_context();
-    let mut aquariums = get_existing_aquariums(&json);
+    let mut aquariums_json = get_aquariums_from_context();
+    let mut aquariums = get_existing_aquariums();
     aquariums.aquariums.insert(aquarium.id.clone(), aquarium.clone());
 
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
-    json.signal.set(new_aquarium_json);
+    aquariums_json.set(new_aquarium_json);
 }
