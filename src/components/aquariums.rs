@@ -29,7 +29,7 @@ pub fn AquariumsView() -> Element {
                 }
     
                 ul {
-                    for aquarium in existing_aquariums.aquariums.clone().into_values() {
+                    for (_key, aquarium) in existing_aquariums.aquariums.clone().into_iter() {
                         li {
                             "{aquarium.name}  "
                             button {
