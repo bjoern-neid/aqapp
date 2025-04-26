@@ -14,9 +14,8 @@ rust_i18n::i18n!("locales");
 #[component]
 pub fn AquariumsView() -> Element {
     let router = router();
-    let aquariums_json = get_aquariums_signal();
+    let aquariums_json = get_aquariums_from_context();
     let existing_aquariums = get_existing_aquariums(&aquariums_json);
-    let aquariums_signal = use_signal(|| existing_aquariums.clone());
 
     rsx! {
         div {

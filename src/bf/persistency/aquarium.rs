@@ -1,9 +1,11 @@
+use dioxus::signals::Readable;
 use serde::{Deserialize, Serialize};
 use dioxus::prelude::Signal;
 use dioxus::prelude::Writable;
 use uuid::Uuid;
 use dioxus_sdk::storage::use_persistent;
 use std::collections::HashMap;
+use dioxus::prelude::use_context;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
@@ -28,6 +30,11 @@ pub struct AquariumBuilder {
     pub name: String,
     pub volume_liters: Option<f32>,
     pub floor_height_cm: Option<f32>
+}
+
+#[derive(Clone, Copy)]
+pub struct AquariumsJson{
+    pub signal: Signal<String>
 }
 
 impl Aquarium {
@@ -85,8 +92,12 @@ pub fn get_aquariums_signal() -> Signal<String> {
     return use_persistent("aquariums", || empty_aquariums_json);
 }
 
-pub fn get_existing_aquariums(aquariums_json: &Signal<String>) -> Aquariums {
-    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
+pub fn get_aquariums_from_context() -> AquariumsJson {
+    return use_context::<AquariumsJson>();
+}
+
+pub fn get_existing_aquariums(aquariums_json: &AquariumsJson) -> Aquariums {
+    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json.signal.read()).unwrap();
     existing_aquariums
 }
 
@@ -100,16 +111,16 @@ pub fn add_aquarium(mut aquariums_json: Signal<String>) -> () {
 }
 
 pub fn get_aquarium(id: String) -> Option<Aquarium> {
-    let json = get_aquariums_signal();
+    let json = get_aquariums_from_context();
     let aquariums = get_existing_aquariums(&json);
     return aquariums.aquariums.get(&id).cloned();
 }
 
 pub fn save_aquarium(aquarium: &Aquarium) -> () {
-    let mut json = get_aquariums_signal();
+    let mut json = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums(&json);
     aquariums.aquariums.insert(aquarium.id.clone(), aquarium.clone());
 
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
-    json.set(new_aquarium_json);
+    json.signal.set(new_aquarium_json);
 }

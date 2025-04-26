@@ -95,6 +95,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let on_save_aquarium_click = move |_| {
         if(validate_input()) {
             save_aquarium(&aquarium_builder_signal().build());
+            router.push(Route::AquariumsView);
         }
     };
 

@@ -2,9 +2,13 @@ mod components;
 mod backend;
 mod bf;
 
+use bf::persistency::aquarium::AquariumsJson;
 use dioxus::prelude::*;
 use components::*;
-use crate::bf::persistency::aquarium::Aquarium;
+use dioxus_sdk::storage::use_persistent;
+use crate::bf::persistency::aquarium::Aquariums;
+use std::collections::HashMap;
+
 static CSS: Asset = asset!("/assets/main.css");
 
 #[derive(Routable, PartialEq, Clone)]
@@ -36,6 +40,12 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+
+    let empty_aquariums = Aquariums {aquariums: HashMap::new()};
+    let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
+    let aquariums = use_persistent("aquariums", || empty_aquariums_json);
+    use_context_provider(|| AquariumsJson{signal: aquariums});
+
     rsx! {
         document::Stylesheet { href: CSS }
         
