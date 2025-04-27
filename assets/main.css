@@ -345,8 +345,10 @@ body {
 .button {
     color: #ffffff;          /* White text */
     border: none;
+    border-radius: 8px;         /* Smooth edges */
     cursor: pointer;           /* Show pointer as cursor */
     transition: all 0.3s ease; /* Smooth transition for effects */
+    font-size: 1.2rem;
 }
 
 .button:hover {
@@ -361,7 +363,6 @@ body {
     background-color: #5e81f4; 
     padding: 12px;
     border-radius: 8px;
-    font-size: 1.2rem;
 }
 
 .primary-button:hover {
@@ -375,7 +376,6 @@ body {
 .menu-button {
     background-color: #3d0436;  /* Dunkles Lila */
     padding: 10px 40px;         /* Etwas mehr Abstand für größere Buttons */
-    border-radius: 8px;         /* Weichere, rundere Ecken */
     font-size: 1.5rem;          /* Anpassung der Schriftgröße */
     text-transform: uppercase;  /* Großbuchstaben für modernen Look */
 }
@@ -393,7 +393,12 @@ body {
     padding: 4px;
 }
 
+.button-red {
+    background-color: red;
+}
+
 .table-cell-content {
     display: flex;
     justify-content: center;
+    gap: 8px;
 }

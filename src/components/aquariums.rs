@@ -30,8 +30,8 @@ pub fn AquariumsView() -> Element {
     
                 table {
                     tr {
-                        th {"Name"}
-                        th {"Edit"}
+                        th {{t!("Aquariums_Name")}}
+                        th {{t!("Aquariums_Actions")}}
                     }
                     for (_key, aquarium) in existing_aquariums.aquariums.clone().into_iter() {
                         tr {
@@ -44,11 +44,21 @@ pub fn AquariumsView() -> Element {
                                     class: "table-cell-content",
                                     button {
                                         class: "button button-small primary-button",
-                                        onclick: move |_| {
-                                            router.push(Route::EditAquariumView {name: {aquarium.name.clone()}});
+                                        onclick: {
+                                            let name = aquarium.name.clone();
+                                            move |_| {
+                                                router.push(Route::EditAquariumView {name: {name.clone()}});
+                                            }
                                         },
                                         {t!("Aquariums_Edit")}
-                                        }
+                                    }
+                                    button {
+                                        class: "button button-small button-red",
+                                        onclick: move |_| {
+                                            delete_aquarium(&aquarium.name);
+                                        },
+                                        {t!("Aquariums_Delete")}
+                                    }
                                 }
                             }
                         }
