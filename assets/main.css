@@ -392,3 +392,8 @@ body {
 .button-small {
     padding: 4px;
 }
+
+.table-cell-content {
+    display: flex;
+    justify-content: center;
+}

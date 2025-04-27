@@ -28,16 +28,28 @@ pub fn AquariumsView() -> Element {
                     {t!("Aquariums_MyAquariums")}
                 }
     
-                ul {
+                table {
+                    tr {
+                        th {"Name"}
+                        th {"Edit"}
+                    }
                     for (_key, aquarium) in existing_aquariums.aquariums.clone().into_iter() {
-                        li {
-                            "{aquarium.name}  "
-                            button {
-                                class: "button button-small primary-button",
-                                onclick: move |_| {
-                                    router.push(Route::EditAquariumView {name: {aquarium.name.clone()}});
-                                },
-                                {t!("Aquariums_Edit")}
+                        tr {
+                            td{
+                                class: "table-cell-content",
+                                "{aquarium.name}  "
+                            }
+                            td{
+                                div {
+                                    class: "table-cell-content",
+                                    button {
+                                        class: "button button-small primary-button",
+                                        onclick: move |_| {
+                                            router.push(Route::EditAquariumView {name: {aquarium.name.clone()}});
+                                        },
+                                        {t!("Aquariums_Edit")}
+                                        }
+                                }
                             }
                         }
                     }
