@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use crate::bf::persistency::aquarium::*;
+use crate::components::util::input_validation::{ValidatedTextInput};
 use crate::Route;
 
 rust_i18n::i18n!("locales");
@@ -41,26 +42,35 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut input_floor_height = use_signal(|| aquarium_builder.floor_height_cm.map(|v| v.to_string()).unwrap_or("".to_string()));
     let mut input_name = use_signal(|| aquarium_builder.name.clone());
 
+    let mut name_valid = use_signal(|| false);
+    let mut name = use_signal(|| "".to_string());
+
+    let initial_name = aquarium_builder.name.clone();
+    let name_input = use_signal(|| initial_name);
+    let new_name: Signal<Option<String>> = use_signal(|| None);
+    let mut custom_name_error = use_signal(|| "".to_string());
+
     let router = router();
 
     let mut validate_input = move || {
         let mut valid = true;
         let mut aquarium = aquarium_builder_signal();
         // Name
-        let name = input_name();
-        if name.is_empty() {
-            name_error.set("Name must not be empty");
-            valid = false;
-        }
-        else if !is_aquarium_name_unique(&name) {
-            name_error.set("An aquarium with this name already exists");
-            valid = false;
-        }
-        else {
-            aquarium.name(name);
-            name_error.set("");
-        }
-        // Volume
+        match new_name() {
+            Some(name) => {
+                if !is_aquarium_name_unique(&name) {
+                    custom_name_error.set("An aquarium with this name already exists".to_string());
+                    valid = false;
+                }
+                else {
+                    aquarium.name(name);
+                }
+            }
+            None => {
+                valid = false;
+            }
+        };
+
         let parsed_volume = input_volume().parse::<f32>();
         match parsed_volume {
             Ok(volume) => {
@@ -110,27 +120,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             div {
                 id: "edit-aquarium-form",
 
-                label {
-                    class: "input-label",
-                    {t!("EditAquarium_Name")}
-                }
-                input {
-                    r#type: "text",
-                    id: "aquarium-name",
-                    name: "aquarium-name",
-                    value: "{input_name()}",
-                    oninput: move |event| {
-                        let input_value = event.value();
-                        input_name.set(input_value);
-                    },
-                }
-
-                if !name_error().is_empty() {
-                    div {
-                        class: "input-validation-error",
-                        "{name_error()}"
-                    }
-                }
+                ValidatedTextInput {label: t!("EditAquarium_Name"), input_value: input_name, valid_value: new_name, custom_error: custom_name_error}
 
                 label {
                     class: "input-label",
