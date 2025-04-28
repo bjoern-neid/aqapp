@@ -2,9 +2,20 @@ use dioxus::prelude::*;
 use dioxus::hooks::*; 
 use aqlib::*;
 use crate::bf::backendfunctions::run_actions;
+use crate::bf::backendfunctions::get_config_devices;
 #[component]
 pub fn ActionsView() -> Element {
+    let mut ml_input = use_signal(|| "".to_string());
+    let ml_input_clone = ml_input.clone();
 
+    let mut id_input = use_signal(|| "".to_string());
+    let id_input_clone = id_input.clone();
+    
+    use_effect(|| {
+        spawn(async {
+            get_config_devices().await; // get config on start of ActionView
+        });
+    });
     rsx! {
         div {
             id: "actions-view-container", 
@@ -14,28 +25,38 @@ pub fn ActionsView() -> Element {
                 
                 label {
                     class: "input-label",
-                    "Choose actions to perform:"
+                    "Input Pump Id and ml:"
                 }
-                
-                select {
-                    id: "actions-select",
-                    name: "actions",
-                    multiple: "true",
-                    size: "5",
-                    option { value: "action1", "Action 1" }
-                    option { value: "action2", "Action 2" }
-                    option { value: "action3", "Action 3" }
-                    option { value: "action4", "Action 4" }
-                    option { value: "action5", "Action 5" }
+                input {
+                    r#type: "text",
+                    id: "user-input",
+                    name: "ID",
+                    placeholder: "Simple Pump ID",
+                    value: "{id_input}",
+                    oninput: move |event| { id_input.set(event.value()) },
+                }
+                input {
+                    r#type: "text",
+                    id: "user-input",
+                    name: "ml",
+                    placeholder: "Milliliter",
+                    value: "{ml_input}",
+                    oninput: move |event| { ml_input.set(event.value()) },
                 }
 
+
                 button {
-                        id: "start-button",
+                        
                         onclick: move |_| {
+                            let id: u16 = id_input_clone.to_string().parse().unwrap();
+                            let ml: u16 = ml_input_clone.to_string().parse().unwrap();
+
                             spawn(async move {
-                                run_actions().await;
+                                run_actions(id, ml).await;
                             });
-                }
+                        },
+                        id: "start-button",
+                            "Run Action"
             }
             }
         }

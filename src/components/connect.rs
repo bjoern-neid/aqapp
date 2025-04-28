@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 use crate::bf::backendfunctions::connect_device;
 use crate::bf::backendfunctions::connect_wifi;
+use crate::bf::backendfunctions::scan_wifi;
 use dioxus::logger::tracing; 
 
 #[component]
@@ -40,15 +41,35 @@ pub fn Connect() -> Element {
                     onclick: move |_| {
 
                         let ip = ip_input_clone;
-                        let mut ssid_list_setter = ssid_list.clone();
                         let mut response_setter = response.clone();
 
                         spawn(async move {
                             // let ip = ip_input_clone;
                             match connect_device(ip.to_string()).await {
+                                Ok(_) => {
+                                    response_setter.set("Connection completed.".to_string());
+                                }
+                                Err(err_msg) => {
+                                    response_setter.set(format!("Connection failed: {}", err_msg));
+                                }
+                            }
+                        });
+                    },    
+                    id: "connect-button", 
+                    "Connect"
+                }
+                button {
+                    onclick: move |_| {
+
+                        let mut ssid_list_setter = ssid_list.clone();
+                        let mut response_setter = response.clone();
+
+                        spawn(async move {
+                            // let ip = ip_input_clone;
+                            match scan_wifi().await {
                                 Ok(ssids) => {
                                     ssid_list_setter.set(ssids);
-                                    response_setter.set("WiFi scan complete.".to_string());
+                                    response_setter.set("WiFi scan completed.".to_string());
                                 }
                                 Err(err_msg) => {
                                     response_setter.set(format!("Scan failed: {}", err_msg));
@@ -57,8 +78,9 @@ pub fn Connect() -> Element {
                         });
                     },    
                     id: "connect-button", 
-                    "Connect"
+                    "Scan"
                 }
+
                 // Dropdown-Menu  SSIDs
                 label {
                     class: "input-label",
@@ -66,6 +88,7 @@ pub fn Connect() -> Element {
                 }
                 
                 select {
+                    id: "actions-select",
                     onchange: move |event| {
                         selected_ssid.set(event.value());
                     },
@@ -79,6 +102,7 @@ pub fn Connect() -> Element {
                             }
                         ))
                     }
+                    
                 }
                 // Neues Feld: WiFi Input
                 label {
@@ -87,7 +111,7 @@ pub fn Connect() -> Element {
                 }
                 input {
                     r#type: "text",
-                    id: "wifi-info",
+                    id: "user-input",
                     name: "wifi-info",
                     placeholder: "Password",
                     value: "{wifi_input}",
