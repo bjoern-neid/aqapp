@@ -100,9 +100,9 @@ pub fn get_existing_aquariums() -> Aquariums {
     existing_aquariums
 }
 
-pub fn get_aquarium(name: String) -> Option<Aquarium> {
+pub fn get_aquarium(name: &str) -> Option<Aquarium> {
     let aquariums = get_existing_aquariums();
-    return aquariums.aquariums.get(&name).cloned();
+    return aquariums.aquariums.get(name).cloned();
 }
 
 pub fn save_aquarium(aquarium: &Aquarium) -> () {
@@ -123,7 +123,7 @@ pub fn delete_aquarium(name: &str) -> () {
     aquariums_json.set(new_aquarium_json);
 }
 
-pub fn is_aquarium_name_unique(name: String) -> bool {
+pub fn is_aquarium_name_unique(name: &str) -> bool {
     match get_aquarium(name) {
         Some(_aquarium) => false,
         None => true

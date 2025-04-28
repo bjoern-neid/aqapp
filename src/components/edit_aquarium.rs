@@ -14,7 +14,7 @@ pub fn EditAquariumView(name: String) -> Element {
         return render_view(Aquarium::new());
     }
     else {
-        let aquarium = get_aquarium(name);
+        let aquarium = get_aquarium(&name);
         match aquarium {
             Some(aquarium) => {
                 let aquarium_builder = AquariumBuilder::from(&aquarium);
@@ -32,9 +32,9 @@ pub fn EditAquariumView(name: String) -> Element {
 
 fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
-    let mut volume_error = use_signal(|| "".to_string());
-    let mut floor_height_error = use_signal(|| "".to_string());
-    let mut name_error = use_signal(|| "".to_string());
+    let mut volume_error = use_signal(|| "");
+    let mut floor_height_error = use_signal(|| "");
+    let mut name_error = use_signal(|| "");
 
     let mut aquarium_builder_signal = use_signal(|| aquarium_builder.clone());
     let mut input_volume = use_signal(|| aquarium_builder.volume_liters.clone().map(|v| v.to_string()).unwrap_or("".to_string()));
@@ -49,26 +49,26 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         // Name
         let name = input_name();
         if name.is_empty() {
-            name_error.set("Name must not be empty".to_string());
+            name_error.set("Name must not be empty");
             valid = false;
         }
-        else if !is_aquarium_name_unique(name.clone()) {
-            name_error.set("An aquarium with this name already exists".to_string());
+        else if !is_aquarium_name_unique(&name) {
+            name_error.set("An aquarium with this name already exists");
             valid = false;
         }
         else {
             aquarium.name(name);
-            name_error.set("".to_string());
+            name_error.set("");
         }
         // Volume
         let parsed_volume = input_volume().parse::<f32>();
         match parsed_volume {
             Ok(volume) => {
                 aquarium.volume_liters(volume);
-                volume_error.set("".to_string())
+                volume_error.set("")
             }
             Err(error) => {
-                volume_error.set("Volume must be a floating point number".to_string());
+                volume_error.set("Volume must be a floating point number");
                 valid = false;
             }
         }
@@ -76,17 +76,17 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         let floor_height = input_floor_height();
         if floor_height.is_empty() {
             aquarium.floor_height_cm(None);
-            floor_height_error.set("".to_string());
+            floor_height_error.set("");
         }
         else {
             let parsed_value = floor_height.parse::<f32>();
             match parsed_value {
                 Ok(value) => {
                     aquarium.floor_height_cm(Some(value));
-                    floor_height_error.set("".to_string())
+                    floor_height_error.set("")
                 }
                 Err(error) => {
-                    floor_height_error.set("Floor height must be a floating point number".to_string());
+                    floor_height_error.set("Floor height must be a floating point number");
                     valid = false;
                 }
             }
