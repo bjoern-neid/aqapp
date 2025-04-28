@@ -1,12 +1,7 @@
 use dioxus::prelude::*;
-use dioxus::hooks::*; 
-use dioxus_sdk::storage::use_persistent;
 use rust_i18n::t;
-use crate::bf::persistency::aquarium;
 use crate::bf::persistency::aquarium::*;
-use crate::components::edit_aquarium;
 use crate::components::ADD_AQUARIUM_PATH;
-use uuid::Uuid;
 use crate::Route;
 
 rust_i18n::i18n!("locales");
