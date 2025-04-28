@@ -52,6 +52,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             name_error.set("Name must not be empty".to_string());
             valid = false;
         }
+        else if !is_aquarium_name_unique(name.clone()) {
+            name_error.set("An aquarium with this name already exists".to_string());
+            valid = false;
+        }
         else {
             aquarium.name(name);
             name_error.set("".to_string());

@@ -122,3 +122,10 @@ pub fn delete_aquarium(name: &str) -> () {
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
     aquariums_json.set(new_aquarium_json);
 }
+
+pub fn is_aquarium_name_unique(name: String) -> bool {
+    match get_aquarium(name) {
+        Some(_aquarium) => false,
+        None => true
+    }
+}
