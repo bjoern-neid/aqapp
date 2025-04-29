@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use crate::bf::persistency::aquarium::*;
-use crate::components::util::input_validation::{ValidatedTextInput};
+use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedTextInput};
 use crate::Route;
 
 rust_i18n::i18n!("locales");
@@ -40,15 +40,17 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut aquarium_builder_signal = use_signal(|| aquarium_builder.clone());
     let mut input_volume = use_signal(|| aquarium_builder.volume_liters.clone().map(|v| v.to_string()).unwrap_or("".to_string()));
     let mut input_floor_height = use_signal(|| aquarium_builder.floor_height_cm.map(|v| v.to_string()).unwrap_or("".to_string()));
-    let mut input_name = use_signal(|| aquarium_builder.name.clone());
 
     let mut name_valid = use_signal(|| false);
     let mut name = use_signal(|| "".to_string());
 
     let initial_name = aquarium_builder.name.clone();
-    let name_input = use_signal(|| initial_name);
     let new_name: Signal<Option<String>> = use_signal(|| None);
     let mut custom_name_error = use_signal(|| "".to_string());
+
+    let mut new_volume: Signal<Option<f32>> = use_signal(|| None);
+    let mut custom_volume_error = use_signal(|| "".to_string());
+
 
     let router = router();
 
@@ -59,6 +61,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         match new_name() {
             Some(name) => {
                 if !is_aquarium_name_unique(&name) {
+                    // TODO: Fix that aquarium with current name does not show error when edited and old name re-entered
+                    // TODO: New aquarium saved if name is changed
                     custom_name_error.set("An aquarium with this name already exists".to_string());
                     valid = false;
                 }
@@ -71,17 +75,15 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             }
         };
 
-        let parsed_volume = input_volume().parse::<f32>();
-        match parsed_volume {
-            Ok(volume) => {
+        match new_volume() {
+            Some(volume) => {
                 aquarium.volume_liters(volume);
-                volume_error.set("")
             }
-            Err(error) => {
-                volume_error.set("Volume must be a floating point number");
+            None => {
                 valid = false;
             }
         }
+       
         // Floor height
         let floor_height = input_floor_height();
         if floor_height.is_empty() {
@@ -108,6 +110,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     let on_save_aquarium_click = move |_| {
         if(validate_input()) {
+            dioxus::logger::tracing::info!("{:?}", aquarium_builder_signal().build());
             save_aquarium(&aquarium_builder_signal().build());
             router.push(Route::AquariumsView);
         }
@@ -120,28 +123,9 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             div {
                 id: "edit-aquarium-form",
 
-                ValidatedTextInput {label: t!("EditAquarium_Name"), input_value: input_name, valid_value: new_name, custom_error: custom_name_error}
+                ValidatedTextInput {label: t!("EditAquarium_Name"), initial_value: Some(aquarium_builder.name.clone()), valid_value: new_name, custom_error: custom_name_error}
 
-                label {
-                    class: "input-label",
-                    {t!("EditAquarium_VolumeLiters")}
-                }
-                input {
-                    r#type: "number",
-                    id: "aquarium-volume",
-                    name: "aquarium-volume",
-                    value: "{input_volume()}",
-                    oninput: move |event| {
-                        let input_value = event.value();
-                        input_volume.set(input_value);
-                    },
-                }
-                if !volume_error().is_empty() {
-                    div {
-                        class: "input-validation-error",
-                        "{volume_error()}"
-                    }
-                }
+                ValidatedFloatInput {label: t!("EditAquarium_VolumeLiters"), initial_value: aquarium_builder.volume_liters, valid_value: new_volume, custom_error: custom_volume_error}
 
                 label {
                     class: "input-label",
