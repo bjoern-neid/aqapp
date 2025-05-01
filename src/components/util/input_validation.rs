@@ -6,8 +6,8 @@ enum ValidatedInputType {
 }
 
 #[component]
-pub fn ValidatedTextInput(label: String, initial_value: Option<String>, mut valid_value: Signal<Option<String>>, custom_error: Signal<String>) -> Element {
-    let mut input_value = use_signal(|| initial_value.unwrap_or_default());
+pub fn ValidatedTextInput(label: String, mut valid_value: Signal<Option<String>>, custom_error: Signal<String>) -> Element {
+    let mut input_value = use_signal(|| valid_value().unwrap_or_default());
     let mut error = use_signal(|| "");
 
     rsx! {
@@ -50,8 +50,8 @@ pub fn ValidatedTextInput(label: String, initial_value: Option<String>, mut vali
 }
 
 #[component]
-pub fn ValidatedFloatInput(label: String, initial_value: Option<f32>, mut valid_value: Signal<Option<f32>>, custom_error: Signal<String>) -> Element {
-    let mut input_value = use_signal(|| initial_value.map(|v| v.to_string()).unwrap_or_default());
+pub fn ValidatedFloatInput(label: String, mut valid_value: Signal<Option<f32>>, custom_error: Signal<String>) -> Element {
+    let mut input_value = use_signal(|| valid_value().map(|v| v.to_string()).unwrap_or_default());
     let mut error = use_signal(|| "");
 
     rsx! {

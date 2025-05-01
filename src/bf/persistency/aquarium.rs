@@ -114,7 +114,6 @@ pub fn get_aquariums_sorted() -> Vec<(String, Aquarium)> {
 
 pub fn get_aquarium(id: &str) -> Option<Aquarium> {
     let aquariums = get_existing_aquariums();
-    dioxus::logger::tracing::info!("{:?}", aquariums);
     return aquariums.aquariums.get(id).cloned();
 }
 

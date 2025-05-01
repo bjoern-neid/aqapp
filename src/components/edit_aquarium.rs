@@ -45,10 +45,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut name = use_signal(|| "".to_string());
 
     let initial_name = aquarium_builder.name.clone();
-    let new_name: Signal<Option<String>> = use_signal(|| None);
+    let new_name: Signal<Option<String>> = use_signal(|| Some(aquarium_builder.name));
     let mut custom_name_error = use_signal(|| "".to_string());
 
-    let mut new_volume: Signal<Option<f32>> = use_signal(|| None);
+    let mut new_volume: Signal<Option<f32>> = use_signal(|| aquarium_builder.volume_liters);
     let mut custom_volume_error = use_signal(|| "".to_string());
 
 
@@ -108,7 +108,6 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     let on_save_aquarium_click = move |_| {
         if(validate_input()) {
-            dioxus::logger::tracing::info!("{:?}", aquarium_builder_signal().build());
             save_aquarium(&aquarium_builder_signal().build());
             router.push(Route::AquariumsView);
         }
@@ -121,9 +120,9 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             div {
                 id: "edit-aquarium-form",
 
-                ValidatedTextInput {label: t!("EditAquarium_Name"), initial_value: Some(aquarium_builder.name), valid_value: new_name, custom_error: custom_name_error}
+                ValidatedTextInput {label: t!("EditAquarium_Name"), valid_value: new_name, custom_error: custom_name_error}
 
-                ValidatedFloatInput {label: t!("EditAquarium_VolumeLiters"), initial_value: aquarium_builder.volume_liters, valid_value: new_volume, custom_error: custom_volume_error}
+                ValidatedFloatInput {label: t!("EditAquarium_VolumeLiters"), valid_value: new_volume, custom_error: custom_volume_error}
 
                 label {
                     class: "input-label",
