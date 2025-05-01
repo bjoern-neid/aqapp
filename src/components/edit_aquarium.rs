@@ -60,8 +60,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         // Name
         match new_name() {
             Some(name) => {
-                if !is_aquarium_name_unique(&name) {
-                    // TODO: Fix that aquarium with current name does not show error when edited and old name re-entered
+                if !is_aquarium_name_unique(&name, &initial_name) {
                     // TODO: New aquarium saved if name is changed
                     custom_name_error.set("An aquarium with this name already exists".to_string());
                     valid = false;
@@ -123,7 +122,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             div {
                 id: "edit-aquarium-form",
 
-                ValidatedTextInput {label: t!("EditAquarium_Name"), initial_value: Some(aquarium_builder.name.clone()), valid_value: new_name, custom_error: custom_name_error}
+                ValidatedTextInput {label: t!("EditAquarium_Name"), initial_value: Some(aquarium_builder.name), valid_value: new_name, custom_error: custom_name_error}
 
                 ValidatedFloatInput {label: t!("EditAquarium_VolumeLiters"), initial_value: aquarium_builder.volume_liters, valid_value: new_volume, custom_error: custom_volume_error}
 

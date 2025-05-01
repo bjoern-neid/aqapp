@@ -121,9 +121,16 @@ pub fn delete_aquarium(name: &str) -> () {
     aquariums_json.set(new_aquarium_json);
 }
 
-pub fn is_aquarium_name_unique(name: &str) -> bool {
+pub fn is_aquarium_name_unique(name: &str, old_name: &str) -> bool {
     match get_aquarium(name) {
-        Some(_aquarium) => false,
+        Some(aquarium) => {
+            if aquarium.name.eq(old_name) {
+                true
+            }
+            else {
+                false
+            }
+        },
         None => true
     }
 }
