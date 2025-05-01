@@ -49,15 +49,15 @@ pub fn ValidatedTextInput(label: String, mut valid_value: Signal<Option<String>>
     }
 }
 
-#[component]
-pub fn ValidatedFloatInput(label: String, mut valid_value: Signal<Option<f32>>, custom_error: Signal<String>) -> Element {
+pub fn ValidatedFloatInput(label: String, mut valid_value: Signal<Option<f32>>, custom_error: Signal<String>, mut handler: impl FnMut(String, Signal<Option<f32>>, Signal<&str>) -> () + 'static) -> Element {
     let mut input_value = use_signal(|| valid_value().map(|v| v.to_string()).unwrap_or_default());
     let mut error = use_signal(|| "");
+    let function = validate;
 
     rsx! {
         label {
             class: "input-label",
-            {label}
+            {}
         }
         input {
             r#type: "number",
@@ -65,17 +65,7 @@ pub fn ValidatedFloatInput(label: String, mut valid_value: Signal<Option<f32>>, 
             oninput: move |event| {
                 let input = event.value();
                 input_value.set(input.clone());
-                let parsed_input = input.parse::<f32>();
-                match parsed_input {
-                    Ok(float) => {
-                        valid_value.set(Some(float));
-                        error.set("");
-                    }
-                    Err(_e) => {
-                        valid_value.set(None);
-                        error.set("Value must be a floating point number");
-                    }
-                }
+                handler(input, valid_value, error);
             },
         }
 
@@ -93,6 +83,25 @@ pub fn ValidatedFloatInput(label: String, mut valid_value: Signal<Option<f32>>, 
             }
         }
 
+    }
+}
+
+#[component]
+pub fn ValidatedFloatInput2(label: String, mut valid_value: Signal<Option<f32>>, custom_error: Signal<String>) -> Element {
+    ValidatedFloatInput(label, valid_value, custom_error, validate)
+}
+
+fn validate(input: String, mut valid_value: Signal<Option<f32>>, mut error: Signal<&str>) -> () {
+    let parsed_input = input.parse::<f32>();
+    match parsed_input {
+        Ok(float) => {
+            valid_value.set(Some(float));
+            error.set("");
+        }
+        Err(_e) => {
+            valid_value.set(None);
+            error.set("Value must be a floating point number");
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use crate::bf::persistency::aquarium::*;
-use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedTextInput};
+use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedFloatInput2, ValidatedTextInput};
 use crate::Route;
 
 rust_i18n::i18n!("locales");
@@ -122,7 +122,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
                 ValidatedTextInput {label: t!("EditAquarium_Name"), valid_value: new_name, custom_error: custom_name_error}
 
-                ValidatedFloatInput {label: t!("EditAquarium_VolumeLiters"), valid_value: new_volume, custom_error: custom_volume_error}
+                ValidatedFloatInput2 {label: t!("EditAquarium_VolumeLiters"), valid_value: new_volume, custom_error: custom_volume_error}
 
                 label {
                     class: "input-label",
