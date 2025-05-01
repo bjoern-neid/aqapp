@@ -9,7 +9,7 @@ rust_i18n::i18n!("locales");
 #[component]
 pub fn AquariumsView() -> Element {
     let router = router();
-    let existing_aquariums = get_existing_aquariums();
+    let existing_aquariums = get_aquariums_sorted();
 
     rsx! {
         div {
@@ -28,7 +28,7 @@ pub fn AquariumsView() -> Element {
                         th {{t!("Aquariums_Name")}}
                         th {{t!("Aquariums_Actions")}}
                     }
-                    for (_key, aquarium) in existing_aquariums.aquariums.clone().into_iter() {
+                    for (_key, aquarium) in existing_aquariums.into_iter() {
                         tr {
                             td{
                                 class: "table-cell-content",
@@ -40,9 +40,9 @@ pub fn AquariumsView() -> Element {
                                     button {
                                         class: "button button-small primary-button",
                                         onclick: {
-                                            let name = aquarium.name.clone();
+                                            let id = aquarium.id.clone();
                                             move |_| {
-                                                router.push(Route::EditAquariumView {name: {name.clone()}});
+                                                router.push(Route::EditAquariumView {id: {id.clone()}});
                                             }
                                         },
                                         {t!("Aquariums_Edit")}
@@ -63,7 +63,7 @@ pub fn AquariumsView() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-                        router.push(Route::EditAquariumView {name: {ADD_AQUARIUM_PATH.to_string()}});
+                        router.push(Route::EditAquariumView {id: {ADD_AQUARIUM_PATH.to_string()}});
                     },
                     {t!("Aquariums_AddNewAquarium")}
                 }

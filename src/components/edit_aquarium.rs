@@ -9,13 +9,13 @@ rust_i18n::i18n!("locales");
 pub const ADD_AQUARIUM_PATH: &str = "add";
 
 #[component]
-pub fn EditAquariumView(name: String) -> Element {
+pub fn EditAquariumView(id: String) -> Element {
 
-    if name.eq(ADD_AQUARIUM_PATH) {
+    if id.eq(ADD_AQUARIUM_PATH) {
         return render_view(Aquarium::new());
     }
     else {
-        let aquarium = get_aquarium(&name);
+        let aquarium = get_aquarium(&id);
         match aquarium {
             Some(aquarium) => {
                 let aquarium_builder = AquariumBuilder::from(&aquarium);
@@ -60,8 +60,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         // Name
         match new_name() {
             Some(name) => {
-                if !is_aquarium_name_unique(&name, &initial_name) {
-                    // TODO: New aquarium saved if name is changed
+                if !is_aquarium_name_unique(&name, &aquarium.id) {
                     custom_name_error.set("An aquarium with this name already exists".to_string());
                     valid = false;
                 }
