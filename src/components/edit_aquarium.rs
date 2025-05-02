@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use crate::bf::persistency::aquarium::*;
-use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedTextInput};
+use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 
 rust_i18n::i18n!("locales");
@@ -50,6 +50,11 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     let mut new_volume: Signal<Option<f32>> = use_signal(|| aquarium_builder.volume_liters);
     let mut custom_volume_error = use_signal(|| "".to_string());
+
+    let mut name_input_params = ValidatedTextInputParameters::new(t!("EditAquarium_Name").to_string(), new_name);
+    name_input_params.custom_error(custom_name_error);
+
+    let mut volume_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_VolumeLiters").to_string(), new_volume);
 
 
     let router = router();
@@ -120,9 +125,9 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             div {
                 id: "edit-aquarium-form",
 
-                ValidatedTextInput {label: t!("EditAquarium_Name"), valid_value: new_name, custom_error: custom_name_error}
+                ValidatedTextInput {parameters: name_input_params}
 
-                ValidatedFloatInput {label: t!("EditAquarium_VolumeLiters"), valid_value: new_volume, custom_error: custom_volume_error}
+                ValidatedFloatInput {parameters: volume_input_params}
 
                 label {
                     class: "input-label",
