@@ -96,6 +96,7 @@ pub struct ValidatedFloatInputParameters {
     placeholder: String,
     min: Option<f32>,
     max: Option<f32>,
+    step: String
 }
 
 impl ValidatedFloatInputParameters {
@@ -107,7 +108,8 @@ impl ValidatedFloatInputParameters {
             required: true,
             placeholder: "".to_string(),
             min: None,
-            max: None
+            max: None,
+            step: "any".to_string()
         }
     }
 
@@ -124,6 +126,11 @@ impl ValidatedFloatInputParameters {
 
     pub fn max(&mut self, max: f32) -> &mut Self {
         self.max = Some(max);
+        self
+    }
+
+    pub fn step(&mut self, step: String) -> &mut Self {
+        self.step = step;
         self
     }
 
@@ -145,7 +152,7 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
             placeholder: parameters.placeholder,
             min: parameters.min,
             max: parameters.max,
-            step: "any",
+            step: parameters.step,
             value: "{input_value()}",
             oninput: move |event| {
                 let input = event.value();

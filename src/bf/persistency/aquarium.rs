@@ -14,6 +14,8 @@ pub const AQUARIUM_NAME_MIN_LENGTH: i32 = 1;
 pub const AQUARIUM_NAME_MAX_LENGTH: i32 = 30;
 pub const AQUARIUM_VOLUME_MIN: f32 = 0.0;
 pub const AQUARIUM_FLOOR_HEIGHT_MIN: f32 = 0.0;
+pub const AQUARIUM_TEMP_MIN: f32 = 0.0;
+pub const AQUARIUM_TEMP_STEP: &str = "0.5";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
@@ -31,7 +33,11 @@ pub struct Aquarium {
     #[serde(default)]
     pub volume_liters: f32,
     #[serde(default)]
-    pub floor_height_cm: Option<f32>
+    pub floor_height_cm: Option<f32>,
+    #[serde(default)]
+    pub min_temp_c: f32,
+    #[serde(default)]
+    pub max_temp_c: f32
 }
 
 #[derive(Clone, Debug)]
@@ -39,7 +45,9 @@ pub struct AquariumBuilder {
     pub id: String,
     pub name: String,
     pub volume_liters: Option<f32>,
-    pub floor_height_cm: Option<f32>
+    pub floor_height_cm: Option<f32>,
+    pub min_temp_c: Option<f32>,
+    pub max_temp_c: Option<f32>
 }
 
 #[derive(Clone, Copy)]
@@ -53,7 +61,9 @@ impl Aquarium {
             id: Uuid::new_v4().to_string(),
             name: "".to_string(),
             volume_liters: None,
-            floor_height_cm: None
+            floor_height_cm: None,
+            min_temp_c: None,
+            max_temp_c: None
         }
     }
 }
@@ -65,7 +75,9 @@ impl AquariumBuilder {
             id: aquarium.id.clone(),
             name: aquarium.name.clone(),
             volume_liters: Some(aquarium.volume_liters.clone()),
-            floor_height_cm: aquarium.floor_height_cm.clone()
+            floor_height_cm: aquarium.floor_height_cm.clone(),
+            min_temp_c: Some(aquarium.min_temp_c),
+            max_temp_c: Some(aquarium.max_temp_c)
         }
     }
 
@@ -84,12 +96,24 @@ impl AquariumBuilder {
         self
     }
 
+    pub fn min_temp_c(&mut self, min_temp_c: f32) -> &mut Self {
+        self.min_temp_c = Some(min_temp_c);
+        self
+    }
+
+    pub fn max_temp_c(&mut self, max_temp_c: f32) -> &mut Self {
+        self.max_temp_c = Some(max_temp_c);
+        self
+    }
+
     pub fn build(&mut self) -> Aquarium {
         Aquarium {
             id: self.id.clone(),
             name: self.name.clone(),
             volume_liters: self.volume_liters.unwrap_or(0.0),
-            floor_height_cm: self.floor_height_cm
+            floor_height_cm: self.floor_height_cm,
+            min_temp_c: self.min_temp_c.unwrap_or(0.0),
+            max_temp_c: self.max_temp_c.unwrap_or(0.0)
         }
     }
 }

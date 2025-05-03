@@ -85,6 +85,18 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         .min(0.0)
         .clone();
 
+    let min_temp: Signal<Option<f32>> = use_signal(|| aquarium_builder.min_temp_c);
+    let mut min_temp_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_MinTemperature").to_string(), min_temp)
+    .min(AQUARIUM_TEMP_MIN)
+    .step(AQUARIUM_TEMP_STEP.to_string())
+    .clone();
+
+    let max_temp: Signal<Option<f32>> = use_signal(|| aquarium_builder.max_temp_c);
+    let mut max_temp_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_MaxTemperature").to_string(), max_temp)
+    .min(AQUARIUM_TEMP_MIN)
+    .step(AQUARIUM_TEMP_STEP.to_string())
+    .clone();
+
     let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
 
@@ -100,8 +112,11 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             true => aquarium_builder.volume_liters(dimensions_cm_to_liters(length().unwrap(), width().unwrap(), height().unwrap())),
             false => aquarium_builder.volume_liters(new_volume().unwrap())
         };
-        
+
         aquarium_builder.floor_height_cm(new_floor_height());
+
+        aquarium_builder.min_temp_c(min_temp().unwrap());
+        aquarium_builder.max_temp_c(max_temp().unwrap());
 
         let aquarium = aquarium_builder.build();
         match aquarium.validate_with_args(&aquarium) {
@@ -173,6 +188,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 }
 
                 ValidatedFloatInput {parameters: floor_height_input_params}
+
+                ValidatedFloatInput {parameters: min_temp_input_params}
+
+                ValidatedFloatInput {parameters: max_temp_input_params}
 
                 button {
                     r#type: "submit",
