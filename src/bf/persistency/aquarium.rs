@@ -4,11 +4,11 @@ use dioxus::prelude::Writable;
 use dioxus_sdk::storage::use_persistent;
 use uuid::Uuid;
 use validator::Validate;
-use validator::ValidateArgs;
 use validator::ValidationError;
 use std::collections::HashMap;
 use dioxus::prelude::use_context;
 use dioxus::prelude::use_context_provider;
+use rust_i18n::t;
 
 pub const AQUARIUM_NAME_MIN_LENGTH: i32 = 1;
 pub const AQUARIUM_NAME_MAX_LENGTH: i32 = 30;
@@ -28,7 +28,7 @@ pub struct Aquarium {
     #[serde(default)]
     pub id: String,
     #[serde(default)]
-    #[validate(custom(function = "validate_unique_name", use_context, message = "An aquarium with this name already exists"))]
+    #[validate(custom(function = "validate_unique_name", use_context))]
     pub name: String,
     #[serde(default)]
     pub volume_liters: f32,
@@ -174,13 +174,9 @@ fn validate_unique_name(new_name: &str, context: &Aquarium) -> Result<(), Valida
     let already_exists = existing_aquariums.iter().filter(|aq| aq.1.name.eq(new_name)).filter(|aq| !aq.1.id.eq(&context.id)).next().is_some();
 
     if already_exists {
+        let mut error = ValidationError::new("unique");
+        error.message = t!("Aquarium_NameAlreadyExists").into();
         return Err(ValidationError::new("unique"));
     }
     Ok(())
-}
-
-pub fn is_aquarium_name_unique(new_name: &str, id: &str) -> bool {
-    let existing_aquariums = get_existing_aquariums().aquariums;
-    let is_unique = existing_aquariums.iter().filter(|aq| aq.1.name.eq(new_name)).filter(|aq| !aq.1.id.eq(id)).next().is_none();
-    is_unique
 }
