@@ -155,18 +155,21 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     ValidatedFloatInput {parameters: volume_input_params}
                 }
 
-                label {
-                    {t!("EditAquarium_EnterVolumeAsDimensions")}
+                div {
+                    label {
+                        for: "enter-as-dimensions-checkbox",
+                        {t!("EditAquarium_EnterVolumeAsDimensions")}
+                    }
+                    input {
+                        id: "enter-as-dimensions-checkbox",
+                        r#type: "checkbox",
+                        value: enter_volume_as_dimensions(),
+                        onchange: move |event| {
+                            let checked = event.parsed::<bool>().ok().unwrap();
+                            enter_volume_as_dimensions.set(checked);
+                        },
+                    }
                 }
-                input {
-                    r#type: "checkbox",
-                    value: enter_volume_as_dimensions(),
-                    onchange: move |event| {
-                        let checked = event.parsed::<bool>().ok().unwrap();
-                        enter_volume_as_dimensions.set(checked);
-                    },
-                }
-                
 
                 ValidatedFloatInput {parameters: floor_height_input_params}
 
