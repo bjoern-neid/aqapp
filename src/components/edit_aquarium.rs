@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
+use validator::ValidateArgs;
 use crate::bf::persistency::aquarium::*;
 use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::dioxus_elements::textarea::required;
@@ -60,32 +61,39 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut floor_height_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_FloorHeight").to_string(), new_floor_height);
     floor_height_input_params.required(false);
 
-    let mut custom_errors: Signal<Vec<&str>> = use_signal(|| Vec::new());
+    let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
 
     let router = router();
 
     let mut validate_input = move || {
         let mut valid = true;
-        let mut errors: Vec<&str> = Vec::new();
-        let mut aquarium = aquarium_builder_signal();
+        let mut errors: Vec<String> = Vec::new();
+        let mut aquarium_builder = aquarium_builder_signal();
 
-        let name = new_name().unwrap();
-        if !is_aquarium_name_unique(&name, &aquarium.id) {
-            errors.push("An aquarium with this name already exists");
-            valid = false;
+        aquarium_builder.name(new_name().unwrap());
+        aquarium_builder.volume_liters(new_volume().unwrap());
+        aquarium_builder.floor_height_cm(new_floor_height());
+
+        let aquarium = aquarium_builder.build();
+        match aquarium.validate_with_args(&aquarium) {
+            Ok(aq) => {
+                aquarium_builder_signal.set(aquarium_builder);
+                return true
+            },
+            Err(err) => {
+                dioxus::logger::tracing::info!("errors: {:?}", err);
+                err.field_errors()
+                .values()
+                .flat_map(|vec| vec.iter())
+                .map(|error| error.message.clone())
+                .filter(|opt| opt.is_some())
+                .map(|opt| opt.unwrap())
+                .for_each(|msg| errors.push(msg.to_string()));
+                custom_errors.set(errors);
+                return false;
+            }
         }
-        else {
-            aquarium.name(name);
-        }
-        
-        aquarium.volume_liters(new_volume().unwrap());
-        aquarium.floor_height_cm(new_floor_height());
-
-        custom_errors.set(errors);
-
-        aquarium_builder_signal.set(aquarium);
-        return valid;
     };
 
     rsx! {

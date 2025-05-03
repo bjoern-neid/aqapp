@@ -3,6 +3,9 @@ use dioxus::prelude::Signal;
 use dioxus::prelude::Writable;
 use dioxus_sdk::storage::use_persistent;
 use uuid::Uuid;
+use validator::Validate;
+use validator::ValidateArgs;
+use validator::ValidationError;
 use std::collections::HashMap;
 use dioxus::prelude::use_context;
 use dioxus::prelude::use_context_provider;
@@ -12,11 +15,13 @@ pub struct Aquariums {
     pub aquariums: HashMap<String, Aquarium>
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Validate)]
+#[validate(context = Aquarium)]
 pub struct Aquarium {
     #[serde(default)]
     pub id: String,
     #[serde(default)]
+    #[validate(custom(function = "validate_unique_name", use_context, message = "An aquarium with this name already exists"))]
     pub name: String,
     #[serde(default)]
     pub volume_liters: f32,
@@ -133,6 +138,16 @@ pub fn delete_aquarium(name: &str) -> () {
 
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
     aquariums_json.set(new_aquarium_json);
+}
+
+fn validate_unique_name(new_name: &str, context: &Aquarium) -> Result<(), ValidationError> {
+    let existing_aquariums = get_existing_aquariums().aquariums;
+    let already_exists = existing_aquariums.iter().filter(|aq| aq.1.name.eq(new_name)).filter(|aq| !aq.1.id.eq(&context.id)).next().is_some();
+
+    if already_exists {
+        return Err(ValidationError::new("unique"));
+    }
+    Ok(())
 }
 
 pub fn is_aquarium_name_unique(new_name: &str, id: &str) -> bool {
