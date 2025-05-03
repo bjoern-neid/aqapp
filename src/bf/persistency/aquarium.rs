@@ -160,10 +160,10 @@ pub fn save_aquarium(aquarium: &Aquarium) -> () {
     aquariums_json.set(new_aquarium_json);
 }
 
-pub fn delete_aquarium(name: &str) -> () {
+pub fn delete_aquarium(id: &str) -> () {
     let mut aquariums_json = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums();
-    aquariums.aquariums.remove(name);
+    aquariums.aquariums.remove(id);
 
     let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
     aquariums_json.set(new_aquarium_json);

@@ -50,7 +50,7 @@ pub fn AquariumsView() -> Element {
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            delete_aquarium(&aquarium.name);
+                                            delete_aquarium(&aquarium.id);
                                         },
                                         {t!("Aquariums_Delete")}
                                     }
