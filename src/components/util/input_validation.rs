@@ -21,7 +21,7 @@ impl ValidatedInputType {
 pub struct ValidatedTextInputParameters {
     label: String,
     valid_value: Signal<Option<String>>,
-    custom_error: Option<Signal<String>>
+    required: bool,
 }
 
 impl ValidatedTextInputParameters {
@@ -30,12 +30,12 @@ impl ValidatedTextInputParameters {
         ValidatedTextInputParameters {
             label: label,
             valid_value: valid_value,
-            custom_error: None
+            required: true,
         }
     }
 
-    pub fn custom_error(&mut self, custom_error: Signal<String>) -> &mut Self {
-        self.custom_error = Some(custom_error);
+    pub fn required(&mut self, required: bool) -> &mut Self {
+        self.required = required;
         self
     }
 
@@ -43,49 +43,29 @@ impl ValidatedTextInputParameters {
 
 #[component]
 pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
-        let initial_value = create_initial_value_string(parameters.valid_value);
-        let mut input_value = use_signal(|| initial_value);
-        let error = use_signal(|| "");
+    let initial_value = create_initial_value_string(parameters.valid_value);
+    let mut input_value = use_signal(|| initial_value);
+    let placeholder_text = match parameters.required {
+        true => "".to_string(),
+        false => t!("EditAquarium_Optional").to_string()
+    };
 
-        rsx! {
+    rsx! {
         label {
             class: "input-label",
             {parameters.label}
         }
         input {
             r#type: "text",
+            required: parameters.required,
+            placeholder: "{placeholder_text}",
             value: "{input_value()}",
             oninput: move |event| {
                 let input = event.value();
                 input_value.set(input.clone());
-                validate_string(input, parameters.valid_value, error);
+                parameters.valid_value.set(Some(input))
             },
         }
-
-        if !error().is_empty() {
-            div {
-                class: "input-validation-error",
-                "{error()}"
-            }
-        }
-
-        if !parameters.custom_error.map(|e| e().is_empty()).unwrap_or(true) {
-            div {
-                class: "input-validation-error",
-                "{parameters.custom_error.unwrap()()}"
-            }
-        }
-    }
-}
-
-fn validate_string(input: String, mut valid_value: Signal<Option<String>>, mut error: Signal<&str>) -> () {
-    if input.is_empty() {
-        error.set("Value must not be empty");
-        valid_value.set(None);
-    }
-    else {
-        error.set("");
-        valid_value.set(Some(input));
     }
 }
 
@@ -97,7 +77,7 @@ fn create_initial_value_string(initial_value: Signal<Option<String>>) -> String 
 pub struct ValidatedFloatInputParameters {
     label: String,
     valid_value: Signal<Option<f32>>,
-    custom_error: Option<Signal<String>>
+    required: bool,
 }
 
 impl ValidatedFloatInputParameters {
@@ -106,12 +86,12 @@ impl ValidatedFloatInputParameters {
         ValidatedFloatInputParameters {
             label: label,
             valid_value: valid_value,
-            custom_error: None
+            required: true,
         }
     }
 
-    pub fn custom_error(&mut self, custom_error: Signal<String>) -> &mut Self {
-        self.custom_error = Some(custom_error);
+    pub fn required(&mut self, required: bool) -> &mut Self {
+        self.required = required;
         self
     }
 
@@ -121,7 +101,10 @@ impl ValidatedFloatInputParameters {
 pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element {
     let initial_value = create_initial_value_float(parameters.valid_value);
         let mut input_value = use_signal(|| initial_value);
-        let error = use_signal(|| "");
+        let placeholder_text = match parameters.required {
+            true => "".to_string(),
+            false => t!("EditAquarium_Optional").to_string()
+        };
 
         rsx! {
         label {
@@ -130,26 +113,17 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
         }
         input {
             r#type: "number",
+            required: parameters.required,
+            placeholder: "{placeholder_text}",
             value: "{input_value()}",
             oninput: move |event| {
                 let input = event.value();
                 input_value.set(input.clone());
-                validate_float(input, parameters.valid_value, error);
+                match event.parsed::<f32>() {
+                    Ok(number) => parameters.valid_value.set(Some(number)),
+                    Err(_) => parameters.valid_value.set(None)
+                }
             },
-        }
-
-        if !error().is_empty() {
-            div {
-                class: "input-validation-error",
-                "{error()}"
-            }
-        }
-
-        if !parameters.custom_error.map(|e| e().is_empty()).unwrap_or(true) {
-            div {
-                class: "input-validation-error",
-                "{parameters.custom_error.unwrap()()}"
-            }
         }
     }
 }

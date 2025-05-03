@@ -402,3 +402,9 @@ body {
     justify-content: center;
     gap: 8px;
 }
+
+.error-msg {
+    background-color: red;
+    padding: 8px;
+    border-radius: 8px;
+}
