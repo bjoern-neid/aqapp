@@ -22,6 +22,9 @@ pub struct ValidatedTextInputParameters {
     label: String,
     valid_value: Signal<Option<String>>,
     required: bool,
+    placeholder: String,
+    min_length: Option<i32>,
+    max_length: Option<i32>
 }
 
 impl ValidatedTextInputParameters {
@@ -31,11 +34,25 @@ impl ValidatedTextInputParameters {
             label: label,
             valid_value: valid_value,
             required: true,
+            placeholder: "".to_string(),
+            min_length: None,
+            max_length: None
         }
     }
 
     pub fn required(&mut self, required: bool) -> &mut Self {
         self.required = required;
+        self.placeholder = t!("EditAquarium_Optional").to_string();
+        self
+    }
+
+    pub fn min_length(&mut self, min_length: i32) -> &mut Self {
+        self.min_length = Some(min_length);
+        self
+    }
+
+    pub fn max_length(&mut self, max_length: i32) -> &mut Self {
+        self.max_length = Some(max_length);
         self
     }
 
@@ -45,10 +62,6 @@ impl ValidatedTextInputParameters {
 pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
     let initial_value = create_initial_value_string(parameters.valid_value);
     let mut input_value = use_signal(|| initial_value);
-    let placeholder_text = match parameters.required {
-        true => "".to_string(),
-        false => t!("EditAquarium_Optional").to_string()
-    };
 
     rsx! {
         label {
@@ -58,7 +71,9 @@ pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
         input {
             r#type: "text",
             required: parameters.required,
-            placeholder: "{placeholder_text}",
+            minlength: parameters.min_length,
+            maxlength: parameters.max_length,
+            placeholder: parameters.placeholder,
             value: "{input_value()}",
             oninput: move |event| {
                 let input = event.value();
@@ -78,6 +93,9 @@ pub struct ValidatedFloatInputParameters {
     label: String,
     valid_value: Signal<Option<f32>>,
     required: bool,
+    placeholder: String,
+    min: Option<f32>,
+    max: Option<f32>,
 }
 
 impl ValidatedFloatInputParameters {
@@ -87,11 +105,25 @@ impl ValidatedFloatInputParameters {
             label: label,
             valid_value: valid_value,
             required: true,
+            placeholder: "".to_string(),
+            min: None,
+            max: None
         }
     }
 
     pub fn required(&mut self, required: bool) -> &mut Self {
         self.required = required;
+        self.placeholder = t!("EditAquarium_Optional").to_string();
+        self
+    }
+
+    pub fn min(&mut self, min: f32) -> &mut Self {
+        self.min = Some(min);
+        self
+    }
+
+    pub fn max(&mut self, max: f32) -> &mut Self {
+        self.max = Some(max);
         self
     }
 
@@ -101,10 +133,6 @@ impl ValidatedFloatInputParameters {
 pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element {
     let initial_value = create_initial_value_float(parameters.valid_value);
         let mut input_value = use_signal(|| initial_value);
-        let placeholder_text = match parameters.required {
-            true => "".to_string(),
-            false => t!("EditAquarium_Optional").to_string()
-        };
 
         rsx! {
         label {
@@ -114,7 +142,10 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
         input {
             r#type: "number",
             required: parameters.required,
-            placeholder: "{placeholder_text}",
+            placeholder: parameters.placeholder,
+            min: parameters.min,
+            max: parameters.max,
+            step: "any",
             value: "{input_value()}",
             oninput: move |event| {
                 let input = event.value();

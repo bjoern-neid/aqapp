@@ -10,6 +10,11 @@ use std::collections::HashMap;
 use dioxus::prelude::use_context;
 use dioxus::prelude::use_context_provider;
 
+pub const AQUARIUM_NAME_MIN_LENGTH: i32 = 1;
+pub const AQUARIUM_NAME_MAX_LENGTH: i32 = 30;
+pub const AQUARIUM_VOLUME_MIN: f32 = 0.0;
+pub const AQUARIUM_FLOOR_HEIGHT_MIN: f32 = 0.0;
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
     pub aquariums: HashMap<String, Aquarium>

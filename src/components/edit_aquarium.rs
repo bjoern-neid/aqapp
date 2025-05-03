@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
@@ -53,13 +55,20 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let mut new_volume: Signal<Option<f32>> = use_signal(|| aquarium_builder.volume_liters);
     let mut custom_volume_error = use_signal(|| "".to_string());
 
-    let mut name_input_params = ValidatedTextInputParameters::new(t!("EditAquarium_Name").to_string(), new_name);
+    let name_input_params = ValidatedTextInputParameters::new(t!("EditAquarium_Name").to_string(), new_name)
+    .min_length(AQUARIUM_NAME_MIN_LENGTH)
+    .max_length(AQUARIUM_NAME_MAX_LENGTH)
+    .clone();
 
-    let mut volume_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_VolumeLiters").to_string(), new_volume);
+    let mut volume_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_VolumeLiters").to_string(), new_volume)
+    .min(AQUARIUM_VOLUME_MIN)
+    .clone();
 
     let new_floor_height = use_signal(|| aquarium_builder.floor_height_cm);
-    let mut floor_height_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_FloorHeight").to_string(), new_floor_height);
-    floor_height_input_params.required(false);
+    let mut floor_height_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_FloorHeight").to_string(), new_floor_height)
+    .required(false)
+    .min(AQUARIUM_FLOOR_HEIGHT_MIN)
+    .clone();
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
