@@ -3,6 +3,7 @@ use std::ops::Deref;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
+use crate::bf::calculations::aquarium::dimensions_cm_to_liters;
 use crate::bf::persistency::aquarium::*;
 use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::dioxus_elements::textarea::required;
@@ -96,7 +97,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
         aquarium_builder.name(new_name().unwrap());
         match enter_volume_as_dimensions() {
-            true => aquarium_builder.volume_liters(length().unwrap() * width().unwrap() * height().unwrap() / 1000.0),
+            true => aquarium_builder.volume_liters(dimensions_cm_to_liters(length().unwrap(), width().unwrap(), height().unwrap())),
             false => aquarium_builder.volume_liters(new_volume().unwrap())
         };
         
