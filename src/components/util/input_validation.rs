@@ -2,6 +2,7 @@ use std::any::Any;
 
 use dioxus::{prelude::*};
 use rust_i18n::t;
+use validator::ValidationErrors;
 
 #[derive(Clone, PartialEq)]
 pub struct ValidatedTextInputParameters {
@@ -154,4 +155,16 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
 
 fn create_initial_value_float(initial_value: Signal<Option<f32>>) -> String {
     initial_value().map(|v| v.to_string()).unwrap_or_default()
+}
+
+pub fn retrieve_validation_messages(errors: &ValidationErrors) -> Vec<String> {
+    let mut messages: Vec<String> = Vec::new();
+    errors.field_errors()
+        .values()
+        .flat_map(|vec| vec.iter())
+        .map(|error| error.message.clone())
+        .filter(|opt| opt.is_some())
+        .map(|opt| opt.unwrap())
+        .for_each(|msg| messages.push(msg.to_string()));
+    messages
 }

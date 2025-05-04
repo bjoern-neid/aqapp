@@ -3,7 +3,7 @@ use rust_i18n::t;
 use validator::ValidateArgs;
 use crate::bf::calculations::aquarium::dimensions_cm_to_liters;
 use crate::bf::persistency::aquarium::*;
-use crate::components::util::input_validation::{ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
+use crate::components::util::input_validation::{retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 
 rust_i18n::i18n!("locales");
@@ -86,7 +86,6 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let router = router();
 
     let mut validate_input = move || {
-        let mut errors: Vec<String> = Vec::new();
         let mut aquarium_builder = aquarium_builder_signal();
 
         aquarium_builder.name(new_name().unwrap());
@@ -102,20 +101,13 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
         let aquarium = aquarium_builder.build();
         match aquarium.validate_with_args(&aquarium) {
-            Ok(aq) => {
+            Ok(_aq) => {
                 aquarium_builder_signal.set(aquarium_builder);
                 return true
             },
             Err(err) => {
-                dioxus::logger::tracing::info!("errors: {:?}", err);
-                err.field_errors()
-                .values()
-                .flat_map(|vec| vec.iter())
-                .map(|error| error.message.clone())
-                .filter(|opt| opt.is_some())
-                .map(|opt| opt.unwrap())
-                .for_each(|msg| errors.push(msg.to_string()));
-                custom_errors.set(errors);
+                let error_messages = retrieve_validation_messages(&err);
+                custom_errors.set(error_messages);
                 return false;
             }
         }
@@ -127,8 +119,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             
             form {
                 id: "edit-aquarium-form",
-                onsubmit: move |event| {
-                    if(validate_input()) {
+                onsubmit: move |_vent| {
+                    if validate_input() {
                         save_aquarium(&aquarium_builder_signal().build());
                         router.push(Route::AquariumsView);
                     }
