@@ -6,6 +6,8 @@ use crate::bf::persistency::aquarium::*;
 use crate::components::util::input_validation::{retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 
+use super::util::error_handling::{render_error_view};
+
 rust_i18n::i18n!("locales");
 
 pub const ADD_AQUARIUM_PATH: &str = "add";
@@ -24,7 +26,8 @@ pub fn EditAquariumView(id: String) -> Element {
                 return render_view(aquarium_builder);
             }
             None => {
-                return render_error();
+                let error_msg = t!("EditAquarium_ErrorAquariumNotFound", id = id).to_string();
+                return render_error_view(error_msg);
             }
 
         }
@@ -173,11 +176,5 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 }
             }
         }
-    }
-}
-
-fn render_error() -> Element {
-    rsx! {
-        p { "Not found" }
     }
 }

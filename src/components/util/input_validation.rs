@@ -1,6 +1,4 @@
-use std::any::Any;
-
-use dioxus::{prelude::*};
+use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidationErrors;
 
