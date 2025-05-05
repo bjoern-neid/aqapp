@@ -20,10 +20,7 @@ pub fn EditAquariumView(id: String) -> Element {
     }
     else {
         let aquarium = get_aquarium(&id);
-        if(!aquarium.1) {
-            return render_loading();
-        }
-        match aquarium.0 {
+        match aquarium {
             Some(aquarium) => {
                 let aquarium_builder = AquariumBuilder::from(&aquarium);
                 return render_view(aquarium_builder);
@@ -178,14 +175,6 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     {t!("EditAquarium_Save")}
                 }
             }
-        }
-    }
-}
-
-pub fn render_loading() -> Element {
-    rsx! {
-        div {
-            "Loading..."
         }
     }
 }

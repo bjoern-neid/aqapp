@@ -1,4 +1,3 @@
-use dioxus::signals::Readable;
 use serde::{Deserialize, Serialize};
 use dioxus::prelude::Signal;
 use dioxus::prelude::Writable;
@@ -9,7 +8,6 @@ use validator::ValidationError;
 use std::collections::HashMap;
 use dioxus::prelude::use_context;
 use dioxus::prelude::use_context_provider;
-use dioxus::prelude::use_effect;
 use rust_i18n::t;
 
 pub const AQUARIUM_NAME_MIN_LENGTH: i32 = 1;
@@ -21,8 +19,7 @@ pub const AQUARIUM_TEMP_STEP: &str = "0.5";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
-    pub aquariums: HashMap<String, Aquarium>,
-    pub loaded: bool
+    pub aquariums: HashMap<String, Aquarium>
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Validate)]
@@ -126,7 +123,7 @@ impl AquariumBuilder {
 // It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
 // The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
 pub fn init_aquariums_context() {
-    let empty_aquariums = Aquariums {aquariums: HashMap::new(), loaded: false};
+    let empty_aquariums = Aquariums {aquariums: HashMap::new()};
     let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
     let aquariums = use_persistent("aquariums", || empty_aquariums_json);
     use_context_provider(|| AquariumsJson{signal: aquariums});
@@ -137,18 +134,8 @@ fn get_aquariums_from_context() -> Signal<String> {
 }
 
 pub fn get_existing_aquariums() -> Aquariums {
-    let mut aquariums_json = get_aquariums_from_context();
+    let aquariums_json = get_aquariums_from_context();
     let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
-    let mut existing_aquariums_clone = existing_aquariums.clone();
-
-    // persistent signal must be written in different reactive scope than where it is read. Otherwise an infinite loop occurs because 
-    // writing triggers a rerun of all reactive scopes that are subscribed to the signal.
-    use_effect(move || {
-        existing_aquariums_clone.loaded = true;
-        let new_aquarium_json = serde_json::to_string(&existing_aquariums_clone).unwrap();
-        aquariums_json.set(new_aquarium_json);
-        });
-
     existing_aquariums
 }
 
@@ -159,11 +146,10 @@ pub fn get_aquariums_sorted() -> Vec<(String, Aquarium)> {
     key_value_pairs
 }
 
-pub fn get_aquarium(id: &str) -> (Option<Aquarium>, bool) {
+pub fn get_aquarium(id: &str) -> Option<Aquarium> {
     let aquariums = get_existing_aquariums();
-    return (aquariums.aquariums.get(id).cloned(), aquariums.loaded);
+    return aquariums.aquariums.get(id).cloned();
 }
-
 
 pub fn save_aquarium(aquarium: &Aquarium) -> () {
     let mut aquariums_json = get_aquariums_from_context();
