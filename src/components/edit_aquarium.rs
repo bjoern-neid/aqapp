@@ -6,7 +6,7 @@ use crate::bf::persistency::aquarium::*;
 use crate::components::util::input_validation::{retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 
-use super::util::error_handling::{render_error_view};
+use super::util::error_handling::{render_error_view, render_load_screen};
 
 rust_i18n::i18n!("locales");
 
@@ -19,6 +19,9 @@ pub fn EditAquariumView(id: String) -> Element {
         return render_view(Aquarium::new());
     }
     else {
+        if(!is_storage_loaded()) {
+            return render_load_screen();
+        }
         let aquarium = get_aquarium(&id);
         match aquarium {
             Some(aquarium) => {
@@ -131,7 +134,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
                 for error in custom_errors().into_iter() {
                     div {
-                        class: "error-msg",
+                        class: "msg error-msg",
                         {error}
                     }
                 }

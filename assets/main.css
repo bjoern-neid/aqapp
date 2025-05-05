@@ -403,8 +403,15 @@ body {
     gap: 8px;
 }
 
-.error-msg {
-    background-color: red;
+.msg {
     padding: 8px;
     border-radius: 8px;
+}
+
+.error-msg {
+    background-color: red;
+}
+
+.info-msg {
+    background-color: #3d0436;
 }

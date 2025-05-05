@@ -1,3 +1,4 @@
+use dioxus::hooks::use_effect;
 use serde::{Deserialize, Serialize};
 use dioxus::prelude::Signal;
 use dioxus::prelude::Writable;
@@ -127,6 +128,14 @@ pub fn init_aquariums_context() {
     let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
     let aquariums = use_persistent("aquariums", || empty_aquariums_json);
     use_context_provider(|| AquariumsJson{signal: aquariums});
+
+    let mut storage_loaded = use_persistent("storage-loaded", || false);
+    storage_loaded.set(true);
+}
+
+pub fn is_storage_loaded() -> bool {
+    let storage_loaded = use_persistent("storage-loaded", || false);
+    storage_loaded()
 }
 
 fn get_aquariums_from_context() -> Signal<String> {
