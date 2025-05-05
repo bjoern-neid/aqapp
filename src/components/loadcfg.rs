@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use crate::bf::backendfunctions::load_config;
+use crate::backend::backendfunctions::load_config;
 
 #[component]
 pub fn LoadConfig() -> Element {

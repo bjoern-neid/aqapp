@@ -1,13 +1,12 @@
 mod components;
 mod backend;
-mod bf;
 use aqlib::*;
 use std::sync::{Arc, Mutex};
-use bf::persistency::aquarium::{init_aquariums_context, AquariumsJson};
+use backend::persistency::aquarium::{init_aquariums_context, AquariumsJson};
 use dioxus::prelude::*;
 use components::*;
 use dioxus_sdk::storage::use_persistent;
-use crate::bf::persistency::aquarium::Aquariums;
+use crate::backend::persistency::aquarium::Aquariums;
 use std::collections::HashMap;
 
 static CSS: Asset = asset!("/assets/main.css");

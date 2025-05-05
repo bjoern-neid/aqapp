@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
-use crate::bf::calculations::aquarium::dimensions_cm_to_liters;
-use crate::bf::persistency::aquarium::*;
+use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
+use crate::backend::persistency::aquarium::*;
 use crate::components::util::input_validation::{retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 
