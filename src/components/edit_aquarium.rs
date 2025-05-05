@@ -121,10 +121,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     rsx! {
         div {
-            id: "edit-aquarium-view-container", 
+            class: "view-container", 
             
             form {
-                id: "edit-aquarium-form",
+                class: "form-container",
                 onsubmit: move |_vent| {
                     if validate_input() {
                         save_aquarium(&aquarium_builder_signal().build());

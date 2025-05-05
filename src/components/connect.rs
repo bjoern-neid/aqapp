@@ -22,9 +22,9 @@ pub fn Connect() -> Element {
 
     rsx! {
         div {
-            id: "connect-form-container",  
+            class: "view-container",  
             div {
-                id: "connect-form",
+                class: "form-container",
                 label {
                     class: "input-label",
                     "Enter IP Address:"
@@ -88,7 +88,7 @@ pub fn Connect() -> Element {
                 }
                 
                 select {
-                    id: "actions-select",
+                    class: "selectt",
                     onchange: move |event| {
                         selected_ssid.set(event.value());
                     },

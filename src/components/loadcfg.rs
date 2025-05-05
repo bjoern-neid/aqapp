@@ -12,15 +12,16 @@ pub fn LoadConfig() -> Element {
     rsx! {
        
         div {
-            id: "loadcfg-form-container", 
+            class: "view-container", 
             div {
-                id: "loadcfg-form",  
+                class: "form-container",  
                 label {
                     class: "input-label",
                     "Choose a config file:"
                 }
                 input {
-                    r#type: "file",     
+                    class: "file-input",
+                    r#type: "file",
                     accept: ".json",
                     multiple: false,
                     onchange: move |evt|{

@@ -18,10 +18,10 @@ pub fn ActionsView() -> Element {
     });
     rsx! {
         div {
-            id: "actions-view-container", 
+            class: "view-container", 
             
             div {
-                id: "actions-form",
+                class: "form-container",
                 
                 label {
                     class: "input-label",
@@ -55,7 +55,7 @@ pub fn ActionsView() -> Element {
                                 run_actions(id, ml).await;
                             });
                         },
-                        id: "start-button",
+                        class: "button start-button",
                             "Run Action"
             }
             }

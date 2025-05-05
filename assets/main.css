@@ -141,62 +141,11 @@ body {
     max-width: 1200px;
 }
 
-
-#connect-form-container {
-    display: flex;
-    justify-content: center;  
-    align-items: center;      
-    height: 80vh;           
-}
-
 /*###############################################################################
  *
  *   Connect View
  *
 #################################################################################*/
-
-#connect-form {
-    background-color: #3d0436; 
-    padding: 30px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    width: 350px;
-    max-width: 100%;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
-}
-
-
-#connect-form label {
-    font-size: 1.1rem;
-    color: #fff;
-    font-weight: bold;
-}
-
-
-#device-ip {
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid #bbb;
-    font-size: 1rem;
-    color: #333;
-    outline: none;
-    transition: all 0.3s ease;
-}
-#user-input {
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid #bbb;
-    font-size: 1rem;
-    color: #333;
-    outline: none;
-    transition: all 0.3s ease;
-}
-#device-ip:focus {
-    border-color: #5e81f4; 
-    box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
-}
 
 /*###############################################################################
  *
@@ -204,50 +153,19 @@ body {
  *
 #################################################################################*/
 
-#loadcfg-form-container {
-    display: flex;
-    justify-content: center;  
-    align-items: center;      
-    height: 80vh;            
-}
-
-#loadcfg-form {
-    background-color: #3d0436; 
-    padding: 30px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    width: 350px;
-    max-width: 100%;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
-}
-
-#loadcfg-form label {
-    font-size: 1.1rem;
-    color: #fff;
-    font-weight: bold;
-}
-
-
-#config-file {
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid #e492c2;
-    font-size: 1rem;
-    color: #eaeee9;
-    outline: none;
-    transition: all 0.3s ease;
-}
-
 /*###############################################################################
  *
  *   Actions View
  *
 #################################################################################*/
 
-/* Allgemeine Container-Stile */
-#actions-view-container {
+/*###############################################################################
+ *
+ *   General styling
+ *
+#################################################################################*/
+
+.view-container {
     display: flex;
     justify-content: center;  
     align-items: center;      
@@ -255,7 +173,7 @@ body {
 }
 
 /* Formular-Stile */
-#actions-form {
+.form-container {
     background-color: #3d0436; 
     padding: 30px;
     border-radius: 10px;
@@ -276,123 +194,26 @@ body {
     display: block;
 }
 
-/* Dropdown-Menü-Stile */
-#actions-select {
-    width: 100%;
-    padding: 10px;
-    font-size: 16px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    margin-bottom: 20px;
-    background-color: #ffffff;
-    box-sizing: border-box;
+input {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    font-size: 1rem;
     color: #333;
+    outline: none;
+    transition: all 0.3s ease;
 }
 
-#actions-select option {
-    padding: 10px;
-}
-
-#start-button {
-    background-color: #2fa833;  
-    color: white;                
-    padding: 14px 28px;          
-    border: none;             
-    border-radius: 30px;        
-    font-size: 18px;             
-    cursor: pointer;            
-    width: 100%;                 
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2); 
-    transition: all 0.3s ease;  
-    text-align: center;          
-    font-weight: bold;           
-}
-
-#start-button:hover {
-    background-color: #2f9735;   
-    transform: translateY(-4px); 
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3); 
-}
-
-#start-button:active {
-    background-color: #3e8e41;  
-    transform: translateY(2px);   
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
-}
-
-#start-button:focus {
-    outline: none;         
-}
-/*###############################################################################
- *
- *   Drop Down Menu
- *
-#################################################################################*/
-
-#actions-select {
-    width: 100%;
-    padding: 12px;  /* Passend zum Eingabefeld */
-    border-radius: 8px;  /* Weiche, abgerundete Ecken */
-    border: 1px solid #bbb;  /* Gleicht der Randfarbe der Eingabefelder */
-    font-size: 1rem;  /* Schriftgröße passend zu anderen Feldern */
-    color: #333;  /* Textfarbe */
-    background-color: white;  /* Weißer Hintergrund */
-    outline: none;  /* Entfernt die Standard-Fokusumrandung */
-    transition: all 0.3s ease;  /* Sanfter Übergang bei Interaktionen */
-    box-sizing: border-box;  /* Verhindert, dass Padding den Gesamtbreitenwert beeinflusst */
-}
-
-/* Hover-Effekt für das Dropdown */
-#actions-select:hover {
-    background-color: #f0f0f0;  /* Hellerer Hintergrund beim Überfahren */
+.file-input {
+    border: 1px solid #e492c2;
+    color: #eaeee9;
 }
 
 /* Fokus-Effekt */
-#actions-select:focus {
+input:focus {
     border-color: #5e81f4;  /* Blaue Farbe, die sich bei Fokussierung ändert */
     box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);  /* Sanfte Blaue Schatten für Fokus */
 }
-
-/* Styling für Optionen innerhalb des Dropdowns */
-#actions-select option {
-    padding: 10px;  /* Padding für bessere Lesbarkeit */
-    font-size: 1rem;  /* Gleiche Schriftgröße wie im Select */
-    background-color: white;  /* Weißer Hintergrund */
-    color: #333;  /* Textfarbe */
-}
-
-/* Hover-Effekt für Optionen */
-#actions-select option:hover {
-    background-color: #f0f0f0;  /* Hintergrundfarbe für Hover auf Optionen */
-}
-#aquariums-view-container, #edit-aquarium-view-container {
-    display: flex;
-    justify-content: center; 
-    align-items: center;      
-    height: 80vh;     
-}
-
-#aquariums-form, #edit-aquarium-form {
-    background-color: #3d0436;
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    gap: 10px;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    max-width: 400px;
-}
-
-.input-validation-error {
-    color: red
-}
-
-/*###############################################################################
- *
- *   General styling
- *
-#################################################################################*/
 
 .button {
     color: #ffffff;          /* White text */
@@ -449,6 +270,52 @@ body {
     background-color: red;
 }
 
+.start-button {
+    background-color: #2fa833;
+    padding: 12px;      
+    font-weight: bold;           
+}
+
+.start-button:hover {
+    background-color: #2f9735;   
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3); 
+}
+
+.start-button:active {
+    background-color: #3e8e41;  
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
+}
+
+select {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    color: #333;
+}
+
+/* Hover-Effekt für das Dropdown */
+select:hover {
+    background-color: #f0f0f0;  /* Hellerer Hintergrund beim Überfahren */
+}
+
+/* Styling für Optionen innerhalb des Dropdowns */
+select option {
+    padding: 10px;  /* Padding für bessere Lesbarkeit */
+    font-size: 1rem;  /* Gleiche Schriftgröße wie im Select */
+    background-color: white;  /* Weißer Hintergrund */
+    color: #333;  /* Textfarbe */
+}
+
+/* Hover-Effekt für Optionen */
+select option:hover {
+    background-color: #f0f0f0;  /* Hintergrundfarbe für Hover auf Optionen */
+}
+
 .table-cell-content {
     display: flex;
     justify-content: center;
@@ -466,4 +333,8 @@ body {
 
 .info-msg {
     background-color: #3d0436;
+}
+
+.input-validation-error {
+    color: red
 }
