@@ -184,7 +184,15 @@ body {
     outline: none;
     transition: all 0.3s ease;
 }
-
+#user-input {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    font-size: 1rem;
+    color: #333;
+    outline: none;
+    transition: all 0.3s ease;
+}
 #device-ip:focus {
     border-color: #5e81f4; 
     box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
@@ -248,12 +256,15 @@ body {
 
 /* Formular-Stile */
 #actions-form {
-    background-color: #3d0436;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    max-width: 400px;
+    background-color: #3d0436; 
+    padding: 30px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 350px;
+    max-width: 100%;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
 }
 
 /* Eingabelabel-Stile */
@@ -312,7 +323,48 @@ body {
 #start-button:focus {
     outline: none;         
 }
+/*###############################################################################
+ *
+ *   Drop Down Menu
+ *
+#################################################################################*/
 
+#actions-select {
+    width: 100%;
+    padding: 12px;  /* Passend zum Eingabefeld */
+    border-radius: 8px;  /* Weiche, abgerundete Ecken */
+    border: 1px solid #bbb;  /* Gleicht der Randfarbe der Eingabefelder */
+    font-size: 1rem;  /* Schriftgröße passend zu anderen Feldern */
+    color: #333;  /* Textfarbe */
+    background-color: white;  /* Weißer Hintergrund */
+    outline: none;  /* Entfernt die Standard-Fokusumrandung */
+    transition: all 0.3s ease;  /* Sanfter Übergang bei Interaktionen */
+    box-sizing: border-box;  /* Verhindert, dass Padding den Gesamtbreitenwert beeinflusst */
+}
+
+/* Hover-Effekt für das Dropdown */
+#actions-select:hover {
+    background-color: #f0f0f0;  /* Hellerer Hintergrund beim Überfahren */
+}
+
+/* Fokus-Effekt */
+#actions-select:focus {
+    border-color: #5e81f4;  /* Blaue Farbe, die sich bei Fokussierung ändert */
+    box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);  /* Sanfte Blaue Schatten für Fokus */
+}
+
+/* Styling für Optionen innerhalb des Dropdowns */
+#actions-select option {
+    padding: 10px;  /* Padding für bessere Lesbarkeit */
+    font-size: 1rem;  /* Gleiche Schriftgröße wie im Select */
+    background-color: white;  /* Weißer Hintergrund */
+    color: #333;  /* Textfarbe */
+}
+
+/* Hover-Effekt für Optionen */
+#actions-select option:hover {
+    background-color: #f0f0f0;  /* Hintergrundfarbe für Hover auf Optionen */
+}
 #aquariums-view-container, #edit-aquarium-view-container {
     display: flex;
     justify-content: center; 

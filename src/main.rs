@@ -1,7 +1,8 @@
 mod components;
 mod backend;
 mod bf;
-
+use aqlib::*;
+use std::sync::{Arc, Mutex};
 use bf::persistency::aquarium::{init_aquariums_context, AquariumsJson};
 use dioxus::prelude::*;
 use components::*;
@@ -35,6 +36,7 @@ enum Route {
 }
 
 fn main() {
+    let aq_server = Arc::new(Mutex::new(AQServer::new("192.168.178.50".parse().unwrap(), 2)));
     dioxus::launch(App);
 }
 
