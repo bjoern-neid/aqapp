@@ -1,51 +1,73 @@
 use dioxus::prelude::*;
-use dioxus::hooks::*; 
-use dioxus_sdk::storage::use_persistent;
 use rust_i18n::t;
-use crate::bf::persistency::aquarium;
 use crate::bf::persistency::aquarium::*;
-use uuid::Uuid;
+use crate::components::ADD_AQUARIUM_PATH;
+use crate::Route;
 
 rust_i18n::i18n!("locales");
 
 #[component]
 pub fn AquariumsView() -> Element {
-
-    let mut my_aquariums = Aquariums {aquariums: Vec::new()};
-    let aquarium = use_signal(|| Aquarium {id: Uuid::new_v4().to_string(), name: "aquarium1".to_string(), volume_liters: 5.0, floor_height_cm: None});
-
-    let mut aquariums_json = use_persistent("aquariums", || "".to_string());
-    let on_start_click = move |_| {
-        my_aquariums.aquariums.push(aquarium());
-        let aquarium_json = serde_json::to_string(&my_aquariums).unwrap();
-        aquariums_json.set(aquarium_json);
-    };
-
-    let on_read_click = move |_| {
-        let aquarium_json = aquariums_json();
-        let aquarium = serde_json::from_str::<Aquariums>(&aquarium_json).unwrap();
-        dioxus::logger::tracing::info!("{:?}", aquarium);
-    };
+    let router = router();
+    let existing_aquariums = get_aquariums_sorted();
 
     rsx! {
         div {
             id: "aquariums-view-container", 
 
-            label {
-                class: "input-label",
-                {aquariums_json()}
-            }
+            div {
+                id: "aquariums-form",
 
-            button {
-                id: "start-button",
-                onclick: on_start_click,
-                "Start"
-            }
+                label {
+                    class: "input-label",
+                    {t!("Aquariums_MyAquariums")}
+                }
+    
+                table {
+                    tr {
+                        th {{t!("Aquariums_Name")}}
+                        th {{t!("Aquariums_Actions")}}
+                    }
+                    for (_key, aquarium) in existing_aquariums.into_iter() {
+                        tr {
+                            td{
+                                class: "table-cell-content",
+                                "{aquarium.name}  "
+                            }
+                            td{
+                                div {
+                                    class: "table-cell-content",
+                                    button {
+                                        class: "button button-small primary-button",
+                                        onclick: {
+                                            let id = aquarium.id.clone();
+                                            move |_| {
+                                                router.push(Route::EditAquariumView {id: {id.clone()}});
+                                            }
+                                        },
+                                        {t!("Aquariums_Edit")}
+                                    }
+                                    button {
+                                        class: "button button-small button-red",
+                                        onclick: move |_| {
+                                            delete_aquarium(&aquarium.id);
+                                        },
+                                        {t!("Aquariums_Delete")}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
-            button {
-                id: "start-button",
-                onclick: on_read_click,
-                "Read"
+                button {
+                    class: "button primary-button",
+                    onclick: move |_| {
+                        router.push(Route::EditAquariumView {id: {ADD_AQUARIUM_PATH.to_string()}});
+                    },
+                    {t!("Aquariums_AddNewAquarium")}
+                }
+
             }
         }
     }

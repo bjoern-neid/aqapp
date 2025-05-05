@@ -112,28 +112,6 @@ body {
             padding-top: 20px;
             padding-bottom: 20px;
 }
-#connect, #actions, #loadCfg {
-    background-color: #3d0436;  /* Dunkles Lila */
-    padding: 10px 40px;         /* Etwas mehr Abstand für größere Buttons */
-    border-radius: 8px;         /* Weichere, rundere Ecken */
-    font-size: 1.5rem;          /* Anpassung der Schriftgröße */
-    color: #ffffff;             /* Weißer Text */
-    border: none;               /* Keine Ränder */
-    cursor: pointer;            /* Zeigt den Zeiger-Cursor an */
-    transition: all 0.3s ease;  /* Sanfter Übergang für Effekte */
-    text-transform: uppercase;  /* Großbuchstaben für modernen Look */
-}
-
-#connect:hover, #actions:hover, #loadCfg:hover {
-    background-color: #4b0a50;  /* Etwas helleres Lila für Hover-Effekt */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);  /* Schatten für mehr Tiefe */
-    transform: translateY(-2px);  /* Leichter "Lift"-Effekt */
-}
-
-#connect:active, #actions:active, #loadCfg:active {
-    background-color: #2a0020;  /* Noch dunkleres Lila bei Klick */
-    transform: translateY(2px);  /* Leichte Senkung beim Klicken */
-}
 
 #links {
     width: 400px;
@@ -212,27 +190,6 @@ body {
     box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
 }
 
-#connect-button {
-    background-color: #5e81f4; 
-    padding: 12px;
-    border-radius: 8px;
-    border: none;
-    color: #fff;
-    font-size: 1.2rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-#connect-button:hover {
-    background-color: #4c70e0; 
-    transform: translateY(-2px);
-}
-
-#connect-button:active {
-    background-color: #3a5bbf;
-    transform: translateY(2px); 
-}
-
 /*###############################################################################
  *
  *   LoadConfig View
@@ -275,28 +232,6 @@ body {
     transition: all 0.3s ease;
 }
 
-
-#loadcfg-button {
-    background-color: #5e81f4;
-    padding: 12px;
-    border-radius: 8px;
-    border: none;
-    color: #fff;
-    font-size: 1.2rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-#loadcfg-button:hover {
-    background-color: #4c70e0; 
-    transform: translateY(-2px); 
-}
-
-#loadcfg-button:active {
-    background-color: #3a5bbf; 
-    transform: translateY(2px); 
-}
-
 /*###############################################################################
  *
  *   Actions View
@@ -326,7 +261,7 @@ body {
     font-size: 18px;
     font-weight: bold;
     color: #ffffff;
-    margin-bottom: 12px;
+    margin-bottom: 12px; /* Remove and use gap of container (div) instead? */
     display: block;
 }
 
@@ -376,4 +311,107 @@ body {
 
 #start-button:focus {
     outline: none;         
+}
+
+#aquariums-view-container, #edit-aquarium-view-container {
+    display: flex;
+    justify-content: center; 
+    align-items: center;      
+    height: 80vh;     
+}
+
+#aquariums-form, #edit-aquarium-form {
+    background-color: #3d0436;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    gap: 10px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 400px;
+}
+
+.input-validation-error {
+    color: red
+}
+
+/*###############################################################################
+ *
+ *   General styling
+ *
+#################################################################################*/
+
+.button {
+    color: #ffffff;          /* White text */
+    border: none;
+    border-radius: 8px;         /* Smooth edges */
+    cursor: pointer;           /* Show pointer as cursor */
+    transition: all 0.3s ease; /* Smooth transition for effects */
+    font-size: 1.2rem;
+}
+
+.button:hover {
+    transform: translateY(-2px); /* Slight lift effect */
+}
+
+.button:active {
+    transform: translateY(2px); /* Slightly lower on click */
+}
+
+.primary-button {
+    background-color: #5e81f4; 
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.primary-button:hover {
+    background-color: #4c70e0; 
+}
+
+.primary-button:active {
+    background-color: #3a5bbf;
+}
+
+.menu-button {
+    background-color: #3d0436;  /* Dunkles Lila */
+    padding: 10px 40px;         /* Etwas mehr Abstand für größere Buttons */
+    font-size: 1.5rem;          /* Anpassung der Schriftgröße */
+    text-transform: uppercase;  /* Großbuchstaben für modernen Look */
+}
+
+.menu-button:hover {
+    background-color: #4b0a50;  /* Etwas helleres Lila für Hover-Effekt */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);  /* Schatten für mehr Tiefe */
+}
+
+.menu-button:active {
+    background-color: #2a0020;  /* Noch dunkleres Lila bei Klick */
+}
+
+.button-small {
+    padding: 4px;
+}
+
+.button-red {
+    background-color: red;
+}
+
+.table-cell-content {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.msg {
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.error-msg {
+    background-color: red;
+}
+
+.info-msg {
+    background-color: #3d0436;
 }

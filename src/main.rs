@@ -2,8 +2,13 @@ mod components;
 mod backend;
 mod bf;
 
+use bf::persistency::aquarium::{init_aquariums_context, AquariumsJson};
 use dioxus::prelude::*;
 use components::*;
+use dioxus_sdk::storage::use_persistent;
+use crate::bf::persistency::aquarium::Aquariums;
+use std::collections::HashMap;
+
 static CSS: Asset = asset!("/assets/main.css");
 
 #[derive(Routable, PartialEq, Clone)]
@@ -21,8 +26,12 @@ enum Route {
     #[route("/actions")]
     ActionsView,
 
-    #[route("/aquariums")]
-    AquariumsView,
+    #[nest("/aquariums")]
+        #[route("/")]
+        AquariumsView,
+        #[route("/edit/:id")]
+        EditAquariumView {id: String}
+    // #[end_nest] missing here?
 }
 
 fn main() {
@@ -31,6 +40,9 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+
+    init_aquariums_context();
+
     rsx! {
         document::Stylesheet { href: CSS }
         
