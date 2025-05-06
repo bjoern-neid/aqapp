@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
-use crate::backend::backendfunctions::connect_device;
-use crate::backend::backendfunctions::connect_wifi;
-use crate::backend::backendfunctions::scan_wifi;
+use crate::backend::communication::connection::connect_device;
+use crate::backend::communication::connection::connect_wifi;
+use crate::backend::communication::connection::scan_wifi;
 use dioxus::logger::tracing; 
 
 #[component]

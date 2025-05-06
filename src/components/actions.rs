@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 use dioxus::hooks::*; 
 use aqlib::*;
-use crate::backend::backendfunctions::run_actions;
-use crate::backend::backendfunctions::get_config_devices;
+use crate::backend::communication::actions::run_actions;
+use crate::backend::communication::configuration::get_config_devices;
 #[component]
 pub fn ActionsView() -> Element {
     let mut ml_input = use_signal(|| "".to_string());
