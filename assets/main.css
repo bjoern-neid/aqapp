@@ -325,6 +325,7 @@ select option:hover {
 .msg {
     padding: 8px;
     border-radius: 8px;
+    white-space: pre-line;
 }
 
 .error-msg {
