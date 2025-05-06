@@ -48,12 +48,13 @@ pub fn ActionsView() -> Element {
                 button {
                         
                         onclick: move |_| {
-                            let id: u16 = id_input_clone.to_string().parse().unwrap();
-                            let ml: u16 = ml_input_clone.to_string().parse().unwrap();
+                            let id: u16 = id_input_clone.to_string().parse()?;
+                            let ml: u16 = ml_input_clone.to_string().parse()?;
 
                             spawn(async move {
                                 run_actions(id, ml).await;
                             });
+                            Ok(())
                         },
                         class: "button start-button",
                             "Run Action"
