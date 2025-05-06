@@ -5,7 +5,7 @@ use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
-use std::sync::{Arc, Mutex};
+use std::{net::Ipv4Addr, sync::{Arc, Mutex}};
 use dioxus::logger::tracing; 
 
 pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
@@ -22,7 +22,8 @@ pub async fn connect_device(ip: String) -> Result<(), String> {
     {
         let mut aq_server = AQ_SERVER.lock().unwrap();
         // IP ändern, falls nötig
-        aq_server.ip(ip.parse().unwrap());
+        let ip_addr = ip.parse::<Ipv4Addr>().map_err(|e| e.to_string())?;
+        aq_server.ip(ip_addr);
         aq_server.timeout(timeout);
     } 
     let aq_server = AQ_SERVER.lock().unwrap();
