@@ -82,9 +82,9 @@ body {
     
     display: flex;
     flex-direction: row;
-    justify-content: center; /* Zentriert die Inhalte */
+    justify-content: flex-start; /* Zentriert die Inhalte */
     align-items: center;
-    gap: 70%; /* Abstand zwischen den Items */
+    gap: 10%; /* Abstand zwischen den Items */
     
     font-size: 1.6rem;  /* Größere Schrift für einen modernen Look */
     color: #ffffff;  /* Weißer Text */
@@ -101,6 +101,17 @@ body {
     background: rgba(0, 0, 0, 0.5);  /* Dunklerer Hintergrund beim Hover */
     box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.3);  /* Deutlich stärkerer Schatten beim Hover */
     transform: translateY(-4px);  /* Leichtes Heben des Elements bei Hover */
+}
+
+#navbar-items {
+    margin-left: 1%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.navbar-item {
+    margin-left: 15px;
 }
 
 
@@ -244,6 +255,10 @@ input:focus {
 
 .primary-button:active {
     background-color: #3a5bbf;
+}
+
+.primary-button:disabled {
+    background-color: lightgray;
 }
 
 .menu-button {

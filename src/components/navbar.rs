@@ -7,12 +7,35 @@ use dioxus::prelude::*;
  */
 #[component]
 pub fn NavBar() -> Element {
+    let router = router();
+
     rsx! {
         div{ 
             id: "title",
-            h1{"AQapp"}
-            
-            Link { to: Route::MenuView, id: "home", "〽️" }
+
+            div {
+                id: "navbar-items",
+
+                h1{
+                    class: "navbar-item",
+                    "AQapp"
+                }
+
+                button {
+                    class: "button primary-button navbar-item",
+                    onclick: move |_| {
+                        if router.can_go_back() {
+                            router.go_back();
+                        }
+                    }   ,
+                    "<"
+                }
+
+                Link {
+                    class: "navbar-item",
+                    to: Route::MenuView, id: "home", "〽️"
+                }
+            }
         }
         Outlet::<Route> {}
     }
