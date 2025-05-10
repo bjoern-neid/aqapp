@@ -179,8 +179,9 @@ body {
 .view-container {
     display: flex;
     justify-content: center;  
-    align-items: center;      
-    height: 80vh;     
+    align-items: center;
+    flex-wrap: wrap;
+    height: 80vh;
 }
 
 /* Formular-Stile */
