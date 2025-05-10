@@ -5,7 +5,7 @@ mod loadcfg;
 mod actions;
 mod aquariums;
 mod edit_aquarium;
-pub mod util;
+mod util;
 
 pub use navbar::*;
 pub use home::*;
@@ -14,3 +14,4 @@ pub use loadcfg::*;
 pub use actions::*;
 pub use aquariums::*;
 pub use edit_aquarium::*;
+pub use util::*;

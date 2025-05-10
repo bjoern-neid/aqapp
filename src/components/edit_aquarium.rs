@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
-use crate::bf::calculations::aquarium::dimensions_cm_to_liters;
-use crate::bf::persistency::aquarium::*;
+use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
+use crate::backend::persistency::aquarium::*;
 use crate::components::util::input_validation::{retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 
@@ -121,10 +121,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     rsx! {
         div {
-            id: "edit-aquarium-view-container", 
+            class: "view-container", 
             
             form {
-                id: "edit-aquarium-form",
+                class: "form-container",
                 onsubmit: move |_vent| {
                     if validate_input() {
                         save_aquarium(&aquarium_builder_signal().build());

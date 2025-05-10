@@ -1,13 +1,11 @@
 mod components;
 mod backend;
-mod bf;
-
-use bf::persistency::aquarium::{init_aquariums_context, AquariumsJson};
+use aqlib::*;
+use std::sync::{Arc, Mutex};
+use backend::persistency::aquarium::{init_aquariums_context, AquariumsJson};
 use dioxus::prelude::*;
-use components::*;
-use dioxus_sdk::storage::use_persistent;
-use crate::bf::persistency::aquarium::Aquariums;
-use std::collections::HashMap;
+use components::{error_handling::render_error_view, *};
+use rust_i18n::t;
 
 static CSS: Asset = asset!("/assets/main.css");
 
@@ -35,6 +33,7 @@ enum Route {
 }
 
 fn main() {
+    let aq_server = Arc::new(Mutex::new(AQServer::new("192.168.178.50".parse().unwrap(), 2)));
     dioxus::launch(App);
 }
 
@@ -43,9 +42,30 @@ fn App() -> Element {
 
     init_aquariums_context();
 
+
     rsx! {
         document::Stylesheet { href: CSS }
+
+        ErrorBoundary {
+            handle_error: |error: ErrorContext| {
+                // If error provides renderable Element, show it
+                if let Some(err) = error.show() {
+                    rsx! {
+                        {err}
+                    }
+                }
+                else if let Some(error_representation) = error.errors().first().map(|e| e.to_string()) {
+                    let error_message = t!("Main_UnexpectedErrorWithMessage", message = error_representation).to_string();
+                    return render_error_view(error_message);
+                }
+                else {
+                    let error_message = t!("Main_UnexpectedError").to_string();
+                    return render_error_view(error_message);
+                }
+                
+            },
+            Router::<Route> {}
+        }
         
-        Router::<Route> {}
     }
 }
