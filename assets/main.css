@@ -65,7 +65,7 @@ body {
 }
 
 #home {
-    font-size: 35px;  /* Größe des Icons */
+    font-size: 2.3rem;  /* Größe des Icons */
     color: #ffffff;   /* Weiße Farbe */
     transition: transform 0.3s ease;  /* Sanfte Übergänge */
 }
@@ -111,7 +111,7 @@ body {
 }
 
 .navbar-item {
-    margin-left: 15px;
+    margin-left: 1rem;
 }
 
 
@@ -119,9 +119,9 @@ body {
             display: flex;
             flex-direction: row;
             justify-content: center;
-            gap: 20px;
-            padding-top: 20px;
-            padding-bottom: 20px;
+            gap: 1.5rem;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
 }
 
 #links {
@@ -186,27 +186,26 @@ body {
 /* Formular-Stile */
 .form-container {
     background-color: #3d0436; 
-    padding: 30px;
-    border-radius: 10px;
+    padding: 2rem;
+    border-radius: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    width: 350px;
+    gap: 1rem;
+    width: 22vw;
     max-width: 100%;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
 }
 
 /* Eingabelabel-Stile */
 .input-label {
-    font-size: 18px;
+    font-size: 1.2rem;
     font-weight: bold;
     color: #ffffff;
-    margin-bottom: 12px; /* Remove and use gap of container (div) instead? */
     display: block;
 }
 
 input {
-    padding: 12px;
+    padding: 1rem;
     border-radius: 8px;
     border: 1px solid #bbb;
     font-size: 1rem;
@@ -245,7 +244,7 @@ input:focus {
 
 .primary-button {
     background-color: #5e81f4; 
-    padding: 12px;
+    padding: 1rem;
     border-radius: 8px;
 }
 
@@ -263,7 +262,7 @@ input:focus {
 
 .menu-button {
     background-color: #3d0436;  /* Dunkles Lila */
-    padding: 10px 40px;         /* Etwas mehr Abstand für größere Buttons */
+    padding: 1rem 2.5rem;         /* Etwas mehr Abstand für größere Buttons */
     font-size: 1.5rem;          /* Anpassung der Schriftgröße */
     text-transform: uppercase;  /* Großbuchstaben für modernen Look */
 }
@@ -278,7 +277,7 @@ input:focus {
 }
 
 .button-small {
-    padding: 4px;
+    padding: 0.25rem;
 }
 
 .button-red {
@@ -287,7 +286,7 @@ input:focus {
 
 .start-button {
     background-color: #2fa833;
-    padding: 12px;      
+    padding: 1rem;      
     font-weight: bold;           
 }
 
@@ -303,11 +302,11 @@ input:focus {
 
 select {
     width: 100%;
-    padding: 10px;
-    font-size: 16px;
+    padding: 0.75rem;
+    font-size: 1rem;
     border: 1px solid #ccc;
     border-radius: 5px;
-    margin-bottom: 20px;
+    margin-bottom: 1.2rem;
     background-color: #ffffff;
     box-sizing: border-box;
     color: #333;
@@ -320,7 +319,7 @@ select:hover {
 
 /* Styling für Optionen innerhalb des Dropdowns */
 select option {
-    padding: 10px;  /* Padding für bessere Lesbarkeit */
+    padding: 1rem;  /* Padding für bessere Lesbarkeit */
     font-size: 1rem;  /* Gleiche Schriftgröße wie im Select */
     background-color: white;  /* Weißer Hintergrund */
     color: #333;  /* Textfarbe */
@@ -334,11 +333,11 @@ select option:hover {
 .table-cell-content {
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 0.5rem;
 }
 
 .msg {
-    padding: 8px;
+    padding: 0.5rem;
     border-radius: 8px;
     white-space: pre-line;
 }
