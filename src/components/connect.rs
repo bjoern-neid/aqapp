@@ -38,6 +38,7 @@ pub fn Connect() -> Element {
                     oninput: move |event| { ip_input.set(event.value()) },
                 }
                 button {
+                    class: "button primary-button",
                     onclick: move |_| {
 
                         let ip = ip_input_clone;
@@ -59,6 +60,7 @@ pub fn Connect() -> Element {
                     "Connect"
                 }
                 button {
+                    class: "button primary-button",
                     onclick: move |_| {
 
                         let mut ssid_list_setter = ssid_list.clone();
