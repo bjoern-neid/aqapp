@@ -75,45 +75,67 @@ body {
 }
 #title {
     text-align: center;
-    padding-top: 1px;  /* Etwas mehr Abstand oben */
-    padding-bottom: 1px;  /* Zusätzlicher Abstand unten */
     
     /*border-bottom: 2px solid rgba(99, 6, 79, 0.2);   Sanfter, transparenter Rand */
     
     display: flex;
     flex-direction: row;
-    justify-content: flex-start; /* Zentriert die Inhalte */
+    justify-content: flex-start;
     align-items: center;
     gap: 10%; /* Abstand zwischen den Items */
+    border-radius: 8px;  /* Weiche Ecken für das gesamte Element */
     
     font-size: 1.6rem;  /* Größere Schrift für einen modernen Look */
     color: #ffffff;  /* Weißer Text */
-    
+}
+
+.navbar {
+    padding-top: 1px;  /* Etwas mehr Abstand oben */
+    padding-bottom: 1px;  /* Zusätzlicher Abstand unten */
     background: rgba(0, 0, 0, 0.3);  /* Leichte, halbtransparente Hintergrundfarbe für den Titelbereich */
-    border-radius: 8px;  /* Weiche Ecken für das gesamte Element */
     box-shadow: 0px 4px 6px rgba(2, 1, 1, 0.2);  /* Weicher Schatten für Tiefe */
-    
     transition: all 0.3s ease;  /* Sanfter Übergang für Hover-Effekte */
 }
 
 /* Hover-Effekte */
-#title:hover {
+.navbar:hover {
     background: rgba(0, 0, 0, 0.5);  /* Dunklerer Hintergrund beim Hover */
     box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.3);  /* Deutlich stärkerer Schatten beim Hover */
     transform: translateY(-4px);  /* Leichtes Heben des Elements bei Hover */
 }
 
-#navbar-items {
-    margin-left: 1%;
+.navbar-items {
     display: flex;
-    justify-content: center;
     align-items: center;
+    height: 15vh;
+    gap: 1rem;
 }
 
 .navbar-item {
     margin-left: 1rem;
+    max-height: 60%;
+    max-width: 90%;
 }
 
+.expand-menu {
+    position: absolute;
+    height: 100%;
+    width: 30vw;
+    left: -30vw;
+    transition: left 0.3s ease;
+    top: 0; /* Display on top, not underneath navbar */
+    z-index: 100; /* Overlay other content */
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background-color: #303030;   
+    background-image: linear-gradient(45deg, #303030 25%, #383838 25%, #383838 50%, #303030 50%, #303030 75%, #383838 75%, #383838);
+    background-size: 10px 10px; /* Das Muster */
+}
+
+.expand-menu-open {
+    left: 0;
+}
 
 #MenuButtons {
     display: flex;
@@ -371,6 +393,16 @@ select option:hover {
 
     .view-content {
         width: 80vw;
+    }
+
+    .expand-menu {
+        width: 90vw;
+        left: -90vw;
+    }
+
+    /* Must be re-defined here as it is otherwise overridden by the "expand-menu" above */
+    .expand-menu-open {
+        left: 0;
     }
 
 }

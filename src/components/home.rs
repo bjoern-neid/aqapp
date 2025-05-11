@@ -19,10 +19,10 @@ pub fn MenuView() -> Element {
              img {  src: ICON}
             }
         div {   id:"MenuButtons",
-                button { onclick: connect, class: "button menu-button", "Connect to Device"}
-                button { onclick: loadCfg, class: "button menu-button", "Load Config file"}
-                button { onclick: actions, class: "button menu-button", "Actions"}
-                button { onclick: aquariums, class: "button menu-button", {t!("Home_Aquariums")}}
+                button { onclick: connect, class: "button menu-button", {t!("Navbar_ConnectToDevice")}}
+                button { onclick: loadCfg, class: "button menu-button", {t!("Navbar_LoadConfigFile")}}
+                button { onclick: actions, class: "button menu-button", {t!("Navbar_Actions")}}
+                button { onclick: aquariums, class: "button menu-button", {t!("Navbar_Aquariums")}}
             }
     }
 }

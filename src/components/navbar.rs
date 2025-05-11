@@ -1,5 +1,9 @@
 use crate::Route;
 use dioxus::prelude::*;
+use rust_i18n::t;
+
+static ICON_BARS: Asset = asset!("/assets/bars-solid.svg");
+
 /* 
  * When the Router component is rendered, it looks for an Outlet within it. If an Outlet is present, the current route is rendered inside it. 
  * This allows us to wrap the rendered page with additional structural elements—in this case, the NavBar. 
@@ -8,13 +12,29 @@ use dioxus::prelude::*;
 #[component]
 pub fn NavBar() -> Element {
     let router = router();
+    let mut navbar_expanded = use_signal(|| false);
+
+    let toggle_expand_menu = move |_| {navbar_expanded.set(!navbar_expanded())};
+
+    let home = move |_| { toggle_expand_menu; router.push(Route::MenuView); };
+    let connect = move |_| { navbar_expanded.set(!navbar_expanded()); router.push(Route::Connect); };
+    let loadCfg = move |_| { navbar_expanded.set(!navbar_expanded()); router.push(Route::LoadConfig); };
+    let actions = move |_| { navbar_expanded.set(!navbar_expanded()); router.push(Route::ActionsView); };
+    let aquariums = move |_| { navbar_expanded.set(!navbar_expanded()); router.push(Route::AquariumsView); };
 
     rsx! {
-        div{ 
+        div{
             id: "title",
+            class: "navbar",
 
             div {
-                id: "navbar-items",
+                class: "navbar-items",
+                    
+                img {
+                    class: "button navbar-item",
+                    src: ICON_BARS,
+                    onclick: toggle_expand_menu
+                }
 
                 h1{
                     class: "navbar-item",
@@ -36,6 +56,24 @@ pub fn NavBar() -> Element {
                     to: Route::MenuView, id: "home", "〽️"
                 }
             }
+        }
+        div {
+            class: if navbar_expanded() {"expand-menu expand-menu-open"} else {"expand-menu"},
+            div {
+                class: "navbar navbar-items",
+                img {
+                    class: "button navbar-item",
+                    src: ICON_BARS,
+                    onclick: toggle_expand_menu
+                }
+            }
+
+            button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")}}
+            button { onclick: connect, class: "button menu-button navbar-item", {t!("Navbar_ConnectToDevice")}}
+            button { onclick: loadCfg, class: "button menu-button navbar-item", {t!("Navbar_LoadConfigFile")}}
+            button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")}}
+            button { onclick: aquariums, class: "button menu-button navbar-item", {t!("Navbar_Aquariums")}}
+
         }
         Outlet::<Route> {}
     }
