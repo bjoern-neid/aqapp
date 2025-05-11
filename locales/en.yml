@@ -1,4 +1,3 @@
-Home_Aquariums: "Aquariums"
 Aquariums_MyAquariums: "My aquariums:"
 Aquariums_AddNewAquarium: "Add new aquarium"
 Aquariums_Edit: "Edit"
@@ -23,3 +22,8 @@ Main_UnexpectedError: "An unexpected error has occurred. Please try again."
 Main_UnexpectedErrorWithMessage: |
   An unexpected error has occurred. Please contact the developers and attach the following information:
   %{message}
+Navbar_Home: "Home"
+Navbar_ConnectToDevice: "Connect to Device"
+Navbar_LoadConfigFile: "Load Config File"
+Navbar_Actions: "Actions"
+Navbar_Aquariums: "Aquariums"

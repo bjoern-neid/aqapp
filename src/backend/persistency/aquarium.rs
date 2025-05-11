@@ -185,7 +185,7 @@ fn validate_unique_name(new_name: &str, context: &Aquarium) -> Result<(), Valida
     if already_exists {
         let mut error = ValidationError::new("unique");
         error.message = t!("Aquarium_NameAlreadyExists").into();
-        return Err(ValidationError::new("unique"));
+        return Err(error);
     }
     Ok(())
 }

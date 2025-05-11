@@ -14,7 +14,7 @@ pub fn LoadConfig() -> Element {
         div {
             class: "view-container", 
             div {
-                class: "form-container",  
+                class: "view-content form-content",  
                 label {
                     class: "input-label",
                     "Choose a config file:"
