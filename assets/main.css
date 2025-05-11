@@ -188,8 +188,7 @@ body {
 }
 
 /* Formular-Stile */
-.form-container {
-    background-color: #3d0436; 
+.view-content {
     padding: 2rem;
     border-radius: 1rem;
     display: flex;
@@ -197,6 +196,10 @@ body {
     gap: 1rem;
     width: 25vw;
     max-width: 100%;
+}
+
+.form-content {
+    background-color: #3d0436; 
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
 }
 
@@ -366,7 +369,7 @@ select option:hover {
         flex-direction: column;
     }
 
-    .form-container {
+    .view-content {
         width: 80vw;
     }
 
@@ -374,7 +377,7 @@ select option:hover {
 
 /* Additional styling for medium screens, e.g. desktop window in splitscreen */
 @media only screen and (min-width: 769px) and (max-width: 1200px) {
-    .form-container {
+    .view-content {
         width: 50vw;
     }
 }

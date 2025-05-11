@@ -24,7 +24,7 @@ pub fn Connect() -> Element {
         div {
             class: "view-container",  
             div {
-                class: "form-container",
+                class: "view-content form-content",
                 label {
                     class: "input-label",
                     "Enter IP Address:"

@@ -124,7 +124,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             class: "view-container", 
             
             form {
-                class: "form-container",
+                class: "view-content form-content",
                 onsubmit: move |_vent| {
                     if validate_input() {
                         save_aquarium(&aquarium_builder_signal().build());
