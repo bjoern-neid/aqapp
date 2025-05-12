@@ -1,15 +1,11 @@
 use dioxus::hooks::use_effect;
-use dioxus::prelude::use_context;
-use dioxus::prelude::use_context_provider;
-use dioxus::prelude::Signal;
-use dioxus::prelude::Writable;
+use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::use_persistent;
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
-use validator::Validate;
-use validator::ValidationError;
+use validator::{Validate, ValidationError};
 
 pub const AQUARIUM_NAME_MIN_LENGTH: i32 = 1;
 pub const AQUARIUM_NAME_MAX_LENGTH: i32 = 30;

@@ -1,8 +1,7 @@
+use crate::backend::communication::connection::AQ_SERVER;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use dioxus::logger::tracing;
-
-use crate::backend::communication::connection::AQ_SERVER;
 
 pub async fn run_actions(pump_id: u16, ml: u16) -> () {
     let action = Action {

@@ -47,10 +47,7 @@ pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
     let mut input_value = use_signal(|| initial_value);
 
     rsx! {
-        label {
-            class: "input-label",
-            {parameters.label}
-        }
+        label { class: "input-label", {parameters.label} }
         input {
             r#type: "text",
             required: parameters.required,
@@ -123,10 +120,7 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
     let mut input_value = use_signal(|| initial_value);
 
     rsx! {
-        label {
-            class: "input-label",
-            {parameters.label}
-        }
+        label { class: "input-label", {parameters.label} }
         input {
             r#type: "number",
             required: parameters.required,
@@ -140,7 +134,7 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
                 input_value.set(input.clone());
                 match event.parsed::<f32>() {
                     Ok(number) => parameters.valid_value.set(Some(number)),
-                    Err(_) => parameters.valid_value.set(None)
+                    Err(_) => parameters.valid_value.set(None),
                 }
             },
         }

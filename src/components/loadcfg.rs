@@ -11,20 +11,15 @@ pub fn LoadConfig() -> Element {
     };
     rsx! {
 
-        div {
-            class: "view-container",
-            div {
-                class: "view-content form-content",
-                label {
-                    class: "input-label",
-                    "Choose a config file:"
-                }
+        div { class: "view-container",
+            div { class: "view-content form-content",
+                label { class: "input-label", "Choose a config file:" }
                 input {
                     class: "file-input",
                     r#type: "file",
                     accept: ".json",
                     multiple: false,
-                    onchange: move |evt|{
+                    onchange: move |evt| {
                         async move {
                             if let Some(file_engine) = evt.files() {
                                 let files = file_engine.files();
@@ -36,15 +31,11 @@ pub fn LoadConfig() -> Element {
                                 }
                             }
                         }
-                    }
-
+                    },
+                
 
                 }
-                button {
-                    onclick: loadCfg,
-                    class: "button primary-button",
-                    "Upload Config"
-                }
+                button { onclick: loadCfg, class: "button primary-button", "Upload Config" }
             }
         }
     }

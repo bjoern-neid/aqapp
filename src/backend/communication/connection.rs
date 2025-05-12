@@ -6,10 +6,8 @@ use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::*;
 use dioxus::logger::tracing;
 use once_cell::sync::Lazy;
-use std::{
-    net::Ipv4Addr,
-    sync::{Arc, Mutex},
-};
+use std::net::Ipv4Addr;
+use std::sync::{Arc, Mutex};
 
 pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
     Arc::new(Mutex::new(AQServer::new(

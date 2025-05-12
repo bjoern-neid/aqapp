@@ -38,23 +38,17 @@ pub fn NavBar() -> Element {
     };
 
     rsx! {
-        div{
-            id: "title",
-            class: "navbar",
+        div { id: "title", class: "navbar",
 
-            div {
-                class: "navbar-items",
+            div { class: "navbar-items",
 
                 img {
                     class: "button navbar-item",
                     src: ICON_BARS,
-                    onclick: toggle_expand_menu
+                    onclick: toggle_expand_menu,
                 }
 
-                h1{
-                    class: "navbar-item",
-                    "AQapp"
-                }
+                h1 { class: "navbar-item", "AQapp" }
 
                 button {
                     class: "button primary-button navbar-item",
@@ -62,33 +56,34 @@ pub fn NavBar() -> Element {
                         if router.can_go_back() {
                             router.go_back();
                         }
-                    }   ,
+                    },
                     "<"
                 }
 
-                Link {
-                    class: "navbar-item",
-                    to: Route::MenuView, id: "home", "〽️"
-                }
+                Link { class: "navbar-item", to: Route::MenuView, id: "home", "〽️" }
             }
         }
-        div {
-            class: if navbar_expanded() {"expand-menu expand-menu-open"} else {"expand-menu"},
-            div {
-                class: "navbar navbar-items",
+        div { class: if navbar_expanded() { "expand-menu expand-menu-open" } else { "expand-menu" },
+            div { class: "navbar navbar-items",
                 img {
                     class: "button navbar-item",
                     src: ICON_BARS,
-                    onclick: toggle_expand_menu
+                    onclick: toggle_expand_menu,
                 }
             }
 
-            button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")}}
-            button { onclick: connect, class: "button menu-button navbar-item", {t!("Navbar_ConnectToDevice")}}
-            button { onclick: loadCfg, class: "button menu-button navbar-item", {t!("Navbar_LoadConfigFile")}}
-            button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")}}
-            button { onclick: aquariums, class: "button menu-button navbar-item", {t!("Navbar_Aquariums")}}
-
+            button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")} }
+            button { onclick: connect, class: "button menu-button navbar-item",
+                {t!("Navbar_ConnectToDevice")}
+            }
+            button { onclick: loadCfg, class: "button menu-button navbar-item",
+                {t!("Navbar_LoadConfigFile")}
+            }
+            button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")} }
+            button { onclick: aquariums, class: "button menu-button navbar-item",
+                {t!("Navbar_Aquariums")}
+            }
+        
         }
         Outlet::<Route> {}
     }

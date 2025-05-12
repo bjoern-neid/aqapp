@@ -1,6 +1,4 @@
-use crate::backend::communication::connection::connect_device;
-use crate::backend::communication::connection::connect_wifi;
-use crate::backend::communication::connection::scan_wifi;
+use crate::backend::communication::connection::{connect_device, connect_wifi, scan_wifi};
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
 
@@ -21,14 +19,9 @@ pub fn Connect() -> Element {
     let selected_ssid_clone = selected_ssid.clone(); // <-- für späteren Zugriff im Button
 
     rsx! {
-        div {
-            class: "view-container",
-            div {
-                class: "view-content form-content",
-                label {
-                    class: "input-label",
-                    "Enter IP Address:"
-                }
+        div { class: "view-container",
+            div { class: "view-content form-content",
+                label { class: "input-label", "Enter IP Address:" }
                 input {
                     r#type: "text",
                     id: "device-ip",
@@ -40,12 +33,9 @@ pub fn Connect() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-
                         let ip = ip_input_clone;
                         let mut response_setter = response.clone();
-
                         spawn(async move {
-                            // let ip = ip_input_clone;
                             match connect_device(ip.to_string()).await {
                                 Ok(_) => {
                                     response_setter.set("Connection completed.".to_string());
@@ -62,12 +52,9 @@ pub fn Connect() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-
                         let mut ssid_list_setter = ssid_list.clone();
                         let mut response_setter = response.clone();
-
                         spawn(async move {
-                            // let ip = ip_input_clone;
                             match scan_wifi().await {
                                 Ok(ssids) => {
                                     ssid_list_setter.set(ssids);
@@ -84,10 +71,7 @@ pub fn Connect() -> Element {
                 }
 
                 // Dropdown-Menu  SSIDs
-                label {
-                    class: "input-label",
-                    "Available WiFi Networks:"
-                }
+                label { class: "input-label", "Available WiFi Networks:" }
 
                 select {
                     class: "selectt",
@@ -95,22 +79,13 @@ pub fn Connect() -> Element {
                         selected_ssid.set(event.value());
                     },
                     option { value: "", "-- Select SSID --" }
-                    {
-                        ssid_list.read().iter().map(|ssid| rsx!(
-                            option {
-                                key: "{ssid}",
-                                value: "{ssid}",
-                                "{ssid}"
-                            }
-                        ))
-                    }
-
+                    {ssid_list.read().iter().map(|ssid| rsx! {
+                        option { key: "{ssid}", value: "{ssid}", "{ssid}" }
+                    })}
+                
                 }
                 // Neues Feld: WiFi Input
-                label {
-                    class: "input-label",
-                    "Enter WiFi Password:"
-                }
+                label { class: "input-label", "Enter WiFi Password:" }
                 input {
                     r#type: "text",
                     id: "user-input",
@@ -123,12 +98,12 @@ pub fn Connect() -> Element {
                 // Neuer Button: Connect to WiFi
                 button {
                     onclick: move |_| {
-                        let password = wifi_input_clone();       // <-- Passwort als String holen
-                        let ssid = selected_ssid_clone();        // <-- SSID als String holen
-                        let mut response_setter = response.clone(); // <-- Response für Rückmeldung
+                        let password = wifi_input_clone();
+                        let ssid = selected_ssid_clone();
+                        let mut response_setter = response.clone();
                         let ip = ip_input_clone;
                         spawn(async move {
-                            match connect_wifi(password, ssid, ip.to_string()).await { // <-- Übergabe der Strings
+                            match connect_wifi(password, ssid, ip.to_string()).await {
                                 Ok(_) => tracing::info!("Wifi Connection is Ok"),
                                 Err(err_msg) => tracing::info!("Wifi Connection failed"),
                             }

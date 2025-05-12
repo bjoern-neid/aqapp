@@ -1,3 +1,4 @@
+use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
 use crate::components::util::input_validation::{
@@ -8,8 +9,6 @@ use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
-
-use super::util::error_handling::{render_error_view, render_load_screen};
 
 rust_i18n::i18n!("locales");
 
@@ -130,8 +129,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     };
 
     rsx! {
-        div {
-            class: "view-container",
+        div { class: "view-container",
 
             form {
                 class: "view-content form-content",
@@ -143,26 +141,21 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 },
 
                 for error in custom_errors().into_iter() {
-                    div {
-                        class: "msg error-msg",
-                        {error}
-                    }
+                    div { class: "msg error-msg", {error} }
                 }
 
-                ValidatedTextInput {parameters: name_input_params}
+                ValidatedTextInput { parameters: name_input_params }
 
                 if enter_volume_as_dimensions() {
-                    ValidatedFloatInput {parameters: length_input_params}
-                    ValidatedFloatInput {parameters: width_input_params}
-                    ValidatedFloatInput {parameters: height_input_params}
-                }
-                else {
-                    ValidatedFloatInput {parameters: volume_input_params}
+                    ValidatedFloatInput { parameters: length_input_params }
+                    ValidatedFloatInput { parameters: width_input_params }
+                    ValidatedFloatInput { parameters: height_input_params }
+                } else {
+                    ValidatedFloatInput { parameters: volume_input_params }
                 }
 
                 div {
-                    label {
-                        for: "enter-as-dimensions-checkbox",
+                    label { r#for: "enter-as-dimensions-checkbox",
                         {t!("EditAquarium_EnterVolumeAsDimensions")}
                     }
                     input {
@@ -176,17 +169,13 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     }
                 }
 
-                ValidatedFloatInput {parameters: floor_height_input_params}
+                ValidatedFloatInput { parameters: floor_height_input_params }
 
-                ValidatedFloatInput {parameters: min_temp_input_params}
+                ValidatedFloatInput { parameters: min_temp_input_params }
 
-                ValidatedFloatInput {parameters: max_temp_input_params}
+                ValidatedFloatInput { parameters: max_temp_input_params }
 
-                button {
-                    r#type: "submit",
-                    class: "button primary-button",
-                    {t!("EditAquarium_Save")}
-                }
+                button { r#type: "submit", class: "button primary-button", {t!("EditAquarium_Save")} }
             }
         }
     }

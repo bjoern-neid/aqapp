@@ -1,7 +1,6 @@
+use crate::backend::communication::connection::AQ_SERVER;
 use aqlib::*;
 use dioxus::logger::tracing;
-
-use crate::backend::communication::connection::AQ_SERVER;
 
 pub async fn load_config(config_input: String) -> () {
     dioxus::logger::tracing::info!("load_config function entered");

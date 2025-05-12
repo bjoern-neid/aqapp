@@ -22,14 +22,14 @@ pub fn MenuView() -> Element {
 
     rsx! {
 
-        div{ id: "logo",
-             img {  src: ICON}
-            }
-        div {   id:"MenuButtons",
-                button { onclick: connect, class: "button menu-button", {t!("Navbar_ConnectToDevice")}}
-                button { onclick: loadCfg, class: "button menu-button", {t!("Navbar_LoadConfigFile")}}
-                button { onclick: actions, class: "button menu-button", {t!("Navbar_Actions")}}
-                button { onclick: aquariums, class: "button menu-button", {t!("Navbar_Aquariums")}}
-            }
+        div { id: "logo",
+            img { src: ICON }
+        }
+        div { id: "MenuButtons",
+            button { onclick: connect, class: "button menu-button", {t!("Navbar_ConnectToDevice")} }
+            button { onclick: loadCfg, class: "button menu-button", {t!("Navbar_LoadConfigFile")} }
+            button { onclick: actions, class: "button menu-button", {t!("Navbar_Actions")} }
+            button { onclick: aquariums, class: "button menu-button", {t!("Navbar_Aquariums")} }
+        }
     }
 }

@@ -17,16 +17,11 @@ pub fn ActionsView() -> Element {
         });
     });
     rsx! {
-        div {
-            class: "view-container",
+        div { class: "view-container",
 
-            div {
-                class: "view-content form-content",
+            div { class: "view-content form-content",
 
-                label {
-                    class: "input-label",
-                    "Input Pump Id and ml:"
-                }
+                label { class: "input-label", "Input Pump Id and ml:" }
                 input {
                     r#type: "text",
                     id: "user-input",
@@ -47,18 +42,17 @@ pub fn ActionsView() -> Element {
 
                 button {
 
-                        onclick: move |_| {
-                            let id: u16 = id_input_clone.to_string().parse()?;
-                            let ml: u16 = ml_input_clone.to_string().parse()?;
-
-                            spawn(async move {
-                                run_actions(id, ml).await;
-                            });
-                            Ok(())
-                        },
-                        class: "button start-button",
-                            "Run Action"
-            }
+                    onclick: move |_| {
+                        let id: u16 = id_input_clone.to_string().parse()?;
+                        let ml: u16 = ml_input_clone.to_string().parse()?;
+                        spawn(async move {
+                            run_actions(id, ml).await;
+                        });
+                        Ok(())
+                    },
+                    class: "button start-button",
+                    "Run Action"
+                }
             }
         }
     }
