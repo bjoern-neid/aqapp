@@ -9,11 +9,10 @@ pub struct ValidatedTextInputParameters {
     required: bool,
     placeholder: String,
     min_length: Option<i32>,
-    max_length: Option<i32>
+    max_length: Option<i32>,
 }
 
 impl ValidatedTextInputParameters {
-
     pub fn new(label: String, valid_value: Signal<Option<String>>) -> ValidatedTextInputParameters {
         ValidatedTextInputParameters {
             label: label,
@@ -21,7 +20,7 @@ impl ValidatedTextInputParameters {
             required: true,
             placeholder: "".to_string(),
             min_length: None,
-            max_length: None
+            max_length: None,
         }
     }
 
@@ -40,7 +39,6 @@ impl ValidatedTextInputParameters {
         self.max_length = Some(max_length);
         self
     }
-
 }
 
 #[component]
@@ -49,10 +47,7 @@ pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
     let mut input_value = use_signal(|| initial_value);
 
     rsx! {
-        label {
-            class: "input-label",
-            {parameters.label}
-        }
+        label { class: "input-label", {parameters.label} }
         input {
             r#type: "text",
             required: parameters.required,
@@ -81,11 +76,10 @@ pub struct ValidatedFloatInputParameters {
     placeholder: String,
     min: Option<f32>,
     max: Option<f32>,
-    step: String
+    step: String,
 }
 
 impl ValidatedFloatInputParameters {
-
     pub fn new(label: String, valid_value: Signal<Option<f32>>) -> ValidatedFloatInputParameters {
         ValidatedFloatInputParameters {
             label: label,
@@ -94,7 +88,7 @@ impl ValidatedFloatInputParameters {
             placeholder: "".to_string(),
             min: None,
             max: None,
-            step: "any".to_string()
+            step: "any".to_string(),
         }
     }
 
@@ -118,19 +112,15 @@ impl ValidatedFloatInputParameters {
         self.step = step;
         self
     }
-
 }
 
 #[component]
 pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element {
     let initial_value = create_initial_value_float(parameters.valid_value);
-        let mut input_value = use_signal(|| initial_value);
+    let mut input_value = use_signal(|| initial_value);
 
-        rsx! {
-        label {
-            class: "input-label",
-            {parameters.label}
-        }
+    rsx! {
+        label { class: "input-label", {parameters.label} }
         input {
             r#type: "number",
             required: parameters.required,
@@ -144,7 +134,7 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
                 input_value.set(input.clone());
                 match event.parsed::<f32>() {
                     Ok(number) => parameters.valid_value.set(Some(number)),
-                    Err(_) => parameters.valid_value.set(None)
+                    Err(_) => parameters.valid_value.set(None),
                 }
             },
         }
@@ -157,7 +147,8 @@ fn create_initial_value_float(initial_value: Signal<Option<f32>>) -> String {
 
 pub fn retrieve_validation_messages(errors: &ValidationErrors) -> Vec<String> {
     let mut messages: Vec<String> = Vec::new();
-    errors.field_errors()
+    errors
+        .field_errors()
         .values()
         .flat_map(|vec| vec.iter())
         .map(|error| error.message.clone())

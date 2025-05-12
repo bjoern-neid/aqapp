@@ -1,12 +1,14 @@
+use super::util::error_handling::{render_error_view, render_load_screen};
+use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
+use crate::backend::persistency::aquarium::*;
+use crate::components::util::input_validation::{
+    retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
+    ValidatedTextInput, ValidatedTextInputParameters,
+};
+use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
-use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
-use crate::backend::persistency::aquarium::*;
-use crate::components::util::input_validation::{retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters, ValidatedTextInput, ValidatedTextInputParameters};
-use crate::Route;
-
-use super::util::error_handling::{render_error_view, render_load_screen};
 
 rust_i18n::i18n!("locales");
 
@@ -14,12 +16,10 @@ pub const ADD_AQUARIUM_PATH: &str = "add";
 
 #[component]
 pub fn EditAquariumView(id: String) -> Element {
-
     if id.eq(ADD_AQUARIUM_PATH) {
         return render_view(Aquarium::new());
-    }
-    else {
-        if(!is_storage_loaded()) {
+    } else {
+        if (!is_storage_loaded()) {
             return render_load_screen();
         }
         let aquarium = get_aquarium(&id);
@@ -32,62 +32,67 @@ pub fn EditAquariumView(id: String) -> Element {
                 let error_msg = t!("EditAquarium_ErrorAquariumNotFound", id = id).to_string();
                 return render_error_view(error_msg);
             }
-
         }
     }
 }
 
-    
-
 fn render_view(aquarium_builder: AquariumBuilder) -> Element {
-
     let mut aquarium_builder_signal = use_signal(|| aquarium_builder.clone());
 
     let new_name: Signal<Option<String>> = use_signal(|| Some(aquarium_builder.name));
-    let name_input_params = ValidatedTextInputParameters::new(t!("EditAquarium_Name").to_string(), new_name)
-        .min_length(AQUARIUM_NAME_MIN_LENGTH)
-        .max_length(AQUARIUM_NAME_MAX_LENGTH)
-        .clone();
+    let name_input_params =
+        ValidatedTextInputParameters::new(t!("EditAquarium_Name").to_string(), new_name)
+            .min_length(AQUARIUM_NAME_MIN_LENGTH)
+            .max_length(AQUARIUM_NAME_MAX_LENGTH)
+            .clone();
 
     let new_volume: Signal<Option<f32>> = use_signal(|| aquarium_builder.volume_liters);
-    let volume_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_VolumeLiters").to_string(), new_volume)
-        .min(AQUARIUM_VOLUME_MIN)
-        .clone();
+    let volume_input_params =
+        ValidatedFloatInputParameters::new(t!("EditAquarium_VolumeLiters").to_string(), new_volume)
+            .min(AQUARIUM_VOLUME_MIN)
+            .clone();
 
     let mut enter_volume_as_dimensions = use_signal(|| false);
     let length: Signal<Option<f32>> = use_signal(|| None);
     let width: Signal<Option<f32>> = use_signal(|| None);
     let height: Signal<Option<f32>> = use_signal(|| None);
-    let length_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_Length").to_string(), length)
-        .min(0.0)
-        .clone();
-    let width_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_Width").to_string(), width)
-        .min(0.0)
-        .clone();
-    let height_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_Height").to_string(), height)
-        .min(0.0)
-        .clone();
+    let length_input_params =
+        ValidatedFloatInputParameters::new(t!("EditAquarium_Length").to_string(), length)
+            .min(0.0)
+            .clone();
+    let width_input_params =
+        ValidatedFloatInputParameters::new(t!("EditAquarium_Width").to_string(), width)
+            .min(0.0)
+            .clone();
+    let height_input_params =
+        ValidatedFloatInputParameters::new(t!("EditAquarium_Height").to_string(), height)
+            .min(0.0)
+            .clone();
 
     let new_floor_height = use_signal(|| aquarium_builder.floor_height_cm);
-    let floor_height_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_FloorHeight").to_string(), new_floor_height)
-        .required(false)
-        .min(AQUARIUM_FLOOR_HEIGHT_MIN)
-        .clone();
+    let floor_height_input_params = ValidatedFloatInputParameters::new(
+        t!("EditAquarium_FloorHeight").to_string(),
+        new_floor_height,
+    )
+    .required(false)
+    .min(AQUARIUM_FLOOR_HEIGHT_MIN)
+    .clone();
 
     let min_temp: Signal<Option<f32>> = use_signal(|| aquarium_builder.min_temp_c);
-    let min_temp_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_MinTemperature").to_string(), min_temp)
-        .min(AQUARIUM_TEMP_MIN)
-        .step(AQUARIUM_TEMP_STEP.to_string())
-        .clone();
+    let min_temp_input_params =
+        ValidatedFloatInputParameters::new(t!("EditAquarium_MinTemperature").to_string(), min_temp)
+            .min(AQUARIUM_TEMP_MIN)
+            .step(AQUARIUM_TEMP_STEP.to_string())
+            .clone();
 
     let max_temp: Signal<Option<f32>> = use_signal(|| aquarium_builder.max_temp_c);
-    let max_temp_input_params = ValidatedFloatInputParameters::new(t!("EditAquarium_MaxTemperature").to_string(), max_temp)
-        .min(AQUARIUM_TEMP_MIN)
-        .step(AQUARIUM_TEMP_STEP.to_string())
-        .clone();
+    let max_temp_input_params =
+        ValidatedFloatInputParameters::new(t!("EditAquarium_MaxTemperature").to_string(), max_temp)
+            .min(AQUARIUM_TEMP_MIN)
+            .step(AQUARIUM_TEMP_STEP.to_string())
+            .clone();
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
-
 
     let router = router();
 
@@ -96,8 +101,12 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
         aquarium_builder.name(new_name().unwrap());
         match enter_volume_as_dimensions() {
-            true => aquarium_builder.volume_liters(dimensions_cm_to_liters(length().unwrap(), width().unwrap(), height().unwrap())),
-            false => aquarium_builder.volume_liters(new_volume().unwrap())
+            true => aquarium_builder.volume_liters(dimensions_cm_to_liters(
+                length().unwrap(),
+                width().unwrap(),
+                height().unwrap(),
+            )),
+            false => aquarium_builder.volume_liters(new_volume().unwrap()),
         };
 
         aquarium_builder.floor_height_cm(new_floor_height());
@@ -109,8 +118,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         match aquarium.validate_with_args(&aquarium) {
             Ok(_aq) => {
                 aquarium_builder_signal.set(aquarium_builder);
-                return true
-            },
+                return true;
+            }
             Err(err) => {
                 let error_messages = retrieve_validation_messages(&err);
                 custom_errors.set(error_messages);
@@ -120,9 +129,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     };
 
     rsx! {
-        div {
-            class: "view-container", 
-            
+        div { class: "view-container",
+
             form {
                 class: "view-content form-content",
                 onsubmit: move |_vent| {
@@ -133,26 +141,21 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 },
 
                 for error in custom_errors().into_iter() {
-                    div {
-                        class: "msg error-msg",
-                        {error}
-                    }
+                    div { class: "msg error-msg", {error} }
                 }
 
-                ValidatedTextInput {parameters: name_input_params}
-                
+                ValidatedTextInput { parameters: name_input_params }
+
                 if enter_volume_as_dimensions() {
-                    ValidatedFloatInput {parameters: length_input_params}
-                    ValidatedFloatInput {parameters: width_input_params}
-                    ValidatedFloatInput {parameters: height_input_params}
-                }
-                else {
-                    ValidatedFloatInput {parameters: volume_input_params}
+                    ValidatedFloatInput { parameters: length_input_params }
+                    ValidatedFloatInput { parameters: width_input_params }
+                    ValidatedFloatInput { parameters: height_input_params }
+                } else {
+                    ValidatedFloatInput { parameters: volume_input_params }
                 }
 
                 div {
-                    label {
-                        for: "enter-as-dimensions-checkbox",
+                    label { r#for: "enter-as-dimensions-checkbox",
                         {t!("EditAquarium_EnterVolumeAsDimensions")}
                     }
                     input {
@@ -166,17 +169,13 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     }
                 }
 
-                ValidatedFloatInput {parameters: floor_height_input_params}
+                ValidatedFloatInput { parameters: floor_height_input_params }
 
-                ValidatedFloatInput {parameters: min_temp_input_params}
+                ValidatedFloatInput { parameters: min_temp_input_params }
 
-                ValidatedFloatInput {parameters: max_temp_input_params}
+                ValidatedFloatInput { parameters: max_temp_input_params }
 
-                button {
-                    r#type: "submit",
-                    class: "button primary-button",
-                    {t!("EditAquarium_Save")}
-                }
+                button { r#type: "submit", class: "button primary-button", {t!("EditAquarium_Save")} }
             }
         }
     }

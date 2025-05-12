@@ -1,11 +1,12 @@
-mod components;
 mod backend;
+mod components;
 use aqlib::*;
-use std::sync::{Arc, Mutex};
 use backend::persistency::aquarium::{init_aquariums_context, AquariumsJson};
+use components::error_handling::render_error_view;
+use components::*;
 use dioxus::prelude::*;
-use components::{error_handling::render_error_view, *};
 use rust_i18n::t;
+use std::sync::{Arc, Mutex};
 
 static CSS: Asset = asset!("/assets/main.css");
 
@@ -13,7 +14,7 @@ static CSS: Asset = asset!("/assets/main.css");
 enum Route {
     #[layout(NavBar)]
     #[route("/")]
-    MenuView, 
+    MenuView,
 
     #[route("/connect")]
     Connect,
@@ -25,47 +26,49 @@ enum Route {
     ActionsView,
 
     #[nest("/aquariums")]
-        #[route("/")]
-        AquariumsView,
-        #[route("/edit/:id")]
-        EditAquariumView {id: String}
-    // #[end_nest] missing here?
+    #[route("/")]
+    AquariumsView,
+    #[route("/edit/:id")]
+    EditAquariumView { id: String }, // #[end_nest] missing here?
 }
 
 fn main() {
-    let aq_server = Arc::new(Mutex::new(AQServer::new("192.168.178.50".parse().unwrap(), 2)));
+    let aq_server = Arc::new(Mutex::new(AQServer::new(
+        "192.168.178.50".parse().unwrap(),
+        2,
+    )));
     dioxus::launch(App);
 }
 
 #[component]
 fn App() -> Element {
-
     init_aquariums_context();
-
 
     rsx! {
         document::Stylesheet { href: CSS }
 
         ErrorBoundary {
             handle_error: |error: ErrorContext| {
-                // If error provides renderable Element, show it
                 if let Some(err) = error.show() {
                     rsx! {
                         {err}
                     }
-                }
-                else if let Some(error_representation) = error.errors().first().map(|e| e.to_string()) {
-                    let error_message = t!("Main_UnexpectedErrorWithMessage", message = error_representation).to_string();
+                } else if let Some(error_representation) = error
+                    .errors()
+                    .first()
+                    .map(|e| e.to_string())
+                {
+                    let error_message = t!(
+                        "Main_UnexpectedErrorWithMessage", message = error_representation
+                    )
+                        .to_string();
                     return render_error_view(error_message);
-                }
-                else {
+                } else {
                     let error_message = t!("Main_UnexpectedError").to_string();
                     return render_error_view(error_message);
                 }
-                
             },
             Router::<Route> {}
         }
-        
     }
 }

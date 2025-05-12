@@ -1,8 +1,8 @@
-use dioxus::prelude::*;
-use rust_i18n::t;
 use crate::backend::persistency::aquarium::*;
 use crate::components::ADD_AQUARIUM_PATH;
 use crate::Route;
+use dioxus::prelude::*;
+use rust_i18n::t;
 
 rust_i18n::i18n!("locales");
 
@@ -12,37 +12,31 @@ pub fn AquariumsView() -> Element {
     let existing_aquariums = get_aquariums_sorted();
 
     rsx! {
-        div {
-            class: "view-container", 
+        div { class: "view-container",
 
-            div {
-                class: "view-content form-content",
+            div { class: "view-content form-content",
 
-                label {
-                    class: "input-label",
-                    {t!("Aquariums_MyAquariums")}
-                }
-    
+                label { class: "input-label", {t!("Aquariums_MyAquariums")} }
+
                 table {
                     tr {
-                        th {{t!("Aquariums_Name")}}
-                        th {{t!("Aquariums_Actions")}}
+                        th { {t!("Aquariums_Name")} }
+                        th { {t!("Aquariums_Actions")} }
                     }
-                    for (_key, aquarium) in existing_aquariums.into_iter() {
+                    for (_key , aquarium) in existing_aquariums.into_iter() {
                         tr {
-                            td{
-                                class: "table-cell-content",
-                                "{aquarium.name}  "
-                            }
-                            td{
-                                div {
-                                    class: "table-cell-content",
+                            td { class: "table-cell-content", "{aquarium.name}  " }
+                            td {
+                                div { class: "table-cell-content",
                                     button {
                                         class: "button button-small primary-button",
                                         onclick: {
                                             let id = aquarium.id.clone();
                                             move |_| {
-                                                router.push(Route::EditAquariumView {id: {id.clone()}});
+                                                router
+                                                    .push(Route::EditAquariumView {
+                                                        id: { id.clone() },
+                                                    });
                                             }
                                         },
                                         {t!("Aquariums_Edit")}
@@ -63,11 +57,14 @@ pub fn AquariumsView() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-                        router.push(Route::EditAquariumView {id: {ADD_AQUARIUM_PATH.to_string()}});
+                        router
+                            .push(Route::EditAquariumView {
+                                id: { ADD_AQUARIUM_PATH.to_string() },
+                            });
                     },
                     {t!("Aquariums_AddNewAquarium")}
                 }
-
+            
             }
         }
     }

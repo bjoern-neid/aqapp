@@ -1,8 +1,8 @@
-use dioxus::prelude::*;
-use dioxus::hooks::*; 
-use aqlib::*;
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::configuration::get_config_devices;
+use aqlib::*;
+use dioxus::hooks::*;
+use dioxus::prelude::*;
 #[component]
 pub fn ActionsView() -> Element {
     let mut ml_input = use_signal(|| "".to_string());
@@ -10,23 +10,18 @@ pub fn ActionsView() -> Element {
 
     let mut id_input = use_signal(|| "".to_string());
     let id_input_clone = id_input.clone();
-    
+
     use_effect(|| {
         spawn(async {
             get_config_devices().await; // get config on start of ActionView
         });
     });
     rsx! {
-        div {
-            class: "view-container", 
-            
-            div {
-                class: "view-content form-content",
-                
-                label {
-                    class: "input-label",
-                    "Input Pump Id and ml:"
-                }
+        div { class: "view-container",
+
+            div { class: "view-content form-content",
+
+                label { class: "input-label", "Input Pump Id and ml:" }
                 input {
                     r#type: "text",
                     id: "user-input",
@@ -46,19 +41,18 @@ pub fn ActionsView() -> Element {
 
 
                 button {
-                        
-                        onclick: move |_| {
-                            let id: u16 = id_input_clone.to_string().parse()?;
-                            let ml: u16 = ml_input_clone.to_string().parse()?;
 
-                            spawn(async move {
-                                run_actions(id, ml).await;
-                            });
-                            Ok(())
-                        },
-                        class: "button start-button",
-                            "Run Action"
-            }
+                    onclick: move |_| {
+                        let id: u16 = id_input_clone.to_string().parse()?;
+                        let ml: u16 = ml_input_clone.to_string().parse()?;
+                        spawn(async move {
+                            run_actions(id, ml).await;
+                        });
+                        Ok(())
+                    },
+                    class: "button start-button",
+                    "Run Action"
+                }
             }
         }
     }
