@@ -1,8 +1,8 @@
-use dioxus::prelude::*;
-use rust_i18n::t;
 use crate::backend::persistency::aquarium::*;
 use crate::components::ADD_AQUARIUM_PATH;
 use crate::Route;
+use dioxus::prelude::*;
+use rust_i18n::t;
 
 rust_i18n::i18n!("locales");
 
@@ -13,7 +13,7 @@ pub fn AquariumsView() -> Element {
 
     rsx! {
         div {
-            class: "view-container", 
+            class: "view-container",
 
             div {
                 class: "view-content form-content",
@@ -22,7 +22,7 @@ pub fn AquariumsView() -> Element {
                     class: "input-label",
                     {t!("Aquariums_MyAquariums")}
                 }
-    
+
                 table {
                     tr {
                         th {{t!("Aquariums_Name")}}

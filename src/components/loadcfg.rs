@@ -1,20 +1,20 @@
-use dioxus::prelude::*;
 use crate::backend::communication::configuration::load_config;
+use dioxus::prelude::*;
 
 #[component]
 pub fn LoadConfig() -> Element {
     let mut config_input = use_signal(|| "".to_string());
-    let loadCfg = move |_| {spawn(async move {
-                                                                    
-                                                                    load_config(config_input.to_string()).await;
-                                                                 } );
-                                                };
+    let loadCfg = move |_| {
+        spawn(async move {
+            load_config(config_input.to_string()).await;
+        });
+    };
     rsx! {
-       
+
         div {
-            class: "view-container", 
+            class: "view-container",
             div {
-                class: "view-content form-content",  
+                class: "view-content form-content",
                 label {
                     class: "input-label",
                     "Choose a config file:"
@@ -38,7 +38,7 @@ pub fn LoadConfig() -> Element {
                         }
                     }
 
-                    
+
                 }
                 button {
                     onclick: loadCfg,

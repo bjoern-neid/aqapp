@@ -3,7 +3,7 @@ use rust_i18n::t;
 
 pub fn render_error_view(message: String) -> Element {
     rsx! {
-        div { 
+        div {
             class: "view-container",
             div {
                 class: "view-content",

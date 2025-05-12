@@ -1,17 +1,20 @@
-use aqlib::*;
-use once_cell::sync::Lazy;
+use aqlib::schemas::wifi::auth_method::AuthMethod;
+use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
 use aqlib::schemas::wifi::wifi_mode::WifiMode;
-use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
-use aqlib::schemas::wifi::auth_method::AuthMethod;
-use std::{net::Ipv4Addr, sync::{Arc, Mutex}};
-use dioxus::logger::tracing; 
+use aqlib::*;
+use dioxus::logger::tracing;
+use once_cell::sync::Lazy;
+use std::{
+    net::Ipv4Addr,
+    sync::{Arc, Mutex},
+};
 
 pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
     Arc::new(Mutex::new(AQServer::new(
         "192.168.71.1".parse().unwrap(), // hier ein Default-IP
-        2, // Default Timeout
+        2,                               // Default Timeout
     )))
 });
 
@@ -25,36 +28,35 @@ pub async fn connect_device(ip: String) -> Result<(), String> {
         let ip_addr = ip.parse::<Ipv4Addr>().map_err(|e| e.to_string())?;
         aq_server.ip(ip_addr);
         aq_server.timeout(timeout);
-    } 
+    }
     let aq_server = AQ_SERVER.lock().unwrap();
 
     dioxus::logger::tracing::info!("Parsed Ip:{}", aq_server.ip);
     match aq_server.get_wifi().await {
-       Ok(wifi_config) => {
-           println!("WiFi Configuration: {:?}", wifi_config);
-           dioxus::logger::tracing::info!("WiFi Configuration: {:?}", wifi_config);
-           dioxus::logger::tracing::info!("Connection successful");
-           Ok(())
-       }
-       Err(e) => {
-           eprintln!("Failed to get WiFi config.");
-           dioxus::logger::tracing::info!("Connection failed {e}");
-           Err(format!("Failed to get WiFi config: {}", e))
-       }
+        Ok(wifi_config) => {
+            println!("WiFi Configuration: {:?}", wifi_config);
+            dioxus::logger::tracing::info!("WiFi Configuration: {:?}", wifi_config);
+            dioxus::logger::tracing::info!("Connection successful");
+            Ok(())
+        }
+        Err(e) => {
+            eprintln!("Failed to get WiFi config.");
+            dioxus::logger::tracing::info!("Connection failed {e}");
+            Err(format!("Failed to get WiFi config: {}", e))
+        }
     }
-    
 }
 pub async fn scan_wifi() -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
 
     let aq_server = AQ_SERVER.lock().unwrap();
 
-       match aq_server.get_wifi_scan().await {
+    match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
-            .iter()
-            .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
-            .collect();
+                .iter()
+                .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
+                .collect();
 
             let result_string = ssids.join("\n");
             dioxus::logger::tracing::info!("Scan successful");
@@ -64,34 +66,34 @@ pub async fn scan_wifi() -> Result<Vec<String>, String> {
             eprintln!("Failed to get WiFi config.");
             dioxus::logger::tracing::info!("Connection failed {e}");
             Err(format!("Scan failed: {}", e))
-        } 
-     }
+        }
+    }
 }
-pub async fn connect_wifi(password: String, ssid: String, ip: String) ->  Result<(), String> {
+pub async fn connect_wifi(password: String, ssid: String, ip: String) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_wifi function entered");
     dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);
 
     let aq_server = AQ_SERVER.lock().unwrap();
-    let ap_config = WifiApConfiguration{
-        ssid:               Some("second-esp".to_string()),
-        ssid_hidden:        Some(false),
-        channel:            None,
-        secondary_channel:  None,
-        auth_method:        Some(AuthMethod::WPAWPA2Personal),
-        password:           Some("stupidpw".to_string()),
-        max_connections:    Some(10),
+    let ap_config = WifiApConfiguration {
+        ssid: Some("second-esp".to_string()),
+        ssid_hidden: Some(false),
+        channel: None,
+        secondary_channel: None,
+        auth_method: Some(AuthMethod::WPAWPA2Personal),
+        password: Some("stupidpw".to_string()),
+        max_connections: Some(10),
     };
-    let sta_config = WifiStaConfiguration{
-        ssid:           Some(ssid.to_string()),
-        bssid:          None,
-        auth_method:    None,
-        password:       Some(password.to_string()),
-        channel:        None,
+    let sta_config = WifiStaConfiguration {
+        ssid: Some(ssid.to_string()),
+        bssid: None,
+        auth_method: None,
+        password: Some(password.to_string()),
+        channel: None,
     };
     let wifi_config = WifiConfiguration {
-        mode:       WifiMode::Mixed, 
-        ap_config:  Some(ap_config),
-        sta_config: Some(sta_config), 
+        mode: WifiMode::Mixed,
+        ap_config: Some(ap_config),
+        sta_config: Some(sta_config),
     };
     //let wifiStaConf = WifiStaConfiguration::default().ssid(ssid);
     dioxus::logger::tracing::info!("WiFi config: {:?}", wifi_config);

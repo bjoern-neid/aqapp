@@ -1,8 +1,8 @@
-use dioxus::prelude::*;
 use crate::backend::communication::connection::connect_device;
 use crate::backend::communication::connection::connect_wifi;
 use crate::backend::communication::connection::scan_wifi;
-use dioxus::logger::tracing; 
+use dioxus::logger::tracing;
+use dioxus::prelude::*;
 
 #[component]
 pub fn Connect() -> Element {
@@ -22,7 +22,7 @@ pub fn Connect() -> Element {
 
     rsx! {
         div {
-            class: "view-container",  
+            class: "view-container",
             div {
                 class: "view-content form-content",
                 label {
@@ -34,7 +34,7 @@ pub fn Connect() -> Element {
                     id: "device-ip",
                     name: "device-ip",
                     placeholder: "Enter IP here",
-                    value: "{ip_input}",  
+                    value: "{ip_input}",
                     oninput: move |event| { ip_input.set(event.value()) },
                 }
                 button {
@@ -55,8 +55,8 @@ pub fn Connect() -> Element {
                                 }
                             }
                         });
-                    },    
-                    id: "connect-button", 
+                    },
+                    id: "connect-button",
                     "Connect"
                 }
                 button {
@@ -78,8 +78,8 @@ pub fn Connect() -> Element {
                                 }
                             }
                         });
-                    },    
-                    id: "connect-button", 
+                    },
+                    id: "connect-button",
                     "Scan"
                 }
 
@@ -88,14 +88,14 @@ pub fn Connect() -> Element {
                     class: "input-label",
                     "Available WiFi Networks:"
                 }
-                
+
                 select {
                     class: "selectt",
                     onchange: move |event| {
                         selected_ssid.set(event.value());
                     },
                     option { value: "", "-- Select SSID --" }
-                    { 
+                    {
                         ssid_list.read().iter().map(|ssid| rsx!(
                             option {
                                 key: "{ssid}",
@@ -104,7 +104,7 @@ pub fn Connect() -> Element {
                             }
                         ))
                     }
-                    
+
                 }
                 // Neues Feld: WiFi Input
                 label {
