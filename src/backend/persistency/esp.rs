@@ -54,6 +54,7 @@ pub fn init_esps_context() {
     let aquariums = use_persistent("esps", || empty_esps);
     use_context_provider(|| EspsSignal { signal: aquariums });
 
+    // TODO: Re-use logic already present for aquariums
     let mut storage_loaded = use_persistent("storage-loaded", || false);
     storage_loaded.set(true);
 }

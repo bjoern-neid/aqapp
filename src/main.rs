@@ -2,6 +2,7 @@ mod backend;
 mod components;
 use aqlib::*;
 use backend::persistency::aquarium::{init_aquariums_context, AquariumsJson};
+use backend::persistency::esp::init_esps_context;
 use components::error_handling::render_error_view;
 use components::*;
 use dioxus::prelude::*;
@@ -44,6 +45,7 @@ fn main() {
 #[component]
 fn App() -> Element {
     init_aquariums_context();
+    init_esps_context();
 
     rsx! {
         document::Stylesheet { href: CSS }

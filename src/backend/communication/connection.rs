@@ -1,3 +1,4 @@
+use crate::backend::persistency::esp::{save_esp, Esp};
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
@@ -16,6 +17,8 @@ pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
     )))
 });
 
+// TODO: What to do if ESP with given IP already exists? Possible if you have multiple networks. Maybe show warning but allow?
+
 pub async fn connect_device(ip: String) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_device function entered");
     let timeout = 180;
@@ -28,6 +31,9 @@ pub async fn connect_device(ip: String) -> Result<(), String> {
         aq_server.timeout(timeout);
     }
     let aq_server = AQ_SERVER.lock().unwrap();
+
+    let esp = Esp::new(aq_server.ip);
+    save_esp(&esp);
 
     dioxus::logger::tracing::info!("Parsed Ip:{}", aq_server.ip);
     match aq_server.get_wifi().await {
