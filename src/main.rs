@@ -33,6 +33,7 @@ enum Route {
 }
 
 fn main() {
+    // TODO: Remove if unused and not necessary
     let aq_server = Arc::new(Mutex::new(AQServer::new(
         "192.168.178.50".parse().unwrap(),
         2,

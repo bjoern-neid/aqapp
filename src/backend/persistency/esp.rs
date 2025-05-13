@@ -1,0 +1,87 @@
+use aqlib::AQServer;
+use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus_sdk::storage::use_persistent;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::net::Ipv4Addr;
+use std::sync::{Arc, Mutex};
+use uuid::Uuid;
+use validator::Validate;
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Esps {
+    pub esps: HashMap<String, Esp>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Validate)]
+pub struct Esp {
+    pub id: String,
+    pub ip: Ipv4Addr,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub instance: Option<Arc<Mutex<AQServer>>>,
+}
+
+impl PartialEq for Esp {
+    fn eq(&self, other: &Self) -> bool {
+        // Exclude instance which since AQServer does not implement PartialEq
+        self.id == other.id && self.ip == other.ip
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct EspsSignal {
+    pub signal: Signal<Esps>,
+}
+
+impl Esp {
+    pub fn new(ip: Ipv4Addr) -> Self {
+        Self {
+            id: Uuid::new_v4().to_string(),
+            ip,
+            instance: None,
+        }
+    }
+}
+
+/// Initializes a persistent signal containing all saved ESPs.
+/// To ensure the signal is available anywhere in the app using [use_context_provider], the function must be called in the root Dioxus component.
+/// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
+/// The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
+pub fn init_esps_context() {
+    let empty_esps = Esps {
+        esps: HashMap::new(),
+    };
+    let aquariums = use_persistent("esps", || empty_esps);
+    use_context_provider(|| EspsSignal { signal: aquariums });
+
+    let mut storage_loaded = use_persistent("storage-loaded", || false);
+    storage_loaded.set(true);
+}
+
+fn get_esps_from_context() -> Signal<Esps> {
+    return use_context::<EspsSignal>().signal;
+}
+
+pub fn get_existing_esps() -> Esps {
+    let esps = get_esps_from_context();
+    esps()
+}
+
+pub fn get_esp(id: &str) -> Option<Esp> {
+    let esps = get_existing_esps();
+    return esps.esps.get(id).cloned();
+}
+
+pub fn save_esp(esp: &Esp) {
+    let mut esps_signal = get_esps_from_context();
+    let mut esps = get_existing_esps();
+    esps.esps.insert(esp.id.clone(), esp.clone());
+    esps_signal.set(esps);
+}
+
+pub fn delete_esp(id: &str) {
+    let mut esps_signal = get_esps_from_context();
+    let mut esps = get_existing_esps();
+    esps.esps.remove(id);
+    esps_signal.set(esps);
+}
