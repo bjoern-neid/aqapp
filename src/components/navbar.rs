@@ -14,26 +14,26 @@ pub fn NavBar() -> Element {
     let router = router();
     let mut navbar_expanded = use_signal(|| false);
 
-    let toggle_expand_menu = move |_| navbar_expanded.set(!navbar_expanded());
+    let mut toggle_expand_menu = move || navbar_expanded.set(!navbar_expanded());
 
     let home = move |_| {
-        toggle_expand_menu;
+        toggle_expand_menu();
         router.push(Route::MenuView);
     };
-    let connect = move |_| {
-        navbar_expanded.set(!navbar_expanded());
-        router.push(Route::Connect);
+    let devices = move |_| {
+        toggle_expand_menu();
+        router.push(Route::DevicesView);
     };
     let loadCfg = move |_| {
-        navbar_expanded.set(!navbar_expanded());
+        toggle_expand_menu();
         router.push(Route::LoadConfig);
     };
     let actions = move |_| {
-        navbar_expanded.set(!navbar_expanded());
+        toggle_expand_menu();
         router.push(Route::ActionsView);
     };
     let aquariums = move |_| {
-        navbar_expanded.set(!navbar_expanded());
+        toggle_expand_menu();
         router.push(Route::AquariumsView);
     };
 
@@ -45,7 +45,9 @@ pub fn NavBar() -> Element {
                 img {
                     class: "button navbar-item",
                     src: ICON_BARS,
-                    onclick: toggle_expand_menu,
+                    onclick: move |_| {
+                        toggle_expand_menu();
+                    },
                 }
 
                 h1 { class: "navbar-item", "AQapp" }
@@ -68,13 +70,15 @@ pub fn NavBar() -> Element {
                 img {
                     class: "button navbar-item",
                     src: ICON_BARS,
-                    onclick: toggle_expand_menu,
+                    onclick: move |_| {
+                        toggle_expand_menu();
+                    },
                 }
             }
 
             button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")} }
-            button { onclick: connect, class: "button menu-button navbar-item",
-                {t!("Navbar_ConnectToDevice")}
+            button { onclick: devices, class: "button menu-button navbar-item",
+                {t!("Navbar_MyDevices")}
             }
             button { onclick: loadCfg, class: "button menu-button navbar-item",
                 {t!("Navbar_LoadConfigFile")}
@@ -83,7 +87,6 @@ pub fn NavBar() -> Element {
             button { onclick: aquariums, class: "button menu-button navbar-item",
                 {t!("Navbar_Aquariums")}
             }
-        
         }
         Outlet::<Route> {}
     }

@@ -17,7 +17,10 @@ enum Route {
     #[route("/")]
     MenuView,
 
-    #[route("/connect")]
+    #[route("/devices")]
+    DevicesView,
+
+    #[route("/devices/connect")]
     Connect,
 
     #[route("/loadcfg")]
