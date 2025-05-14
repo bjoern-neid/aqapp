@@ -2,6 +2,7 @@ use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::use_persistent;
 use once_cell::sync::Lazy;
+use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
@@ -21,6 +22,26 @@ pub struct Esp {
     #[serde(skip_serializing, skip_deserializing)]
     // Use Option here to initialize on first access - serde can not create default value with given ip when deserializing
     instance: Option<Arc<Mutex<AQServer>>>,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub status: EspStatus,
+}
+
+#[derive(Clone, Default, Debug)]
+pub enum EspStatus {
+    #[default]
+    Unknown,
+    Available,
+    Unavailable,
+}
+
+impl EspStatus {
+    pub fn as_string(&self) -> String {
+        match self {
+            EspStatus::Unknown => t!("Esp_StatusUnknown").to_string(),
+            EspStatus::Available => t!("Esp_StatusAvailable").to_string(),
+            EspStatus::Unavailable => t!("Esp_StatusUnavailable").to_string(),
+        }
+    }
 }
 
 impl PartialEq for Esp {
@@ -41,6 +62,7 @@ impl Esp {
             id: Uuid::new_v4().to_string(),
             ip,
             instance: None,
+            status: EspStatus::Unknown,
         }
     }
 

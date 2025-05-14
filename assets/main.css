@@ -1,14 +1,16 @@
 body {
-    justify-content: center; 
-    align-items: center;      
-    height: 100vh;    
-    background-color: #303030;   
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: #303030;
     background-image: linear-gradient(45deg, #303030 25%, #383838 25%, #383838 50%, #303030 50%, #303030 75%, #383838 75%, #383838);
-    background-size: 10px 10px; /* Das Muster */
-    
+    background-size: 10px 10px;
+    /* Das Muster */
+
     /* Körnigkeitseffekt */
-    filter: noise(0.8);  /* Simuliert Körnigkeit */
-    
+    filter: noise(0.8);
+    /* Simuliert Körnigkeit */
+
     color: #ffffff;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     margin: 0;
@@ -21,6 +23,7 @@ body {
     justify-content: center;
     align-items: center;
 }
+
 #logo {
     max-height: 80vh;
     flex-grow: 1;
@@ -29,8 +32,10 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    position: relative;  /* Damit das Element relativ zur Seite positioniert wird */
-    overflow: hidden;    /* Verhindert, dass Animationen das Element verlassen */
+    position: relative;
+    /* Damit das Element relativ zur Seite positioniert wird */
+    overflow: hidden;
+    /* Verhindert, dass Animationen das Element verlassen */
 }
 
 #logo img {
@@ -38,13 +43,16 @@ body {
     max-width: 50%;
     max-height: 50%;
     transform: scale(0.7);
-    transition: transform 0.3s ease, filter 0.3s ease; /* Sanfte Übergänge für Skalierung und Filter */
-    will-change: transform, filter; /* Optimiert Animation */
+    transition: transform 0.3s ease, filter 0.3s ease;
+    /* Sanfte Übergänge für Skalierung und Filter */
+    will-change: transform, filter;
+    /* Optimiert Animation */
 }
 
 /* Mausbewegungs-Effekte */
 #logo:hover img {
-    filter: brightness(1.2) contrast(1.1); /* Heller und kontrastreicher */
+    filter: brightness(1.2) contrast(1.1);
+    /* Heller und kontrastreicher */
 }
 
 /* Bewegungseffekt beim Bewegen der Maus */
@@ -54,54 +62,76 @@ body {
 
 @keyframes logoMovement {
     0% {
-        transform: translate(0, 0) scale(0.5);  /* Initiale Position und Größe */
+        transform: translate(0, 0) scale(0.5);
+        /* Initiale Position und Größe */
     }
+
     50% {
-        transform: translate(-1px, -5px) scale(0.51);  /* Leichte Bewegung nach oben links und Skalierung */
+        transform: translate(-1px, -5px) scale(0.51);
+        /* Leichte Bewegung nach oben links und Skalierung */
     }
+
     100% {
-        transform: translate(1px, 1px) scale(0.5);  /* Leichte Bewegung nach unten rechts und zurück zur ursprünglichen Größe */
+        transform: translate(1px, 1px) scale(0.5);
+        /* Leichte Bewegung nach unten rechts und zurück zur ursprünglichen Größe */
     }
 }
 
 #home {
-    font-size: 2.3rem;  /* Größe des Icons */
-    color: #ffffff;   /* Weiße Farbe */
-    transition: transform 0.3s ease;  /* Sanfte Übergänge */
+    font-size: 2.3rem;
+    /* Größe des Icons */
+    color: #ffffff;
+    /* Weiße Farbe */
+    transition: transform 0.3s ease;
+    /* Sanfte Übergänge */
 }
 
 #home:hover {
-    transform: scale(1.2);  /* Leichtes Vergrößern beim Hover */
+    transform: scale(1.2);
+    /* Leichtes Vergrößern beim Hover */
 }
+
 #title {
     text-align: center;
-    
+
     /*border-bottom: 2px solid rgba(99, 6, 79, 0.2);   Sanfter, transparenter Rand */
-    
+
     display: flex;
     flex-direction: row;
     justify-content: flex-start;
     align-items: center;
-    gap: 10%; /* Abstand zwischen den Items */
-    border-radius: 8px;  /* Weiche Ecken für das gesamte Element */
-    
-    font-size: 1.6rem;  /* Größere Schrift für einen modernen Look */
-    color: #ffffff;  /* Weißer Text */
+    gap: 10%;
+    /* Abstand zwischen den Items */
+    border-radius: 8px;
+    /* Weiche Ecken für das gesamte Element */
+
+    font-size: 1.6rem;
+    /* Größere Schrift für einen modernen Look */
+    color: #ffffff;
+    /* Weißer Text */
 }
 
 .navbar {
-    padding-top: 1px;  /* Etwas mehr Abstand oben */
-    padding-bottom: 1px;  /* Zusätzlicher Abstand unten */
-    background: rgba(0, 0, 0, 0.3);  /* Leichte, halbtransparente Hintergrundfarbe für den Titelbereich */
-    box-shadow: 0px 4px 6px rgba(2, 1, 1, 0.2);  /* Weicher Schatten für Tiefe */
-    transition: all 0.3s ease;  /* Sanfter Übergang für Hover-Effekte */
+    padding-top: 1px;
+    /* Etwas mehr Abstand oben */
+    padding-bottom: 1px;
+    /* Zusätzlicher Abstand unten */
+    background: rgba(0, 0, 0, 0.3);
+    /* Leichte, halbtransparente Hintergrundfarbe für den Titelbereich */
+    box-shadow: 0px 4px 6px rgba(2, 1, 1, 0.2);
+    /* Weicher Schatten für Tiefe */
+    transition: all 0.3s ease;
+    /* Sanfter Übergang für Hover-Effekte */
 }
 
 /* Hover-Effekte */
 .navbar:hover {
-    background: rgba(0, 0, 0, 0.5);  /* Dunklerer Hintergrund beim Hover */
-    box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.3);  /* Deutlich stärkerer Schatten beim Hover */
-    transform: translateY(-4px);  /* Leichtes Heben des Elements bei Hover */
+    background: rgba(0, 0, 0, 0.5);
+    /* Dunklerer Hintergrund beim Hover */
+    box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.3);
+    /* Deutlich stärkerer Schatten beim Hover */
+    transform: translateY(-4px);
+    /* Leichtes Heben des Elements bei Hover */
 }
 
 .navbar-items {
@@ -123,14 +153,17 @@ body {
     width: 30vw;
     left: -30vw;
     transition: left 0.3s ease;
-    top: 0; /* Display on top, not underneath navbar */
-    z-index: 100; /* Overlay other content */
+    top: 0;
+    /* Display on top, not underneath navbar */
+    z-index: 100;
+    /* Overlay other content */
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    background-color: #303030;   
+    background-color: #303030;
     background-image: linear-gradient(45deg, #303030 25%, #383838 25%, #383838 50%, #303030 50%, #303030 75%, #383838 75%, #383838);
-    background-size: 10px 10px; /* Das Muster */
+    background-size: 10px 10px;
+    /* Das Muster */
 }
 
 .expand-menu-open {
@@ -203,7 +236,7 @@ body {
 
 .view-container {
     display: flex;
-    justify-content: center;  
+    justify-content: center;
     align-items: center;
     flex-wrap: wrap;
     height: 80vh;
@@ -221,8 +254,8 @@ body {
 }
 
 .form-content {
-    background-color: #3d0436; 
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
+    background-color: #3d0436;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 /* Eingabelabel-Stile */
@@ -250,35 +283,43 @@ input {
 
 /* Fokus-Effekt */
 input:focus {
-    border-color: #5e81f4;  /* Blaue Farbe, die sich bei Fokussierung ändert */
-    box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);  /* Sanfte Blaue Schatten für Fokus */
+    border-color: #5e81f4;
+    /* Blaue Farbe, die sich bei Fokussierung ändert */
+    box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
+    /* Sanfte Blaue Schatten für Fokus */
 }
 
 .button {
-    color: #ffffff;          /* White text */
+    color: #ffffff;
+    /* White text */
     border: none;
-    border-radius: 8px;         /* Smooth edges */
-    cursor: pointer;           /* Show pointer as cursor */
-    transition: all 0.3s ease; /* Smooth transition for effects */
+    border-radius: 8px;
+    /* Smooth edges */
+    cursor: pointer;
+    /* Show pointer as cursor */
+    transition: all 0.3s ease;
+    /* Smooth transition for effects */
     font-size: 1.2rem;
 }
 
 .button:hover {
-    transform: translateY(-2px); /* Slight lift effect */
+    transform: translateY(-2px);
+    /* Slight lift effect */
 }
 
 .button:active {
-    transform: translateY(2px); /* Slightly lower on click */
+    transform: translateY(2px);
+    /* Slightly lower on click */
 }
 
 .primary-button {
-    background-color: #5e81f4; 
+    background-color: #5e81f4;
     padding: 1rem;
     border-radius: 8px;
 }
 
 .primary-button:hover {
-    background-color: #4c70e0; 
+    background-color: #4c70e0;
 }
 
 .primary-button:active {
@@ -290,19 +331,26 @@ input:focus {
 }
 
 .menu-button {
-    background-color: #3d0436;  /* Dunkles Lila */
-    padding: 1rem 2.5rem;         /* Etwas mehr Abstand für größere Buttons */
-    font-size: 1.5rem;          /* Anpassung der Schriftgröße */
-    text-transform: uppercase;  /* Großbuchstaben für modernen Look */
+    background-color: #3d0436;
+    /* Dunkles Lila */
+    padding: 1rem 2.5rem;
+    /* Etwas mehr Abstand für größere Buttons */
+    font-size: 1.5rem;
+    /* Anpassung der Schriftgröße */
+    text-transform: uppercase;
+    /* Großbuchstaben für modernen Look */
 }
 
 .menu-button:hover {
-    background-color: #4b0a50;  /* Etwas helleres Lila für Hover-Effekt */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);  /* Schatten für mehr Tiefe */
+    background-color: #4b0a50;
+    /* Etwas helleres Lila für Hover-Effekt */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    /* Schatten für mehr Tiefe */
 }
 
 .menu-button:active {
-    background-color: #2a0020;  /* Noch dunkleres Lila bei Klick */
+    background-color: #2a0020;
+    /* Noch dunkleres Lila bei Klick */
 }
 
 .button-small {
@@ -315,18 +363,18 @@ input:focus {
 
 .start-button {
     background-color: #2fa833;
-    padding: 1rem;      
-    font-weight: bold;           
+    padding: 1rem;
+    font-weight: bold;
 }
 
 .start-button:hover {
-    background-color: #2f9735;   
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3); 
+    background-color: #2f9735;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
 }
 
 .start-button:active {
-    background-color: #3e8e41;  
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
+    background-color: #3e8e41;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 select {
@@ -343,20 +391,26 @@ select {
 
 /* Hover-Effekt für das Dropdown */
 select:hover {
-    background-color: #f0f0f0;  /* Hellerer Hintergrund beim Überfahren */
+    background-color: #f0f0f0;
+    /* Hellerer Hintergrund beim Überfahren */
 }
 
 /* Styling für Optionen innerhalb des Dropdowns */
 select option {
-    padding: 1rem;  /* Padding für bessere Lesbarkeit */
-    font-size: 1rem;  /* Gleiche Schriftgröße wie im Select */
-    background-color: white;  /* Weißer Hintergrund */
-    color: #333;  /* Textfarbe */
+    padding: 1rem;
+    /* Padding für bessere Lesbarkeit */
+    font-size: 1rem;
+    /* Gleiche Schriftgröße wie im Select */
+    background-color: white;
+    /* Weißer Hintergrund */
+    color: #333;
+    /* Textfarbe */
 }
 
 /* Hover-Effekt für Optionen */
 select option:hover {
-    background-color: #f0f0f0;  /* Hintergrundfarbe für Hover auf Optionen */
+    background-color: #f0f0f0;
+    /* Hintergrundfarbe für Hover auf Optionen */
 }
 
 .table-cell-content {
@@ -371,6 +425,10 @@ select option:hover {
     white-space: pre-line;
 }
 
+.msg-small {
+    padding: 0.25rem;
+}
+
 .error-msg {
     background-color: red;
 }
@@ -382,6 +440,21 @@ select option:hover {
 .input-validation-error {
     color: red
 }
+
+/* Standard colors */
+.background-gray {
+    background-color: gray;
+}
+
+.background-green {
+    background-color: #2fa833;
+}
+
+.background-red {
+    background-color: red;
+}
+
+
 
 
 /* Additional styling for small screens, e.g. mobile phones */
