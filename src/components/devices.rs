@@ -26,8 +26,7 @@ pub fn DevicesView() -> Element {
                     }
                     for (_key , esp) in existing_devices.into_iter() {
                         tr {
-                            // TODO: Vertically center IP
-                            td { class: "table-cell-content", "{esp.ip}" }
+                            td { class: "table-cell-text", "{esp.ip}" }
                             {render_status(esp.status)}
                             td {
                                 div { class: "table-cell-content",

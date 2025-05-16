@@ -25,7 +25,7 @@ pub fn AquariumsView() -> Element {
                     }
                     for (_key , aquarium) in existing_aquariums.into_iter() {
                         tr {
-                            td { class: "table-cell-content", "{aquarium.name}  " }
+                            td { class: "table-cell-text", "{aquarium.name}  " }
                             td {
                                 div { class: "table-cell-content",
                                     button {
@@ -64,7 +64,6 @@ pub fn AquariumsView() -> Element {
                     },
                     {t!("Aquariums_AddNewAquarium")}
                 }
-            
             }
         }
     }

@@ -419,6 +419,10 @@ select option:hover {
     gap: 0.5rem;
 }
 
+.table-cell-text {
+    text-align: center;
+}
+
 .msg {
     padding: 0.5rem;
     border-radius: 8px;
