@@ -21,6 +21,7 @@ pub fn render_load_screen() -> Element {
     }
 }
 
+/// Render the given error messages.
 pub fn render_errors(errors: Vec<String>) -> Element {
     rsx! {
         for error in errors.into_iter() {
