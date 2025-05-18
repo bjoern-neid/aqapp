@@ -1,3 +1,4 @@
+use crate::backend::persistency::esp::{self, get_esp, save_esp, Esp, EspStatus};
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
@@ -16,6 +17,8 @@ pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
     )))
 });
 
+// TODO: What to do if ESP with given IP already exists? Possible if you have multiple networks. Maybe show warning but allow?
+
 pub async fn connect_device(ip: String) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_device function entered");
     let timeout = 180;
@@ -28,6 +31,9 @@ pub async fn connect_device(ip: String) -> Result<(), String> {
         aq_server.timeout(timeout);
     }
     let aq_server = AQ_SERVER.lock().unwrap();
+
+    let esp = Esp::new(aq_server.ip);
+    save_esp(&esp);
 
     dioxus::logger::tracing::info!("Parsed Ip:{}", aq_server.ip);
     match aq_server.get_wifi().await {
@@ -104,5 +110,27 @@ pub async fn connect_wifi(password: String, ssid: String, ip: String) -> Result<
             tracing::info!("Wifi Connection failed");
             Err(format!("Connection failed: {:?}", e))
         }
+    }
+}
+
+/// Checks if the [Esp] with the given id can be reached in the network and updates its `status` accordingly.
+pub async fn update_esp_status(esp_id: &str) {
+    let esp_option = get_esp(esp_id);
+    if esp_option.is_none() {
+        return;
+    }
+    let mut esp = esp_option.unwrap();
+    let new_status = get_esp_status(&esp.ip).await;
+
+    esp.status = new_status;
+    save_esp(&esp);
+}
+
+/// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].
+pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
+    let aq_server = AQServer::new(*esp_ip, 2);
+    match aq_server.get_wifi().await {
+        Ok(_wifi_config) => EspStatus::Available,
+        Err(_e) => EspStatus::Unavailable,
     }
 }

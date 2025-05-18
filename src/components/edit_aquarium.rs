@@ -1,6 +1,7 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
+use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
@@ -9,8 +10,6 @@ use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidateArgs;
-
-rust_i18n::i18n!("locales");
 
 pub const ADD_AQUARIUM_PATH: &str = "add";
 
@@ -92,7 +91,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             .step(AQUARIUM_TEMP_STEP.to_string())
             .clone();
 
-    let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+    let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
     let router = router();
 
@@ -140,9 +139,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     }
                 },
 
-                for error in custom_errors().into_iter() {
-                    div { class: "msg error-msg", {error} }
-                }
+                {render_errors(custom_errors())}
 
                 ValidatedTextInput { parameters: name_input_params }
 

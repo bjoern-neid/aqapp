@@ -7,8 +7,8 @@ static ICON: Asset = asset!("/assets/AQ_Logo.png", ImageAssetOptions::new().with
 #[component]
 pub fn MenuView() -> Element {
     let router = router();
-    let connect = move |evt| {
-        router.push(Route::Connect);
+    let devices = move |evt| {
+        router.push(Route::DevicesView);
     };
     let loadCfg = move |evt| {
         router.push(Route::LoadConfig);
@@ -26,7 +26,7 @@ pub fn MenuView() -> Element {
             img { src: ICON }
         }
         div { id: "MenuButtons",
-            button { onclick: connect, class: "button menu-button", {t!("Navbar_ConnectToDevice")} }
+            button { onclick: devices, class: "button menu-button", {t!("Navbar_MyDevices")} }
             button { onclick: loadCfg, class: "button menu-button", {t!("Navbar_LoadConfigFile")} }
             button { onclick: actions, class: "button menu-button", {t!("Navbar_Actions")} }
             button { onclick: aquariums, class: "button menu-button", {t!("Navbar_Aquariums")} }

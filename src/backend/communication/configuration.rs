@@ -1,15 +1,16 @@
 use crate::backend::communication::connection::AQ_SERVER;
+use crate::backend::persistency::esp::Esp;
 use aqlib::*;
 use dioxus::logger::tracing;
 
-pub async fn load_config(config_input: String) -> () {
+pub async fn load_config(config_input: String, mut esp: Esp) {
     dioxus::logger::tracing::info!("load_config function entered");
     dioxus::logger::tracing::info!("{config_input}");
     match serde_json::from_str::<aqlib::schemas::devices::Devices>(&config_input) {
         Ok(device_config) => {
             tracing::info!("Ok");
             dioxus::logger::tracing::info!("Device Config Parsed: {:?}", device_config);
-            let aq_server: std::sync::MutexGuard<'_, AQServer> = AQ_SERVER.lock().unwrap();
+            let aq_server: std::sync::MutexGuard<'_, AQServer> = esp.get_instance().lock().unwrap();
 
             match aq_server.post_config_devices(&device_config).await {
                 Ok(_) => tracing::info!("Post config dev ok{:?}", device_config),
