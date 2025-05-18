@@ -26,7 +26,7 @@ pub struct Esp {
     pub status: EspStatus,
 }
 
-#[derive(Clone, Default, Debug)]
+#[derive(Clone, Default, Debug, PartialEq)]
 pub enum EspStatus {
     #[default]
     Unknown,

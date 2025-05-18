@@ -1,4 +1,4 @@
-use crate::backend::persistency::esp::{get_esp, save_esp, Esp, EspStatus};
+use crate::backend::persistency::esp::{self, get_esp, save_esp, Esp, EspStatus};
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
@@ -119,20 +119,20 @@ pub async fn update_esp_status(esp_id: &str) {
         return;
     }
     let mut esp = esp_option.unwrap();
-    let mut new_status = EspStatus::Unavailable;
-    let instance = esp.get_instance();
-    {
-        let aq_server = instance.lock();
-        if let Ok(server) = aq_server {
-            match server.get_wifi().await {
-                Ok(_wifi_config) => {
-                    new_status = EspStatus::Available;
-                }
-                Err(_e) => {}
-            }
-        }
-    }
+    let new_status = get_esp_status(&esp.ip).await;
 
     esp.status = new_status;
     save_esp(&esp);
+}
+
+pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
+    let aq_server = AQServer::new(esp_ip.clone(), 2);
+    match aq_server.get_wifi().await {
+        Ok(_wifi_config) => {
+            return EspStatus::Available;
+        }
+        Err(_e) => {
+            return EspStatus::Unavailable;
+        }
+    }
 }

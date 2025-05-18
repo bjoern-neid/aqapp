@@ -1,5 +1,6 @@
 use crate::backend::communication::connection::update_esp_status;
 use crate::backend::persistency::esp::{delete_esp, get_existing_esps, save_esp, Esp, EspStatus};
+use crate::components::input_validation::render_esp_status;
 use crate::Route;
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
@@ -27,7 +28,7 @@ pub fn DevicesView() -> Element {
                     for (_key , esp) in existing_devices.into_iter() {
                         tr {
                             td { class: "table-cell-text", "{esp.ip}" }
-                            {render_status(esp.status)}
+                            {render_esp_status(esp.status)}
                             td {
                                 div { class: "table-cell-content",
                                     button {
@@ -77,21 +78,6 @@ pub fn DevicesView() -> Element {
                     {t!("Devices_CheckAvailability")}
                 }
             }
-        }
-    }
-}
-
-fn render_status(status: EspStatus) -> Element {
-    let status_text = status.as_string();
-    let color_class = match status {
-        EspStatus::Unknown => "background-gray",
-        EspStatus::Available => "background-green",
-        EspStatus::Unavailable => "background-red",
-    };
-
-    rsx! {
-        td {
-            div { class: "table-cell-content msg msg-small {color_class}", "{status_text}" }
         }
     }
 }

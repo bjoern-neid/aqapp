@@ -1,3 +1,4 @@
+use crate::backend::persistency::esp::EspStatus;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use validator::ValidationErrors;
@@ -156,4 +157,19 @@ pub fn retrieve_validation_messages(errors: &ValidationErrors) -> Vec<String> {
         .map(|opt| opt.unwrap())
         .for_each(|msg| messages.push(msg.to_string()));
     messages
+}
+
+pub fn render_esp_status(status: EspStatus) -> Element {
+    let status_text = status.as_string();
+    let color_class = match status {
+        EspStatus::Unknown => "background-gray",
+        EspStatus::Available => "background-green",
+        EspStatus::Unavailable => "background-red",
+    };
+
+    rsx! {
+        td {
+            div { class: "table-cell-content msg msg-small {color_class}", "{status_text}" }
+        }
+    }
 }

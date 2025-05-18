@@ -1,7 +1,9 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
+use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
-use crate::backend::persistency::esp::{get_esp, save_esp, Esp};
+use crate::backend::persistency::esp::{get_esp, save_esp, Esp, EspStatus};
+use crate::components::input_validation::render_esp_status;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
@@ -31,6 +33,7 @@ pub fn EditDeviceView(id: String) -> Element {
 
 fn render_view(esp: Esp) -> Element {
     let mut esp_signal = use_signal(|| esp.clone());
+    let mut esp_status = use_signal(|| EspStatus::Unknown);
 
     let new_ip: Signal<Option<String>> = use_signal(|| Some(esp_signal().ip.to_string()));
     let ip_input_params =
@@ -53,8 +56,13 @@ fn render_view(esp: Esp) -> Element {
         }
         esp_signal.set(esp);
         true
-        // TODO: Extract ping_esp function returning bool if available - use in update_status and here to check availability without saving - reset availability text via use_effect which has dependency to new_ip
     };
+
+    // Reset esp status label when ip input changes
+    use_effect(move || {
+        new_ip();
+        esp_status.set(EspStatus::Unknown);
+    });
 
     rsx! {
         div { class: "view-container",
@@ -73,6 +81,27 @@ fn render_view(esp: Esp) -> Element {
                 }
 
                 ValidatedTextInput { parameters: ip_input_params }
+
+                if esp_status() != EspStatus::Unknown {
+                    {render_esp_status(esp_status())}
+                }
+
+                button {
+                    r#type: "button",
+                    class: "button primary-button",
+                    onclick: move |_| {
+                        if !validate_input() {
+                            esp_status.set(EspStatus::Unavailable);
+                            return;
+                        }
+                        spawn(async move {
+                            let ip = new_ip().unwrap().parse::<Ipv4Addr>().unwrap();
+                            let new_status = get_esp_status(&ip).await;
+                            esp_status.set(new_status);
+                        });
+                    },
+                    {t!("EditDevice_CheckAvailability")}
+                }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }
