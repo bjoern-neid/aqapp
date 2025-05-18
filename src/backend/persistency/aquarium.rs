@@ -1,6 +1,6 @@
 use dioxus::hooks::use_effect;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::use_persistent;
+use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -123,7 +123,9 @@ pub fn init_aquariums_context() {
         aquariums: HashMap::new(),
     };
     let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
-    let aquariums = use_persistent("aquariums", || empty_aquariums_json);
+    let aquariums = use_synced_storage::<LocalStorage, String>("aquariums".to_string(), || {
+        empty_aquariums_json
+    });
     use_context_provider(|| AquariumsJson { signal: aquariums });
 
     let mut storage_loaded = use_persistent("storage-loaded", || false);

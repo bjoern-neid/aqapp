@@ -2,7 +2,7 @@
 
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::use_persistent;
+use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -88,7 +88,7 @@ pub fn init_esps_context() {
     let empty_esps = Esps {
         esps: HashMap::new(),
     };
-    let aquariums = use_persistent("esps", || empty_esps);
+    let aquariums = use_synced_storage::<LocalStorage, Esps>("esps".to_string(), || empty_esps);
     use_context_provider(|| EspsSignal { signal: aquariums });
 }
 
