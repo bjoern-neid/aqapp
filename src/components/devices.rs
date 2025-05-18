@@ -31,6 +31,19 @@ pub fn DevicesView() -> Element {
                             td {
                                 div { class: "table-cell-content",
                                     button {
+                                        class: "button button-small primary-button",
+                                        onclick: {
+                                            let id = esp.id.clone();
+                                            move |_| {
+                                                router
+                                                    .push(Route::EditDeviceView {
+                                                        id: { id.clone() },
+                                                    });
+                                            }
+                                        },
+                                        {t!("Devices_Edit")}
+                                    }
+                                    button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
                                             delete_esp(&esp.id);

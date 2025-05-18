@@ -17,8 +17,11 @@ enum Route {
     #[route("/")]
     MenuView,
 
-    #[route("/devices")]
+    #[nest("/devices")]
+    #[route("/")]
     DevicesView,
+    #[route("/edit/:id")]
+    EditDeviceView { id: String },
 
     #[route("/devices/connect")]
     Connect,
