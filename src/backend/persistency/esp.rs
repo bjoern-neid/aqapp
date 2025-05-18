@@ -1,3 +1,5 @@
+//! This module contains structs and functions used to persist ESPs on the user device.
+
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::use_persistent;
@@ -10,11 +12,13 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
 
+/// A mapping of ids of [Esp] instances to the respective instance.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Esps {
     pub esps: HashMap<String, Esp>,
 }
 
+/// A configuration for a persisted ESP.
 #[derive(Serialize, Deserialize, Clone, Debug, Validate)]
 pub struct Esp {
     pub id: String,
@@ -26,6 +30,7 @@ pub struct Esp {
     pub status: EspStatus,
 }
 
+/// The availability status of an [Esp].
 #[derive(Clone, Default, Debug, PartialEq)]
 pub enum EspStatus {
     #[default]
@@ -46,14 +51,14 @@ impl EspStatus {
 
 impl PartialEq for Esp {
     fn eq(&self, other: &Self) -> bool {
-        // Exclude instance which since AQServer does not implement PartialEq
-        self.id == other.id && self.ip == other.ip
+        // Exclude instance since AQServer does not implement PartialEq
+        self.id == other.id && self.ip == other.ip && self.status == other.status
     }
 }
 
 #[derive(Clone, Copy)]
-pub struct EspsSignal {
-    pub signal: Signal<Esps>,
+struct EspsSignal {
+    signal: Signal<Esps>,
 }
 
 impl Esp {
@@ -86,27 +91,26 @@ pub fn init_esps_context() {
     };
     let aquariums = use_persistent("esps", || empty_esps);
     use_context_provider(|| EspsSignal { signal: aquariums });
-
-    // TODO: Re-use logic already present for aquariums
-    let mut storage_loaded = use_persistent("storage-loaded", || false);
-    storage_loaded.set(true);
 }
 
 fn get_esps_from_context() -> Signal<Esps> {
-    return use_context::<EspsSignal>().signal;
+    use_context::<EspsSignal>().signal
 }
 
+/// Returns the persisted [Esps].
 pub fn get_existing_esps() -> Esps {
     let esps = get_esps_from_context();
     dioxus::logger::tracing::info!("ESPs:{:?}", esps());
     esps()
 }
 
+/// Returns the persisted [Esp] with the given id or [None] if the id does not exist.
 pub fn get_esp(id: &str) -> Option<Esp> {
     let esps = get_existing_esps();
-    return esps.esps.get(id).cloned();
+    esps.esps.get(id).cloned()
 }
 
+/// Persist the given [Esp].
 pub fn save_esp(esp: &Esp) {
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
@@ -114,6 +118,7 @@ pub fn save_esp(esp: &Esp) {
     esps_signal.set(esps);
 }
 
+/// Delete the [Esp] with the given id from the persistent storage if it exists.
 pub fn delete_esp(id: &str) {
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
