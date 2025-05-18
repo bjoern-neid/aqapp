@@ -1,3 +1,4 @@
+Actions_ErrorNoEspSelected: "Please select a device to run the action on"
 Aquariums_MyAquariums: "My aquariums:"
 Aquariums_AddNewAquarium: "Add new aquarium"
 Aquariums_Edit: "Edit"
@@ -34,6 +35,7 @@ ErrorHandling_MsgLoading: "Loading..."
 Esp_StatusUnknown: "Unknown"
 Esp_StatusAvailable: "Available"
 Esp_StatusUnavailable: "Unavailable"
+LoadConfig_ErrorNoEspSelected: "Please select a device to upload the config to"
 Main_UnexpectedError: "An unexpected error has occurred. Please try again."
 Main_UnexpectedErrorWithMessage: |
   An unexpected error has occurred. Please contact the developers and attach the following information:
@@ -44,3 +46,5 @@ Navbar_LoadConfigFile: "Load Config File"
 Navbar_Actions: "Actions"
 Navbar_Aquariums: "Aquariums"
 Navbar_MyDevices: "My devices"
+Persistency_LabelDevice: "Device:"
+Persistency_LabelSelectDevice: "-- Select device --"

@@ -3,6 +3,7 @@ use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{get_esp, save_esp, Esp, EspStatus};
+use crate::components::error_handling::render_errors;
 use crate::components::input_validation::render_esp_status;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
@@ -76,9 +77,7 @@ fn render_view(esp: Esp) -> Element {
                     }
                 },
 
-                for error in custom_errors_signal().into_iter() {
-                    div { class: "msg error-msg", {error} }
-                }
+                {render_errors(custom_errors_signal())}
 
                 ValidatedTextInput { parameters: ip_input_params }
 

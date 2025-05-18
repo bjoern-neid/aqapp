@@ -20,3 +20,11 @@ pub fn render_load_screen() -> Element {
         }
     }
 }
+
+pub fn render_errors(errors: Vec<String>) -> Element {
+    rsx! {
+        for error in errors.into_iter() {
+            div { class: "msg error-msg", {error} }
+        }
+    }
+}

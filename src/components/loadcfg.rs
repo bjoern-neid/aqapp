@@ -1,18 +1,36 @@
 use crate::backend::communication::configuration::load_config;
+use crate::backend::persistency::esp::Esp;
+use crate::components::error_handling::render_errors;
+use crate::components::persistency::EspSelect;
 use dioxus::prelude::*;
+use rust_i18n::t;
 
 #[component]
 pub fn LoadConfig() -> Element {
+    let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
     let mut config_input = use_signal(|| "".to_string());
+    let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let loadCfg = move |_| {
+        custom_errors.set(Vec::new());
+        if selected_esp().is_none() {
+            let mut errors = custom_errors();
+            errors.push(t!("LoadConfig_ErrorNoEspSelected").to_string());
+            custom_errors.set(errors);
+            return;
+        }
         spawn(async move {
-            load_config(config_input.to_string()).await;
+            load_config(config_input.to_string(), selected_esp().unwrap()).await;
         });
     };
     rsx! {
 
         div { class: "view-container",
             div { class: "view-content form-content",
+
+                {render_errors(custom_errors())}
+
+                EspSelect { selected_esp }
+
                 label { class: "input-label", "Choose a config file:" }
                 input {
                     class: "file-input",
@@ -32,7 +50,7 @@ pub fn LoadConfig() -> Element {
                             }
                         }
                     },
-                
+
 
                 }
                 button { onclick: loadCfg, class: "button primary-button", "Upload Config" }
