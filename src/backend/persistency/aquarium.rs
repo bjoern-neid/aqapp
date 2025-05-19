@@ -109,6 +109,11 @@ impl AquariumBuilder {
         self
     }
 
+    pub fn esps(&mut self, esps: BTreeSet<String>) -> &mut Self {
+        self.esps = esps;
+        self
+    }
+
     pub fn add_esp(&mut self, esp_id: String) -> &mut Self {
         self.esps.insert(esp_id);
         self

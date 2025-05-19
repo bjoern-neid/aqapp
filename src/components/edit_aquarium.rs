@@ -1,6 +1,7 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
+use crate::backend::persistency::esp::get_existing_esps;
 use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
@@ -9,6 +10,7 @@ use crate::components::util::input_validation::{
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::BTreeSet;
 use validator::ValidateArgs;
 
 pub const ADD_AQUARIUM_PATH: &str = "add";
@@ -93,6 +95,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
+    let mut selected_esps: Signal<BTreeSet<String>> = use_signal(|| aquarium_builder_signal().esps);
+
     let router = router();
 
     let mut validate_input = move || {
@@ -112,6 +116,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
         aquarium_builder.min_temp_c(min_temp().unwrap());
         aquarium_builder.max_temp_c(max_temp().unwrap());
+
+        aquarium_builder.esps(selected_esps());
 
         let aquarium = aquarium_builder.build();
         match aquarium.validate_with_args(&aquarium) {
@@ -171,6 +177,31 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 ValidatedFloatInput { parameters: min_temp_input_params }
 
                 ValidatedFloatInput { parameters: max_temp_input_params }
+                label { class: "input-label", {t!("EditAquarium_AssignedDevices")} }
+                for (id , esp) in get_existing_esps().esps {
+                    div {
+                        input {
+                            r#type: "checkbox",
+                            checked: "{selected_esps().contains(&id)}",
+                            oninput: move |event| {
+                                let checked = event.parsed::<bool>().ok().unwrap();
+                                let mut selected_devices = selected_esps();
+                                match checked {
+                                    true => {
+                                        selected_devices.insert(id.clone());
+                                    }
+                                    false => {
+                                        selected_devices.remove(&id);
+                                    }
+                                }
+                                selected_esps.set(selected_devices);
+                            },
+                        }
+                        label { {esp.ip.to_string()} }
+                    }
+                }
+
+                // TODO: Only show unmapped devices - add text explaining device must be unmapped in order to be shown
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditAquarium_Save")} }
             }
