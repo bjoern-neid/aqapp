@@ -4,7 +4,7 @@ use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use uuid::Uuid;
 use validator::{Validate, ValidationError};
 
@@ -37,7 +37,7 @@ pub struct Aquarium {
     #[serde(default)]
     pub max_temp_c: f32,
     /// The ids of the [Esp] instances mapped to this aquarium.
-    pub esps: Vec<String>,
+    pub esps: BTreeSet<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -49,7 +49,7 @@ pub struct AquariumBuilder {
     pub min_temp_c: Option<f32>,
     pub max_temp_c: Option<f32>,
     /// The ids of the [Esp] instances mapped to the aquarium.
-    pub esps: Vec<String>,
+    pub esps: BTreeSet<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -66,7 +66,7 @@ impl Aquarium {
             floor_height_cm: None,
             min_temp_c: None,
             max_temp_c: None,
-            esps: Vec::new(),
+            esps: BTreeSet::new(),
         }
     }
 }
@@ -110,14 +110,12 @@ impl AquariumBuilder {
     }
 
     pub fn add_esp(&mut self, esp_id: String) -> &mut Self {
-        self.esps.push(esp_id);
+        self.esps.insert(esp_id);
         self
     }
 
     pub fn remove_esp(&mut self, esp_id: String) -> &mut Self {
-        if let Some(index) = self.esps.iter().position(|id| id == &esp_id) {
-            self.esps.remove(index);
-        }
+        self.esps.remove(&esp_id);
         self
     }
 

@@ -1,5 +1,6 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
+use super::aquarium::{get_existing_aquariums, Aquarium};
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
@@ -122,4 +123,13 @@ pub fn delete_esp(id: &str) {
     let mut esps = get_existing_esps();
     esps.esps.remove(id);
     esps_signal.set(esps);
+}
+
+/// Returns the [Aquarium] the [Esp] with the given id id mapped to.
+/// If no [Esp] with the given id exists or no [Aquarium] is mapped to it, [None] is returned.
+pub fn get_aquarium_mapped_to_esp(esp_id: &str) -> Option<Aquarium> {
+    get_existing_aquariums()
+        .aquariums
+        .into_values()
+        .find(|aq| aq.esps.contains(esp_id))
 }

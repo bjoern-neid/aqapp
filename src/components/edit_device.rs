@@ -2,9 +2,12 @@ use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
-use crate::backend::persistency::esp::{get_esp, save_esp, Esp, EspStatus};
+use crate::backend::persistency::esp::{
+    get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspStatus,
+};
 use crate::components::error_handling::render_errors;
 use crate::components::input_validation::render_esp_status;
+use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
@@ -40,6 +43,11 @@ fn render_view(esp: Esp) -> Element {
     let ip_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
 
+    let initially_mapped_aquarium = get_aquarium_mapped_to_esp(&esp_signal().id);
+    let initially_mapped_aquarium_signal = use_signal(|| initially_mapped_aquarium);
+    let assigned_aquarium: Signal<Option<Aquarium>> =
+        use_signal(|| initially_mapped_aquarium_signal());
+
     let mut custom_errors_signal: Signal<Vec<String>> = use_signal(Vec::new);
 
     let router = router();
@@ -59,6 +67,23 @@ fn render_view(esp: Esp) -> Element {
         true
     };
 
+    let save = move |_evt| {
+        if !validate_input() {
+            return;
+        }
+        save_esp(&esp_signal());
+
+        if let Some(mut aquarium) = assigned_aquarium() {
+            aquarium.esps.insert(esp_signal().id);
+            save_aquarium(&aquarium);
+        } else if let Some(mut aquarium) = initially_mapped_aquarium_signal() {
+            aquarium.esps.remove(&esp_signal().id);
+            save_aquarium(&aquarium);
+        }
+
+        router.push(Route::DevicesView);
+    };
+
     // Reset esp status label when ip input changes
     use_effect(move || {
         new_ip();
@@ -68,14 +93,7 @@ fn render_view(esp: Esp) -> Element {
     rsx! {
         div { class: "view-container",
 
-            form {
-                class: "view-content form-content",
-                onsubmit: move |_vent| {
-                    if validate_input() {
-                        save_esp(&esp_signal());
-                        router.push(Route::DevicesView);
-                    }
-                },
+            form { class: "view-content form-content", onsubmit: save,
 
                 {render_errors(custom_errors_signal())}
 
@@ -101,6 +119,8 @@ fn render_view(esp: Esp) -> Element {
                     },
                     {t!("EditDevice_CheckAvailability")}
                 }
+
+                AquariumSelect { selected_aquarium: assigned_aquarium }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }
