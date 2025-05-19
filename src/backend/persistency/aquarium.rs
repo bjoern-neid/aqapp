@@ -1,3 +1,4 @@
+use super::esp::Esp;
 use dioxus::hooks::use_effect;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
@@ -35,6 +36,8 @@ pub struct Aquarium {
     pub min_temp_c: f32,
     #[serde(default)]
     pub max_temp_c: f32,
+    /// The ids of the [Esp] instances mapped to this aquarium.
+    pub esps: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -45,6 +48,8 @@ pub struct AquariumBuilder {
     pub floor_height_cm: Option<f32>,
     pub min_temp_c: Option<f32>,
     pub max_temp_c: Option<f32>,
+    /// The ids of the [Esp] instances mapped to the aquarium.
+    pub esps: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -61,6 +66,7 @@ impl Aquarium {
             floor_height_cm: None,
             min_temp_c: None,
             max_temp_c: None,
+            esps: Vec::new(),
         }
     }
 }
@@ -74,6 +80,7 @@ impl AquariumBuilder {
             floor_height_cm: aquarium.floor_height_cm.clone(),
             min_temp_c: Some(aquarium.min_temp_c),
             max_temp_c: Some(aquarium.max_temp_c),
+            esps: aquarium.esps.clone(),
         }
     }
 
@@ -102,6 +109,18 @@ impl AquariumBuilder {
         self
     }
 
+    pub fn add_esp(&mut self, esp_id: String) -> &mut Self {
+        self.esps.push(esp_id);
+        self
+    }
+
+    pub fn remove_esp(&mut self, esp_id: String) -> &mut Self {
+        if let Some(index) = self.esps.iter().position(|id| id == &esp_id) {
+            self.esps.remove(index);
+        }
+        self
+    }
+
     pub fn build(&mut self) -> Aquarium {
         Aquarium {
             id: self.id.clone(),
@@ -110,6 +129,7 @@ impl AquariumBuilder {
             floor_height_cm: self.floor_height_cm,
             min_temp_c: self.min_temp_c.unwrap_or(0.0),
             max_temp_c: self.max_temp_c.unwrap_or(0.0),
+            esps: self.esps.clone(),
         }
     }
 }
