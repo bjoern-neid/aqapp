@@ -128,12 +128,14 @@ pub fn init_aquariums_context() {
     });
     use_context_provider(|| AquariumsJson { signal: aquariums });
 
-    let mut storage_loaded = use_persistent("storage-loaded", || false);
+    let mut storage_loaded =
+        use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
     storage_loaded.set(true);
 }
 
 pub fn is_storage_loaded() -> bool {
-    let storage_loaded = use_persistent("storage-loaded", || false);
+    let storage_loaded =
+        use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
     storage_loaded()
 }
 
