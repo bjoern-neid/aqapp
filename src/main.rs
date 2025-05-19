@@ -6,6 +6,7 @@ use backend::persistency::esp::init_esps_context;
 use components::error_handling::render_error_view;
 use components::*;
 use dioxus::prelude::*;
+use dioxus_sdk::set_dir;
 use rust_i18n::t;
 use std::sync::{Arc, Mutex};
 
@@ -45,6 +46,8 @@ fn main() {
         "192.168.178.50".parse().unwrap(),
         2,
     )));
+    // Set the directory for persistent storage on non-wasm targets. Must be called before launching the app to avoid calling it multiple times.
+    set_dir!();
     dioxus::launch(App);
 }
 
