@@ -30,11 +30,13 @@ pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
 #[component]
 pub fn AquariumSelect(selected_aquarium: Signal<Option<Aquarium>>) -> Element {
     let aquariums = get_existing_aquariums().aquariums;
+    let initially_selected_id = selected_aquarium()
+        .map(|aq| aq.id)
+        .unwrap_or("default".to_string());
 
     rsx! {
         label { class: "input-label", {t!("Persistency_LabelAssignToAquarium")} }
         select {
-            value: "{selected_aquarium().map(|aq| aq.id).unwrap_or(\"default\".to_string())}",
             onchange: move |event| {
                 let selected_id = event.value();
                 let aquarium = get_aquarium(&selected_id);
@@ -42,7 +44,12 @@ pub fn AquariumSelect(selected_aquarium: Signal<Option<Aquarium>>) -> Element {
             },
             option { value: "default", {t!("Persistency_LabelSelectAquarium")} }
             {aquariums.iter().map(|(id, aquarium)| rsx! {
-                option { key: "{id}", value: "{id}", "{aquarium.name}" }
+                option {
+                    key: "{id}",
+                    value: "{id}",
+                    initial_selected: "{initially_selected_id == *id}",
+                    "{aquarium.name}"
+                }
             })}
         }
     }
