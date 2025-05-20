@@ -205,7 +205,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
                 ValidatedFloatInput { parameters: max_temp_input_params }
                 label { class: "input-label", {t!("EditAquarium_AssignedDevices")} }
-                {esps_rendered}
+                div { class: "checkbox-list", {esps_rendered} }
 
                 // TODO: Only show unmapped devices - add text explaining device must be unmapped in order to be shown
 
