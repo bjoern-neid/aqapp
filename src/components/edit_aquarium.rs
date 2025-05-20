@@ -133,6 +133,33 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         }
     };
 
+    let esps_rendered = get_existing_esps().esps.into_iter().map(|(id, esp)| {
+        let checkbox_id = "checkbox-".to_string() + &id;
+        rsx! {
+            div {
+                input {
+                    id: "{checkbox_id}",
+                    r#type: "checkbox",
+                    checked: "{selected_esps().contains(&id)}",
+                    oninput: move |event| {
+                        let checked = event.parsed::<bool>().ok().unwrap();
+                        let mut selected_devices = selected_esps();
+                        match checked {
+                            true => {
+                                selected_devices.insert(id.clone());
+                            }
+                            false => {
+                                selected_devices.remove(&id);
+                            }
+                        }
+                        selected_esps.set(selected_devices);
+                    },
+                }
+                label { r#for: "{checkbox_id}", {esp.ip.to_string()} }
+            }
+        }
+    });
+
     rsx! {
         div { class: "view-container",
 
@@ -178,28 +205,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
                 ValidatedFloatInput { parameters: max_temp_input_params }
                 label { class: "input-label", {t!("EditAquarium_AssignedDevices")} }
-                for (id , esp) in get_existing_esps().esps {
-                    div {
-                        input {
-                            r#type: "checkbox",
-                            checked: "{selected_esps().contains(&id)}",
-                            oninput: move |event| {
-                                let checked = event.parsed::<bool>().ok().unwrap();
-                                let mut selected_devices = selected_esps();
-                                match checked {
-                                    true => {
-                                        selected_devices.insert(id.clone());
-                                    }
-                                    false => {
-                                        selected_devices.remove(&id);
-                                    }
-                                }
-                                selected_esps.set(selected_devices);
-                            },
-                        }
-                        label { {esp.ip.to_string()} }
-                    }
-                }
+                {esps_rendered}
 
                 // TODO: Only show unmapped devices - add text explaining device must be unmapped in order to be shown
 
