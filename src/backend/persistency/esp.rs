@@ -6,7 +6,7 @@ use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
@@ -132,4 +132,22 @@ pub fn get_aquarium_mapped_to_esp(esp_id: &str) -> Option<Aquarium> {
         .aquariums
         .into_values()
         .find(|aq| aq.esps.contains(esp_id))
+}
+
+/// Returns all [Esp] instances that are either mapped to the given [Aquarium] or are not mapped to any aquarium.
+/// * `allowed_aquarium_id` - The id of the [Aquarium] of which mapped devices will be included in the result.
+pub fn get_esps_not_mapped_to_other_aquariums(allowed_aquarium_id: String) -> Vec<Esp> {
+    let esps_mapped_to_other_aquariums: BTreeSet<String> = get_existing_aquariums()
+        .aquariums
+        .into_values()
+        .filter(|aq| aq.id != allowed_aquarium_id)
+        .map(|aq| aq.esps)
+        .flat_map(|esps| esps.into_iter())
+        .collect();
+
+    get_existing_esps()
+        .esps
+        .into_values()
+        .filter(|esp| !esps_mapped_to_other_aquariums.contains(&esp.id))
+        .collect()
 }
