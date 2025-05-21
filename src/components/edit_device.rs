@@ -67,6 +67,13 @@ fn render_view(esp: Esp) -> Element {
         true
     };
 
+    let remove_esp_from_initially_mapped_aquarium = move || {
+        if let Some(mut aquarium) = initially_mapped_aquarium_signal() {
+            aquarium.esps.remove(&esp_signal().id);
+            save_aquarium(&aquarium);
+        }
+    };
+
     let save = move |_evt| {
         if !validate_input() {
             return;
@@ -74,11 +81,11 @@ fn render_view(esp: Esp) -> Element {
         save_esp(&esp_signal());
 
         if let Some(mut aquarium) = assigned_aquarium() {
+            remove_esp_from_initially_mapped_aquarium();
             aquarium.esps.insert(esp_signal().id);
             save_aquarium(&aquarium);
-        } else if let Some(mut aquarium) = initially_mapped_aquarium_signal() {
-            aquarium.esps.remove(&esp_signal().id);
-            save_aquarium(&aquarium);
+        } else {
+            remove_esp_from_initially_mapped_aquarium();
         }
 
         router.push(Route::DevicesView);
