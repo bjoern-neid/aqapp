@@ -26,9 +26,6 @@ enum Route {
     #[route("/wifi-setup/:id")]
     DeviceWifiSetupView { id: String },
 
-    #[route("/devices/connect")]
-    Connect,
-
     #[route("/loadcfg")]
     LoadConfig,
 
