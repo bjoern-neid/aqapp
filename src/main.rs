@@ -23,6 +23,8 @@ enum Route {
     DevicesView,
     #[route("/edit/:id")]
     EditDeviceView { id: String },
+    #[route("/wifi-setup/:id")]
+    DeviceWifiSetupView { id: String },
 
     #[route("/devices/connect")]
     Connect,

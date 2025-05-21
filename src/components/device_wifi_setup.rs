@@ -1,0 +1,106 @@
+use crate::backend::communication::connection::{connect_wifi, scan_wifi};
+use crate::backend::persistency::aquarium::is_storage_loaded;
+use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::components::error_handling::{render_error_view, render_load_screen};
+use dioxus::logger::tracing;
+use dioxus::prelude::*;
+use rust_i18n::t;
+
+#[component]
+pub fn DeviceWifiSetupView(id: String) -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    let device = get_esp(&id);
+    match device {
+        Some(esp) => {
+            return render_view(esp);
+        }
+        None => {
+            let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = id).to_string();
+            return render_error_view(error_msg);
+        }
+    }
+}
+
+fn render_view(esp: Esp) -> Element {
+    dioxus::logger::tracing::info!("Device wifi setup module");
+    let mut response = use_signal(|| "Click to start a request".to_string());
+
+    // Pw input
+    let mut wifi_input = use_signal(|| "".to_string());
+    let wifi_input_clone = wifi_input.clone();
+
+    // SSID list
+    let mut ssid_list = use_signal(|| Vec::<String>::new());
+    let mut selected_ssid = use_signal(|| "".to_string());
+    let selected_ssid_clone = selected_ssid.clone(); // <-- für späteren Zugriff im Button
+
+    rsx! {
+        div { class: "view-container",
+            div { class: "view-content form-content",
+                button {
+                    class: "button primary-button",
+                    onclick: move |_| {
+                        let mut ssid_list_setter = ssid_list.clone();
+                        let mut response_setter = response.clone();
+                        spawn(async move {
+                            match scan_wifi().await {
+                                Ok(ssids) => {
+                                    ssid_list_setter.set(ssids);
+                                    response_setter.set("WiFi scan completed.".to_string());
+                                }
+                                Err(err_msg) => {
+                                    response_setter.set(format!("Scan failed: {}", err_msg));
+                                }
+                            }
+                        });
+                    },
+                    id: "connect-button",
+                    "Scan"
+                }
+
+                // Dropdown-Menu  SSIDs
+                label { class: "input-label", "Available WiFi Networks:" }
+
+                select {
+                    class: "selectt",
+                    onchange: move |event| {
+                        selected_ssid.set(event.value());
+                    },
+                    option { value: "", "-- Select SSID --" }
+                    {ssid_list.read().iter().map(|ssid| rsx! {
+                        option { key: "{ssid}", value: "{ssid}", "{ssid}" }
+                    })}
+                }
+                // Neues Feld: WiFi Input
+                label { class: "input-label", "Enter WiFi Password:" }
+                input {
+                    r#type: "text",
+                    id: "user-input",
+                    name: "wifi-info",
+                    placeholder: "Password",
+                    value: "{wifi_input}",
+                    oninput: move |event| { wifi_input.set(event.value()) },
+                }
+
+                // Neuer Button: Connect to WiFi
+                button {
+                    onclick: move |_| {
+                        let password = wifi_input_clone();
+                        let ssid = selected_ssid_clone();
+                        let ip = esp.ip;
+                        spawn(async move {
+                            match connect_wifi(password, ssid, ip.to_string()).await {
+                                Ok(_) => tracing::info!("Wifi Connection is Ok"),
+                                Err(err_msg) => tracing::info!("Wifi Connection failed"),
+                            }
+                        });
+                    },
+                    class: "button primary-button",
+                    "Connect to WiFi"
+                }
+            }
+        }
+    }
+}

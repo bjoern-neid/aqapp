@@ -46,6 +46,19 @@ pub fn DevicesView() -> Element {
                                         {t!("Devices_Edit")}
                                     }
                                     button {
+                                        class: "button button-small primary-button",
+                                        onclick: {
+                                            let id = esp.id.clone();
+                                            move |_| {
+                                                router
+                                                    .push(Route::DeviceWifiSetupView {
+                                                        id: id.clone(),
+                                                    });
+                                            }
+                                        },
+                                        {t!("Devices_WifiSetup")}
+                                    }
+                                    button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
                                             delete_esp(&esp.id);

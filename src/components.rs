@@ -1,6 +1,7 @@
 mod actions;
 mod aquariums;
 mod connect;
+mod device_wifi_setup;
 mod devices;
 mod edit_aquarium;
 mod edit_device;
@@ -12,6 +13,7 @@ mod util;
 pub use actions::*;
 pub use aquariums::*;
 pub use connect::*;
+pub use device_wifi_setup::*;
 pub use devices::*;
 pub use edit_aquarium::*;
 pub use edit_device::*;
