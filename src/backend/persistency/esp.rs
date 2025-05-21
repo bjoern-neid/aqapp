@@ -30,6 +30,13 @@ pub struct Esp {
     pub status: EspStatus,
 }
 
+/// A builder used to create instances of [Esp].
+#[derive(Clone, Debug)]
+pub struct EspBuilder {
+    pub id: String,
+    pub ip: Option<Ipv4Addr>,
+}
+
 /// The availability status of an [Esp].
 #[derive(Clone, Default, Debug, PartialEq)]
 pub enum EspStatus {
@@ -62,22 +69,53 @@ struct EspsSignal {
 }
 
 impl Esp {
-    pub fn new(ip: Ipv4Addr) -> Self {
-        Self {
+    pub fn new() -> EspBuilder {
+        EspBuilder {
             id: Uuid::new_v4().to_string(),
-            ip,
-            instance: None,
-            status: EspStatus::Unknown,
+            ip: None,
         }
     }
 
     /// Returns the [AQServer] instance used to communicate with the respective [Esp].
     pub fn get_instance(&mut self) -> &Arc<Mutex<AQServer>> {
         if self.instance.is_none() {
-            self.instance = Some(Arc::new(Mutex::new(AQServer::new(self.ip, 2))));
+            self.update_instance();
         }
-        save_esp(self);
+        // Update instance if ip has changed
+        if self.instance.as_ref().unwrap().lock().unwrap().ip != self.ip {
+            self.update_instance();
+        }
         self.instance.as_ref().unwrap()
+    }
+
+    fn update_instance(&mut self) {
+        self.instance = Some(Arc::new(Mutex::new(AQServer::new(self.ip, 2))));
+        self.status = EspStatus::Unknown;
+        save_esp(self);
+    }
+}
+
+impl EspBuilder {
+    /// Create an [EspBuilder] from the given [Esp] instance.
+    pub fn from(esp: &Esp) -> EspBuilder {
+        EspBuilder {
+            id: esp.id.clone(),
+            ip: Some(esp.ip.clone()),
+        }
+    }
+
+    pub fn ip(&mut self, ip: Ipv4Addr) -> &mut Self {
+        self.ip = Some(ip);
+        self
+    }
+
+    pub fn build(&mut self) -> Esp {
+        Esp {
+            id: self.id.clone(),
+            ip: self.ip.unwrap_or(Ipv4Addr::new(127, 0, 0, 1)),
+            instance: None,
+            status: EspStatus::Unknown,
+        }
     }
 }
 
@@ -110,7 +148,7 @@ pub fn get_esp(id: &str) -> Option<Esp> {
 }
 
 /// Persist the given [Esp].
-pub fn save_esp(esp: &Esp) {
+pub fn save_esp(esp: &mut Esp) {
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
     esps.esps.insert(esp.id.clone(), esp.clone());

@@ -32,8 +32,9 @@ pub async fn connect_device(ip: String) -> Result<(), String> {
     }
     let aq_server = AQ_SERVER.lock().unwrap();
 
-    let esp = Esp::new(aq_server.ip);
-    save_esp(&esp);
+    let mut esp = Esp::new();
+    esp.ip(aq_server.ip);
+    save_esp(&mut esp.build());
 
     dioxus::logger::tracing::info!("Parsed Ip:{}", aq_server.ip);
     match aq_server.get_wifi().await {
@@ -121,9 +122,10 @@ pub async fn update_esp_status(esp_id: &str) {
     }
     let mut esp = esp_option.unwrap();
     let new_status = get_esp_status(&esp.ip).await;
+    dioxus::logger::tracing::warn!("{:?}", new_status);
 
     esp.status = new_status;
-    save_esp(&esp);
+    save_esp(&mut esp);
 }
 
 /// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].
