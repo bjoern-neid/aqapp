@@ -122,7 +122,6 @@ pub async fn update_esp_status(esp_id: &str) {
     }
     let mut esp = esp_option.unwrap();
     let new_status = get_esp_status(&esp.ip).await;
-    dioxus::logger::tracing::warn!("{:?}", new_status);
 
     esp.status = new_status;
     save_esp(&mut esp);

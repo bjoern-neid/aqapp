@@ -1,6 +1,6 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
-use super::aquarium::{get_existing_aquariums, Aquarium};
+use super::aquarium::{get_existing_aquariums, save_aquarium, Aquarium};
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
@@ -100,7 +100,7 @@ impl EspBuilder {
     pub fn from(esp: &Esp) -> EspBuilder {
         EspBuilder {
             id: esp.id.clone(),
-            ip: Some(esp.ip.clone()),
+            ip: Some(esp.ip),
         }
     }
 
@@ -155,8 +155,17 @@ pub fn save_esp(esp: &mut Esp) {
     esps_signal.set(esps);
 }
 
+/// Remove the [Esp] from its assigned [Aquarium] if there is any.
+fn unmap_esp(esp_id: &str) {
+    if let Some(mut aquarium) = get_aquarium_mapped_to_esp(esp_id) {
+        aquarium.esps.remove(esp_id);
+        save_aquarium(&aquarium);
+    }
+}
+
 /// Delete the [Esp] with the given id from the persistent storage if it exists.
 pub fn delete_esp(id: &str) {
+    unmap_esp(id);
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
     esps.esps.remove(id);
