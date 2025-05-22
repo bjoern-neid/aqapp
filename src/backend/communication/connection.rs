@@ -7,6 +7,7 @@ use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::*;
 use dioxus::logger::tracing;
 use once_cell::sync::Lazy;
+use rust_i18n::t;
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 
@@ -51,10 +52,17 @@ pub async fn connect_device(ip: String) -> Result<(), String> {
         }
     }
 }
-pub async fn scan_wifi() -> Result<Vec<String>, String> {
+pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
 
-    let aq_server = AQ_SERVER.lock().unwrap();
+    let esp_option = get_esp(esp_id);
+    if esp_option.is_none() {
+        let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+        return Err(error_msg);
+    }
+
+    let mut esp = esp_option.unwrap();
+    let aq_server = esp.get_instance().lock().unwrap();
 
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
@@ -74,11 +82,19 @@ pub async fn scan_wifi() -> Result<Vec<String>, String> {
         }
     }
 }
-pub async fn connect_wifi(password: String, ssid: String, ip: String) -> Result<(), String> {
+pub async fn connect_wifi(password: String, ssid: String, esp_id: &str) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_wifi function entered");
     dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);
 
-    let aq_server = AQ_SERVER.lock().unwrap();
+    let esp_option = get_esp(&esp_id);
+    if esp_option.is_none() {
+        let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+        return Err(error_msg);
+    }
+
+    let mut esp = esp_option.unwrap();
+    let aq_server = esp.get_instance().lock().unwrap();
+
     let ap_config = WifiApConfiguration {
         ssid: Some("second-esp".to_string()),
         ssid_hidden: Some(false),

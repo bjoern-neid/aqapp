@@ -26,6 +26,7 @@ pub fn DeviceWifiSetupView(id: String) -> Element {
 fn render_view(esp: Esp) -> Element {
     dioxus::logger::tracing::info!("Device wifi setup module");
     let mut response = use_signal(|| "Click to start a request".to_string());
+    let esp_id = use_signal(|| esp.id);
 
     // Pw input
     let mut wifi_input = use_signal(|| "".to_string());
@@ -45,7 +46,7 @@ fn render_view(esp: Esp) -> Element {
                         let mut ssid_list_setter = ssid_list.clone();
                         let mut response_setter = response.clone();
                         spawn(async move {
-                            match scan_wifi().await {
+                            match scan_wifi(&esp_id()).await {
                                 Ok(ssids) => {
                                     ssid_list_setter.set(ssids);
                                     response_setter.set("WiFi scan completed.".to_string());
@@ -89,9 +90,8 @@ fn render_view(esp: Esp) -> Element {
                     onclick: move |_| {
                         let password = wifi_input_clone();
                         let ssid = selected_ssid_clone();
-                        let ip = esp.ip;
                         spawn(async move {
-                            match connect_wifi(password, ssid, ip.to_string()).await {
+                            match connect_wifi(password, ssid, &esp_id()).await {
                                 Ok(_) => tracing::info!("Wifi Connection is Ok"),
                                 Err(err_msg) => tracing::info!("Wifi Connection failed"),
                             }
