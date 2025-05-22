@@ -44,21 +44,25 @@ fn render_view(esp: Esp) -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut ssid_list_setter = ssid_list.clone();
-                        let mut response_setter = response.clone();
                         spawn(async move {
+                            response.set(t!("DeviceWifiSetup_ScanningForNetworks").to_string());
                             match scan_wifi(&esp_id()).await {
                                 Ok(ssids) => {
                                     ssid_list_setter.set(ssids);
-                                    response_setter.set("WiFi scan completed.".to_string());
+                                    response.set("WiFi scan completed.".to_string());
                                 }
                                 Err(err_msg) => {
-                                    response_setter.set(format!("Scan failed: {}", err_msg));
+                                    response.set(format!("Scan failed: {}", err_msg));
                                 }
                             }
                         });
                     },
                     id: "connect-button",
                     "Scan"
+                }
+
+                if !response().is_empty() {
+                    div { {response()} }
                 }
 
                 // Dropdown-Menu  SSIDs

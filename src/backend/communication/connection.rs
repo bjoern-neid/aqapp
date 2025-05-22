@@ -64,6 +64,10 @@ pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     let mut esp = esp_option.unwrap();
     let aq_server = esp.get_instance().lock().unwrap();
 
+    // TODO: Wifi scan requires longer timeout than 2 seconds - change only for this request?
+    // TODO: Show loading notice while scan result is being awaited
+    // TODO: When adding new device, redirect to wifi setup view
+
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
