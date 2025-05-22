@@ -23,7 +23,7 @@ pub const CONNECT_DEVICE_PATH: &str = "connect";
 #[component]
 pub fn EditDeviceView(id: String) -> Element {
     if id.eq(CONNECT_DEVICE_PATH) {
-        return render_view(Esp::new());
+        return render_view(Esp::new(), true);
     } else {
         if !is_storage_loaded() {
             return render_load_screen();
@@ -32,7 +32,7 @@ pub fn EditDeviceView(id: String) -> Element {
         match device {
             Some(esp) => {
                 let builder = EspBuilder::from(&esp);
-                return render_view(builder);
+                return render_view(builder, false);
             }
             None => {
                 let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = id).to_string();
@@ -42,7 +42,7 @@ pub fn EditDeviceView(id: String) -> Element {
     }
 }
 
-fn render_view(esp: EspBuilder) -> Element {
+fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let mut esp_signal = use_signal(|| esp.clone());
     let mut esp_status = use_signal(|| EspStatus::Unknown);
 
@@ -96,7 +96,12 @@ fn render_view(esp: EspBuilder) -> Element {
             remove_esp_from_initially_mapped_aquarium();
         }
 
-        router.push(Route::DevicesView);
+        match is_connect_new_device {
+            true => router.push(Route::DeviceWifiSetupView {
+                id: esp_signal().id,
+            }),
+            false => router.push(Route::DevicesView),
+        };
     };
 
     // Reset esp status label when ip input changes

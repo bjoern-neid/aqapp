@@ -40,6 +40,7 @@ fn render_view(esp: Esp) -> Element {
     rsx! {
         div { class: "view-container",
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("DeviceWifiSetup_WifiSetup")} }
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
