@@ -9,7 +9,10 @@ use dioxus::logger::tracing;
 use once_cell::sync::Lazy;
 use rust_i18n::t;
 use std::net::Ipv4Addr;
+use std::result::Result::Ok;
 use std::sync::{Arc, Mutex};
+
+const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 
 pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
     Arc::new(Mutex::new(AQServer::new(
@@ -62,12 +65,15 @@ pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     }
 
     let mut esp = esp_option.unwrap();
+    // WiFi scan takes longer than default timeout
+    esp.timeout(SCAN_WIFI_TIMEOUT_SECONDS);
     let aq_server = esp.get_instance().lock().unwrap();
 
     // TODO: Wifi scan requires longer timeout than 2 seconds - change only for this request?
     // TODO: Show loading notice while scan result is being awaited
     // TODO: When adding new device, redirect to wifi setup view
 
+    let mut result = Ok(Vec::new());
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
@@ -77,15 +83,19 @@ pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
 
             let result_string = ssids.join("\n");
             dioxus::logger::tracing::info!("Scan successful");
-            Ok(ssids)
+            result = Ok(ssids);
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
             dioxus::logger::tracing::info!("Connection failed {e}");
-            Err(format!("Scan failed: {}", e))
+            result = Err(format!("Scan failed: {}", e));
         }
     }
+    drop(aq_server);
+    esp.reset_timeout();
+    result
 }
+
 pub async fn connect_wifi(password: String, ssid: String, esp_id: &str) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_wifi function entered");
     dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);

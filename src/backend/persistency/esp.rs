@@ -12,6 +12,8 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
 
+const DEFAULT_TIMEOUT_SECONDS: u64 = 2;
+
 /// A mapping of ids of [Esp] instances to the respective instance.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Esps {
@@ -86,6 +88,21 @@ impl Esp {
             self.update_instance();
         }
         self.instance.as_ref().unwrap()
+    }
+
+    /// Sets the timeout to the custom value.
+    /// Can be used for requests requiring a longer time before sending a response (e.g. WiFi scan).
+    /// * `timeout_seconds` The maximum number of seconds to wait for the result of a request.
+    pub fn timeout(&mut self, timeout_seconds: u64) {
+        let instance = self.get_instance();
+        instance.lock().unwrap().timeout(timeout_seconds);
+    }
+
+    /// Resets the timeout to the default value.
+    /// To be used after a long running request which used [`Esp::timeout`].
+    pub fn reset_timeout(&mut self) {
+        let instance = self.get_instance();
+        instance.lock().unwrap().timeout(DEFAULT_TIMEOUT_SECONDS);
     }
 
     fn update_instance(&mut self) {
