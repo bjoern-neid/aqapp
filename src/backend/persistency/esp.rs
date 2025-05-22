@@ -81,11 +81,16 @@ impl Esp {
     /// Returns the [AQServer] instance used to communicate with the respective [Esp].
     pub fn get_instance(&mut self) -> &Arc<Mutex<AQServer>> {
         if self.instance.is_none() {
-            self.update_instance();
+            self.instance = Some(Arc::new(Mutex::new(AQServer::new(
+                self.ip,
+                DEFAULT_TIMEOUT_SECONDS,
+            ))));
+            self.status = EspStatus::Unknown;
+            save_esp(self);
         }
         // Update instance if ip has changed
         if self.instance.as_ref().unwrap().lock().unwrap().ip != self.ip {
-            self.update_instance();
+            self.update_ip();
         }
         self.instance.as_ref().unwrap()
     }
@@ -105,8 +110,17 @@ impl Esp {
         instance.lock().unwrap().timeout(DEFAULT_TIMEOUT_SECONDS);
     }
 
-    fn update_instance(&mut self) {
-        self.instance = Some(Arc::new(Mutex::new(AQServer::new(self.ip, 2))));
+    fn update_ip(&mut self) {
+        if self.instance.is_none() {
+            return;
+        }
+        let current_ip = self.ip;
+        self.instance
+            .as_ref()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .ip(current_ip);
         self.status = EspStatus::Unknown;
         save_esp(self);
     }
