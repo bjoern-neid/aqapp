@@ -2,9 +2,12 @@ use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
-use crate::backend::persistency::esp::{get_esp, save_esp, Esp, EspStatus};
+use crate::backend::persistency::esp::{
+    get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
+};
 use crate::components::error_handling::render_errors;
 use crate::components::input_validation::render_esp_status;
+use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
@@ -15,30 +18,43 @@ use rust_i18n::t;
 use std::net::Ipv4Addr;
 use validator::ValidateArgs;
 
+pub const CONNECT_DEVICE_PATH: &str = "connect";
+
 #[component]
 pub fn EditDeviceView(id: String) -> Element {
-    if (!is_storage_loaded()) {
-        return render_load_screen();
-    }
-    let device = get_esp(&id);
-    match device {
-        Some(esp) => {
-            return render_view(esp);
+    if id.eq(CONNECT_DEVICE_PATH) {
+        return render_view(Esp::new(), true);
+    } else {
+        if !is_storage_loaded() {
+            return render_load_screen();
         }
-        None => {
-            let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = id).to_string();
-            return render_error_view(error_msg);
+        let device = get_esp(&id);
+        match device {
+            Some(esp) => {
+                let builder = EspBuilder::from(&esp);
+                return render_view(builder, false);
+            }
+            None => {
+                let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = id).to_string();
+                return render_error_view(error_msg);
+            }
         }
     }
 }
 
-fn render_view(esp: Esp) -> Element {
+fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let mut esp_signal = use_signal(|| esp.clone());
     let mut esp_status = use_signal(|| EspStatus::Unknown);
 
-    let new_ip: Signal<Option<String>> = use_signal(|| Some(esp_signal().ip.to_string()));
+    let new_ip: Signal<Option<String>> =
+        use_signal(|| Some(esp_signal().ip.map(|ip| ip.to_string()).unwrap_or_default()));
     let ip_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
+
+    let initially_mapped_aquarium = get_aquarium_mapped_to_esp(&esp_signal().id);
+    let initially_mapped_aquarium_signal = use_signal(|| initially_mapped_aquarium);
+    let assigned_aquarium: Signal<Option<Aquarium>> =
+        use_signal(|| initially_mapped_aquarium_signal());
 
     let mut custom_errors_signal: Signal<Vec<String>> = use_signal(Vec::new);
 
@@ -49,7 +65,7 @@ fn render_view(esp: Esp) -> Element {
         let mut custom_errors: Vec<String> = Vec::new();
 
         if let Ok(ip) = new_ip().unwrap().parse::<Ipv4Addr>() {
-            esp.ip = ip;
+            esp.ip(ip);
         } else {
             custom_errors.push(t!("EditDevice_ErrorIpParsing").to_string());
             custom_errors_signal.set(custom_errors);
@@ -57,6 +73,35 @@ fn render_view(esp: Esp) -> Element {
         }
         esp_signal.set(esp);
         true
+    };
+
+    let remove_esp_from_initially_mapped_aquarium = move || {
+        if let Some(mut aquarium) = initially_mapped_aquarium_signal() {
+            aquarium.esps.remove(&esp_signal().id);
+            save_aquarium(&aquarium);
+        }
+    };
+
+    let save = move |_evt| {
+        if !validate_input() {
+            return;
+        }
+        save_esp(&mut esp_signal().build());
+
+        if let Some(mut aquarium) = assigned_aquarium() {
+            remove_esp_from_initially_mapped_aquarium();
+            aquarium.esps.insert(esp_signal().id);
+            save_aquarium(&aquarium);
+        } else {
+            remove_esp_from_initially_mapped_aquarium();
+        }
+
+        match is_connect_new_device {
+            true => router.push(Route::DeviceWifiSetupView {
+                id: esp_signal().id,
+            }),
+            false => router.push(Route::DevicesView),
+        };
     };
 
     // Reset esp status label when ip input changes
@@ -68,14 +113,7 @@ fn render_view(esp: Esp) -> Element {
     rsx! {
         div { class: "view-container",
 
-            form {
-                class: "view-content form-content",
-                onsubmit: move |_vent| {
-                    if validate_input() {
-                        save_esp(&esp_signal());
-                        router.push(Route::DevicesView);
-                    }
-                },
+            form { class: "view-content form-content", onsubmit: save,
 
                 {render_errors(custom_errors_signal())}
 
@@ -101,6 +139,8 @@ fn render_view(esp: Esp) -> Element {
                     },
                     {t!("EditDevice_CheckAvailability")}
                 }
+
+                AquariumSelect { selected_aquarium: assigned_aquarium }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }

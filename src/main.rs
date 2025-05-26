@@ -1,7 +1,7 @@
 mod backend;
 mod components;
 use aqlib::*;
-use backend::persistency::aquarium::{init_aquariums_context, AquariumsJson};
+use backend::persistency::aquarium::init_aquariums_context;
 use backend::persistency::esp::init_esps_context;
 use components::error_handling::render_error_view;
 use components::*;
@@ -23,9 +23,8 @@ enum Route {
     DevicesView,
     #[route("/edit/:id")]
     EditDeviceView { id: String },
-
-    #[route("/devices/connect")]
-    Connect,
+    #[route("/wifi-setup/:id")]
+    DeviceWifiSetupView { id: String },
 
     #[route("/loadcfg")]
     LoadConfig,
@@ -41,11 +40,6 @@ enum Route {
 }
 
 fn main() {
-    // TODO: Remove if unused and not necessary
-    let aq_server = Arc::new(Mutex::new(AQServer::new(
-        "192.168.178.50".parse().unwrap(),
-        2,
-    )));
     // Set the directory for persistent storage on non-wasm targets. Must be called before launching the app to avoid calling it multiple times.
     set_dir!();
     dioxus::launch(App);

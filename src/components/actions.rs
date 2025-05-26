@@ -31,16 +31,19 @@ pub fn ActionsView() -> Element {
         let id: u16 = id_input_clone.to_string().parse()?;
         let ml: u16 = ml_input_clone.to_string().parse()?;
         spawn(async move {
-            run_actions(id, ml).await;
+            run_actions(selected_esp().unwrap().id, id, ml).await;
         });
         Ok(())
     };
 
-    use_effect(|| {
-        spawn(async {
-            get_config_devices().await; // get config on start of ActionView
-        });
+    use_effect(move || {
+        if let Some(esp) = selected_esp() {
+            spawn(async {
+                let _ = get_config_devices(esp.id).await; // get config on start of ActionView
+            });
+        }
     });
+
     rsx! {
         div { class: "view-container",
 

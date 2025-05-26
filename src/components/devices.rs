@@ -1,6 +1,7 @@
 use crate::backend::communication::connection::update_esp_status;
 use crate::backend::persistency::esp::{delete_esp, get_existing_esps, save_esp, Esp, EspStatus};
 use crate::components::input_validation::render_esp_status;
+use crate::components::CONNECT_DEVICE_PATH;
 use crate::Route;
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
@@ -45,6 +46,19 @@ pub fn DevicesView() -> Element {
                                         {t!("Devices_Edit")}
                                     }
                                     button {
+                                        class: "button button-small primary-button",
+                                        onclick: {
+                                            let id = esp.id.clone();
+                                            move |_| {
+                                                router
+                                                    .push(Route::DeviceWifiSetupView {
+                                                        id: id.clone(),
+                                                    });
+                                            }
+                                        },
+                                        {t!("Devices_WifiSetup")}
+                                    }
+                                    button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
                                             delete_esp(&esp.id);
@@ -60,7 +74,10 @@ pub fn DevicesView() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-                        router.push(Route::Connect);
+                        router
+                            .push(Route::EditDeviceView {
+                                id: CONNECT_DEVICE_PATH.to_string(),
+                            });
                     },
                     {t!("Devices_ConnectToNewDevice")}
                 }

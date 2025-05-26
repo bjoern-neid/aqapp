@@ -1,4 +1,4 @@
-use crate::backend::persistency::esp::{self, get_esp, save_esp, Esp, EspStatus};
+use crate::backend::persistency::esp::{get_esp, save_esp, EspStatus};
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
@@ -6,55 +6,27 @@ use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::*;
 use dioxus::logger::tracing;
-use once_cell::sync::Lazy;
+use rust_i18n::t;
 use std::net::Ipv4Addr;
-use std::sync::{Arc, Mutex};
+use std::result::Result::Ok;
 
-pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
-    Arc::new(Mutex::new(AQServer::new(
-        "192.168.71.1".parse().unwrap(), // hier ein Default-IP
-        2,                               // Default Timeout
-    )))
-});
+const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 
-// TODO: What to do if ESP with given IP already exists? Possible if you have multiple networks. Maybe show warning but allow?
-
-pub async fn connect_device(ip: String) -> Result<(), String> {
-    dioxus::logger::tracing::info!("connect_device function entered");
-    let timeout = 180;
-
-    {
-        let mut aq_server = AQ_SERVER.lock().unwrap();
-        // IP ändern, falls nötig
-        let ip_addr = ip.parse::<Ipv4Addr>().map_err(|e| e.to_string())?;
-        aq_server.ip(ip_addr);
-        aq_server.timeout(timeout);
-    }
-    let aq_server = AQ_SERVER.lock().unwrap();
-
-    let esp = Esp::new(aq_server.ip);
-    save_esp(&esp);
-
-    dioxus::logger::tracing::info!("Parsed Ip:{}", aq_server.ip);
-    match aq_server.get_wifi().await {
-        Ok(wifi_config) => {
-            println!("WiFi Configuration: {:?}", wifi_config);
-            dioxus::logger::tracing::info!("WiFi Configuration: {:?}", wifi_config);
-            dioxus::logger::tracing::info!("Connection successful");
-            Ok(())
-        }
-        Err(e) => {
-            eprintln!("Failed to get WiFi config.");
-            dioxus::logger::tracing::info!("Connection failed {e}");
-            Err(format!("Failed to get WiFi config: {}", e))
-        }
-    }
-}
-pub async fn scan_wifi() -> Result<Vec<String>, String> {
+pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
 
-    let aq_server = AQ_SERVER.lock().unwrap();
+    let esp_option = get_esp(esp_id);
+    if esp_option.is_none() {
+        let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+        return Err(error_msg);
+    }
 
+    let mut esp = esp_option.unwrap();
+    // WiFi scan takes longer than default timeout
+    esp.timeout(SCAN_WIFI_TIMEOUT_SECONDS);
+    let aq_server = esp.get_instance().lock().unwrap();
+
+    let mut result = Ok(Vec::new());
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
@@ -64,20 +36,32 @@ pub async fn scan_wifi() -> Result<Vec<String>, String> {
 
             let result_string = ssids.join("\n");
             dioxus::logger::tracing::info!("Scan successful");
-            Ok(ssids)
+            result = Ok(ssids);
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
             dioxus::logger::tracing::info!("Connection failed {e}");
-            Err(format!("Scan failed: {}", e))
+            result = Err(format!("Scan failed: {}", e));
         }
     }
+    drop(aq_server);
+    esp.reset_timeout();
+    result
 }
-pub async fn connect_wifi(password: String, ssid: String, ip: String) -> Result<(), String> {
+
+pub async fn connect_wifi(password: String, ssid: String, esp_id: &str) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_wifi function entered");
     dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);
 
-    let aq_server = AQ_SERVER.lock().unwrap();
+    let esp_option = get_esp(&esp_id);
+    if esp_option.is_none() {
+        let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+        return Err(error_msg);
+    }
+
+    let mut esp = esp_option.unwrap();
+    let aq_server = esp.get_instance().lock().unwrap();
+
     let ap_config = WifiApConfiguration {
         ssid: Some("second-esp".to_string()),
         ssid_hidden: Some(false),
@@ -123,7 +107,7 @@ pub async fn update_esp_status(esp_id: &str) {
     let new_status = get_esp_status(&esp.ip).await;
 
     esp.status = new_status;
-    save_esp(&esp);
+    save_esp(&mut esp);
 }
 
 /// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].

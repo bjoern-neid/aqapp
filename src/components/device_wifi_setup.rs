@@ -1,13 +1,32 @@
-use crate::backend::communication::connection::{connect_device, connect_wifi, scan_wifi};
+use crate::backend::communication::connection::{connect_wifi, scan_wifi};
+use crate::backend::persistency::aquarium::is_storage_loaded;
+use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::components::error_handling::{render_error_view, render_load_screen};
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
+use rust_i18n::t;
 
 #[component]
-pub fn Connect() -> Element {
-    let mut ip_input = use_signal(|| "".to_string());
-    let ip_input_clone = ip_input.clone();
-    dioxus::logger::tracing::info!("Connect module");
+pub fn DeviceWifiSetupView(id: String) -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    let device = get_esp(&id);
+    match device {
+        Some(esp) => {
+            return render_view(esp);
+        }
+        None => {
+            let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = id).to_string();
+            return render_error_view(error_msg);
+        }
+    }
+}
+
+fn render_view(esp: Esp) -> Element {
+    dioxus::logger::tracing::info!("Device wifi setup module");
     let mut response = use_signal(|| "Click to start a request".to_string());
+    let esp_id = use_signal(|| esp.id);
 
     // Pw input
     let mut wifi_input = use_signal(|| "".to_string());
@@ -21,53 +40,30 @@ pub fn Connect() -> Element {
     rsx! {
         div { class: "view-container",
             div { class: "view-content form-content",
-                label { class: "input-label", "Enter IP Address:" }
-                input {
-                    r#type: "text",
-                    id: "device-ip",
-                    name: "device-ip",
-                    placeholder: "Enter IP here",
-                    value: "{ip_input}",
-                    oninput: move |event| { ip_input.set(event.value()) },
-                }
-                button {
-                    class: "button primary-button",
-                    onclick: move |_| {
-                        let ip = ip_input_clone;
-                        let mut response_setter = response.clone();
-                        spawn(async move {
-                            match connect_device(ip.to_string()).await {
-                                Ok(_) => {
-                                    response_setter.set("Connection completed.".to_string());
-                                }
-                                Err(err_msg) => {
-                                    response_setter.set(format!("Connection failed: {}", err_msg));
-                                }
-                            }
-                        });
-                    },
-                    id: "connect-button",
-                    "Connect"
-                }
+                label { class: "view-heading-label", {t!("DeviceWifiSetup_WifiSetup")} }
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut ssid_list_setter = ssid_list.clone();
-                        let mut response_setter = response.clone();
                         spawn(async move {
-                            match scan_wifi().await {
+                            response.set(t!("DeviceWifiSetup_ScanningForNetworks").to_string());
+                            match scan_wifi(&esp_id()).await {
                                 Ok(ssids) => {
                                     ssid_list_setter.set(ssids);
-                                    response_setter.set("WiFi scan completed.".to_string());
+                                    response.set("WiFi scan completed.".to_string());
                                 }
                                 Err(err_msg) => {
-                                    response_setter.set(format!("Scan failed: {}", err_msg));
+                                    response.set(format!("Scan failed: {}", err_msg));
                                 }
                             }
                         });
                     },
                     id: "connect-button",
                     "Scan"
+                }
+
+                if !response().is_empty() {
+                    div { {response()} }
                 }
 
                 // Dropdown-Menu  SSIDs
@@ -82,7 +78,6 @@ pub fn Connect() -> Element {
                     {ssid_list.read().iter().map(|ssid| rsx! {
                         option { key: "{ssid}", value: "{ssid}", "{ssid}" }
                     })}
-                
                 }
                 // Neues Feld: WiFi Input
                 label { class: "input-label", "Enter WiFi Password:" }
@@ -100,10 +95,8 @@ pub fn Connect() -> Element {
                     onclick: move |_| {
                         let password = wifi_input_clone();
                         let ssid = selected_ssid_clone();
-                        let mut response_setter = response.clone();
-                        let ip = ip_input_clone;
                         spawn(async move {
-                            match connect_wifi(password, ssid, ip.to_string()).await {
+                            match connect_wifi(password, ssid, &esp_id()).await {
                                 Ok(_) => tracing::info!("Wifi Connection is Ok"),
                                 Err(err_msg) => tracing::info!("Wifi Connection failed"),
                             }

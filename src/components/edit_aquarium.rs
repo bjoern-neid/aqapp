@@ -1,6 +1,7 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
+use crate::backend::persistency::esp::{get_esps_not_mapped_to_other_aquariums, get_existing_esps};
 use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
@@ -9,6 +10,7 @@ use crate::components::util::input_validation::{
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::BTreeSet;
 use validator::ValidateArgs;
 
 pub const ADD_AQUARIUM_PATH: &str = "add";
@@ -93,6 +95,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
+    let mut selected_esps: Signal<BTreeSet<String>> = use_signal(|| aquarium_builder_signal().esps);
+
     let router = router();
 
     let mut validate_input = move || {
@@ -113,6 +117,8 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         aquarium_builder.min_temp_c(min_temp().unwrap());
         aquarium_builder.max_temp_c(max_temp().unwrap());
 
+        aquarium_builder.esps(selected_esps());
+
         let aquarium = aquarium_builder.build();
         match aquarium.validate_with_args(&aquarium) {
             Ok(_aq) => {
@@ -126,6 +132,35 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             }
         }
     };
+
+    let esps_rendered = get_esps_not_mapped_to_other_aquariums(aquarium_builder_signal().id)
+        .into_iter()
+        .map(|esp| {
+            let checkbox_id = "checkbox-".to_string() + &esp.id;
+            rsx! {
+                div {
+                    input {
+                        id: "{checkbox_id}",
+                        r#type: "checkbox",
+                        checked: "{selected_esps().contains(&esp.id)}",
+                        oninput: move |event| {
+                            let checked = event.parsed::<bool>().ok().unwrap();
+                            let mut selected_devices = selected_esps();
+                            match checked {
+                                true => {
+                                    selected_devices.insert(esp.id.clone());
+                                }
+                                false => {
+                                    selected_devices.remove(&esp.id);
+                                }
+                            }
+                            selected_esps.set(selected_devices);
+                        },
+                    }
+                    label { r#for: "{checkbox_id}", {esp.ip.to_string()} }
+                }
+            }
+        });
 
     rsx! {
         div { class: "view-container",
@@ -171,6 +206,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 ValidatedFloatInput { parameters: min_temp_input_params }
 
                 ValidatedFloatInput { parameters: max_temp_input_params }
+
+                label { class: "input-label", {t!("EditAquarium_AssignedDevices")} }
+                div { {t!("EditAquarium_NoteOnlyUnmappedDevicesShown")} }
+                div { class: "checkbox-list", {esps_rendered} }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditAquarium_Save")} }
             }

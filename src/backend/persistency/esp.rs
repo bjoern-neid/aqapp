@@ -1,15 +1,18 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
+use super::aquarium::{get_existing_aquariums, save_aquarium, Aquarium};
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
+
+const DEFAULT_TIMEOUT_SECONDS: u64 = 2;
 
 /// A mapping of ids of [Esp] instances to the respective instance.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -27,6 +30,13 @@ pub struct Esp {
     instance: Option<Arc<Mutex<AQServer>>>,
     #[serde(skip_serializing, skip_deserializing)]
     pub status: EspStatus,
+}
+
+/// A builder used to create instances of [Esp].
+#[derive(Clone, Debug)]
+pub struct EspBuilder {
+    pub id: String,
+    pub ip: Option<Ipv4Addr>,
 }
 
 /// The availability status of an [Esp].
@@ -55,28 +65,83 @@ impl PartialEq for Esp {
     }
 }
 
-#[derive(Clone, Copy)]
-struct EspsSignal {
-    signal: Signal<Esps>,
-}
-
 impl Esp {
-    pub fn new(ip: Ipv4Addr) -> Self {
-        Self {
+    pub fn new() -> EspBuilder {
+        EspBuilder {
             id: Uuid::new_v4().to_string(),
-            ip,
-            instance: None,
-            status: EspStatus::Unknown,
+            ip: None,
         }
     }
 
     /// Returns the [AQServer] instance used to communicate with the respective [Esp].
     pub fn get_instance(&mut self) -> &Arc<Mutex<AQServer>> {
         if self.instance.is_none() {
-            self.instance = Some(Arc::new(Mutex::new(AQServer::new(self.ip, 2))));
+            self.instance = Some(Arc::new(Mutex::new(AQServer::new(
+                self.ip,
+                DEFAULT_TIMEOUT_SECONDS,
+            ))));
+            self.status = EspStatus::Unknown;
+            save_esp(self);
         }
-        save_esp(self);
+        // Update instance if ip has changed
+        if self.instance.as_ref().unwrap().lock().unwrap().ip != self.ip {
+            self.update_ip();
+        }
         self.instance.as_ref().unwrap()
+    }
+
+    /// Sets the timeout to the custom value.
+    /// Can be used for requests requiring a longer time before sending a response (e.g. WiFi scan).
+    /// * `timeout_seconds` The maximum number of seconds to wait for the result of a request.
+    pub fn timeout(&mut self, timeout_seconds: u64) {
+        let instance = self.get_instance();
+        instance.lock().unwrap().timeout(timeout_seconds);
+    }
+
+    /// Resets the timeout to the default value.
+    /// To be used after a long running request which used [`Esp::timeout`].
+    pub fn reset_timeout(&mut self) {
+        let instance = self.get_instance();
+        instance.lock().unwrap().timeout(DEFAULT_TIMEOUT_SECONDS);
+    }
+
+    fn update_ip(&mut self) {
+        if self.instance.is_none() {
+            return;
+        }
+        let current_ip = self.ip;
+        self.instance
+            .as_ref()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .ip(current_ip);
+        self.status = EspStatus::Unknown;
+        save_esp(self);
+    }
+}
+
+impl EspBuilder {
+    /// Create an [EspBuilder] from the given [Esp] instance.
+    pub fn from(esp: &Esp) -> EspBuilder {
+        EspBuilder {
+            id: esp.id.clone(),
+            ip: Some(esp.ip),
+        }
+    }
+
+    pub fn ip(&mut self, ip: Ipv4Addr) -> &mut Self {
+        self.ip = Some(ip);
+        self
+    }
+
+    pub fn build(&mut self) -> Esp {
+        Esp {
+            id: self.id.clone(),
+            ip: self.ip.unwrap_or(Ipv4Addr::new(127, 0, 0, 1)),
+            instance: None,
+            status: EspStatus::Unknown,
+        }
     }
 }
 
@@ -88,12 +153,12 @@ pub fn init_esps_context() {
     let empty_esps = Esps {
         esps: HashMap::new(),
     };
-    let aquariums = use_synced_storage::<LocalStorage, Esps>("esps".to_string(), || empty_esps);
-    use_context_provider(|| EspsSignal { signal: aquariums });
+    let esps = use_synced_storage::<LocalStorage, Esps>("esps".to_string(), || empty_esps);
+    use_context_provider(|| esps);
 }
 
 fn get_esps_from_context() -> Signal<Esps> {
-    use_context::<EspsSignal>().signal
+    use_context::<Signal<Esps>>()
 }
 
 /// Returns the persisted [Esps].
@@ -109,17 +174,53 @@ pub fn get_esp(id: &str) -> Option<Esp> {
 }
 
 /// Persist the given [Esp].
-pub fn save_esp(esp: &Esp) {
+pub fn save_esp(esp: &mut Esp) {
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
     esps.esps.insert(esp.id.clone(), esp.clone());
     esps_signal.set(esps);
 }
 
+/// Remove the [Esp] from its assigned [Aquarium] if there is any.
+fn unmap_esp(esp_id: &str) {
+    if let Some(mut aquarium) = get_aquarium_mapped_to_esp(esp_id) {
+        aquarium.esps.remove(esp_id);
+        save_aquarium(&aquarium);
+    }
+}
+
 /// Delete the [Esp] with the given id from the persistent storage if it exists.
 pub fn delete_esp(id: &str) {
+    unmap_esp(id);
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
     esps.esps.remove(id);
     esps_signal.set(esps);
+}
+
+/// Returns the [Aquarium] the [Esp] with the given id id mapped to.
+/// If no [Esp] with the given id exists or no [Aquarium] is mapped to it, [None] is returned.
+pub fn get_aquarium_mapped_to_esp(esp_id: &str) -> Option<Aquarium> {
+    get_existing_aquariums()
+        .aquariums
+        .into_values()
+        .find(|aq| aq.esps.contains(esp_id))
+}
+
+/// Returns all [Esp] instances that are either mapped to the given [Aquarium] or are not mapped to any aquarium.
+/// * `allowed_aquarium_id` - The id of the [Aquarium] of which mapped devices will be included in the result.
+pub fn get_esps_not_mapped_to_other_aquariums(allowed_aquarium_id: String) -> Vec<Esp> {
+    let esps_mapped_to_other_aquariums: BTreeSet<String> = get_existing_aquariums()
+        .aquariums
+        .into_values()
+        .filter(|aq| aq.id != allowed_aquarium_id)
+        .map(|aq| aq.esps)
+        .flat_map(|esps| esps.into_iter())
+        .collect();
+
+    get_existing_esps()
+        .esps
+        .into_values()
+        .filter(|esp| !esps_mapped_to_other_aquariums.contains(&esp.id))
+        .collect()
 }

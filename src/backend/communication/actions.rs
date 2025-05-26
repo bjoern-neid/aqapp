@@ -1,9 +1,13 @@
-use crate::backend::communication::connection::AQ_SERVER;
+use crate::backend::persistency::esp::get_esp;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use dioxus::logger::tracing;
 
-pub async fn run_actions(pump_id: u16, ml: u16) -> () {
+pub async fn run_actions(esp_id: String, pump_id: u16, ml: u16) {
+    let esp_option = get_esp(&esp_id);
+    if esp_option.is_none() {
+        return;
+    }
     let action = Action {
         action_type: ActionType::SimplePumpAmountAction,
         action_target_id: pump_id,
@@ -12,7 +16,8 @@ pub async fn run_actions(pump_id: u16, ml: u16) -> () {
 
     dioxus::logger::tracing::info!("run_actions function entered");
 
-    let aq_server = AQ_SERVER.lock().unwrap();
+    let mut esp = esp_option.unwrap();
+    let aq_server = esp.get_instance().lock().unwrap();
 
     dioxus::logger::tracing::info!("Action: {:?}", action);
     match aq_server.post_action_run(&action).await {

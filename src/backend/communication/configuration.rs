@@ -1,7 +1,7 @@
-use crate::backend::communication::connection::AQ_SERVER;
-use crate::backend::persistency::esp::Esp;
+use crate::backend::persistency::esp::{get_esp, Esp};
 use aqlib::*;
 use dioxus::logger::tracing;
+use rust_i18n::t;
 
 pub async fn load_config(config_input: String, mut esp: Esp) {
     dioxus::logger::tracing::info!("load_config function entered");
@@ -24,10 +24,15 @@ pub async fn load_config(config_input: String, mut esp: Esp) {
     }
 }
 
-pub async fn get_config_devices() -> Result<String, String> {
+pub async fn get_config_devices(esp_id: String) -> Result<String, String> {
     dioxus::logger::tracing::info!("get_config_devices function entered");
 
-    let aq_server = AQ_SERVER.lock().unwrap();
+    let esp_option = get_esp(&esp_id);
+    if esp_option.is_none() {
+        return Err(t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string());
+    }
+    let mut esp = esp_option.unwrap();
+    let aq_server = esp.get_instance().lock().unwrap();
 
     match aq_server.get_config_devices().await {
         Ok(device_config) => {

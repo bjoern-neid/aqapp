@@ -266,6 +266,11 @@ body {
     display: block;
 }
 
+.view-heading-label {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
 input {
     padding: 1rem;
     border-radius: 8px;
@@ -456,6 +461,12 @@ select option:hover {
 
 .background-red {
     background-color: red;
+}
+
+.checkbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
 }
 
 

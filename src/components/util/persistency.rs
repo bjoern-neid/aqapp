@@ -1,3 +1,4 @@
+use crate::backend::persistency::aquarium::{get_aquarium, get_existing_aquariums, Aquarium};
 use crate::backend::persistency::esp::{get_esp, get_existing_esps, Esp};
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
@@ -19,6 +20,36 @@ pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
             option { value: "", {t!("Persistency_LabelSelectDevice")} }
             {esps.iter().map(|(id, esp)| rsx! {
                 option { key: "{id}", value: "{id}", "{esp.ip}" }
+            })}
+        }
+    }
+}
+
+/// Render a select containing all saved [Aquarium] instances.
+/// * `selected_aquarium` - [Signal] containing the selected [Aquarium] or [None] if none is selected.
+#[component]
+pub fn AquariumSelect(selected_aquarium: Signal<Option<Aquarium>>) -> Element {
+    let aquariums = get_existing_aquariums().aquariums;
+    let initially_selected_id = selected_aquarium()
+        .map(|aq| aq.id)
+        .unwrap_or("default".to_string());
+
+    rsx! {
+        label { class: "input-label", {t!("Persistency_LabelAssignToAquarium")} }
+        select {
+            onchange: move |event| {
+                let selected_id = event.value();
+                let aquarium = get_aquarium(&selected_id);
+                selected_aquarium.set(aquarium);
+            },
+            option { value: "default", {t!("Persistency_LabelSelectAquarium")} }
+            {aquariums.iter().map(|(id, aquarium)| rsx! {
+                option {
+                    key: "{id}",
+                    value: "{id}",
+                    initial_selected: "{initially_selected_id == *id}",
+                    "{aquarium.name}"
+                }
             })}
         }
     }
