@@ -1,4 +1,5 @@
 use crate::backend::persistency::esp::{get_esp, Esp};
+use aqlib::schemas::devices::Devices;
 use aqlib::*;
 use dioxus::logger::tracing;
 use rust_i18n::t;
@@ -24,7 +25,7 @@ pub async fn load_config(config_input: String, mut esp: Esp) {
     }
 }
 
-pub async fn get_config_devices(esp_id: String) -> Result<String, String> {
+pub async fn get_config_devices(esp_id: String) -> Result<Devices, String> {
     dioxus::logger::tracing::info!("get_config_devices function entered");
 
     let esp_option = get_esp(&esp_id);
@@ -35,19 +36,7 @@ pub async fn get_config_devices(esp_id: String) -> Result<String, String> {
     let aq_server = esp.get_instance().lock().unwrap();
 
     match aq_server.get_config_devices().await {
-        Ok(device_config) => {
-            let ids_as_strings: Vec<String> = device_config
-                .simple_pumps
-                .iter()
-                .map(|pump| pump.id.to_string()) // Umwandlung von u16 zu String
-                .collect();
-            let result_string = ids_as_strings.join("\n");
-            dioxus::logger::tracing::info!(
-                "Get device Config successful, Simple Pump ID's: {:?}",
-                result_string
-            );
-            Ok(result_string)
-        }
+        Ok(device_config) => Ok(device_config),
         Err(e) => {
             tracing::info!("Get device Config failed");
             Err(format!("Get device Config failed {:?}", e))

@@ -29,6 +29,9 @@ enum Route {
     #[route("/loadcfg")]
     LoadConfig,
 
+    #[route("/device-config")]
+    DeviceConfigView,
+
     #[route("/actions")]
     ActionsView,
 

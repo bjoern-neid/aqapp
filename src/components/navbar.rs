@@ -24,6 +24,10 @@ pub fn NavBar() -> Element {
         toggle_expand_menu();
         router.push(Route::DevicesView);
     };
+    let device_config = move |_| {
+        toggle_expand_menu();
+        router.push(Route::DeviceConfigView);
+    };
     let loadCfg = move |_| {
         toggle_expand_menu();
         router.push(Route::LoadConfig);
@@ -79,6 +83,11 @@ pub fn NavBar() -> Element {
             button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")} }
             button { onclick: devices, class: "button menu-button navbar-item",
                 {t!("Navbar_MyDevices")}
+            }
+            button {
+                onclick: device_config,
+                class: "button menu-button navbar-item",
+                {t!("Navbar_DeviceConfig")}
             }
             button { onclick: loadCfg, class: "button menu-button navbar-item",
                 {t!("Navbar_LoadConfigFile")}
