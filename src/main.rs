@@ -25,7 +25,7 @@ enum Route {
     EditDeviceView { id: String },
     #[route("/wifi-setup/:id")]
     DeviceWifiSetupView { id: String },
-
+    #[end_nest]
     #[route("/loadcfg")]
     LoadConfig,
 
@@ -36,7 +36,7 @@ enum Route {
     #[route("/")]
     AquariumsView,
     #[route("/edit/:id")]
-    EditAquariumView { id: String }, // #[end_nest] missing here?
+    EditAquariumView { id: String },
 }
 
 fn main() {
