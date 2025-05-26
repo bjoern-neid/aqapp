@@ -3,7 +3,7 @@
 use super::aquarium::{get_existing_aquariums, save_aquarium, Aquarium};
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -63,11 +63,6 @@ impl PartialEq for Esp {
         // Exclude instance since AQServer does not implement PartialEq
         self.id == other.id && self.ip == other.ip && self.status == other.status
     }
-}
-
-#[derive(Clone, Copy)]
-struct EspsSignal {
-    signal: Signal<Esps>,
 }
 
 impl Esp {
@@ -158,12 +153,12 @@ pub fn init_esps_context() {
     let empty_esps = Esps {
         esps: HashMap::new(),
     };
-    let aquariums = use_synced_storage::<LocalStorage, Esps>("esps".to_string(), || empty_esps);
-    use_context_provider(|| EspsSignal { signal: aquariums });
+    let esps = use_synced_storage::<LocalStorage, Esps>("esps".to_string(), || empty_esps);
+    use_context_provider(|| esps);
 }
 
 fn get_esps_from_context() -> Signal<Esps> {
-    use_context::<EspsSignal>().signal
+    use_context::<Signal<Esps>>()
 }
 
 /// Returns the persisted [Esps].

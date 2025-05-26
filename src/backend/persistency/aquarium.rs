@@ -1,7 +1,5 @@
-use super::esp::Esp;
-use dioxus::hooks::use_effect;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::{use_persistent, use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -50,11 +48,6 @@ pub struct AquariumBuilder {
     pub max_temp_c: Option<f32>,
     /// The ids of the [Esp] instances mapped to the aquarium.
     pub esps: BTreeSet<String>,
-}
-
-#[derive(Clone, Copy)]
-pub struct AquariumsJson {
-    pub signal: Signal<String>,
 }
 
 impl Aquarium {
@@ -145,11 +138,9 @@ pub fn init_aquariums_context() {
     let empty_aquariums = Aquariums {
         aquariums: HashMap::new(),
     };
-    let empty_aquariums_json = serde_json::to_string(&empty_aquariums).unwrap();
-    let aquariums = use_synced_storage::<LocalStorage, String>("aquariums".to_string(), || {
-        empty_aquariums_json
-    });
-    use_context_provider(|| AquariumsJson { signal: aquariums });
+    let aquariums =
+        use_synced_storage::<LocalStorage, Aquariums>("aquariums".to_string(), || empty_aquariums);
+    use_context_provider(|| aquariums);
 
     let mut storage_loaded =
         use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
@@ -162,14 +153,13 @@ pub fn is_storage_loaded() -> bool {
     storage_loaded()
 }
 
-fn get_aquariums_from_context() -> Signal<String> {
-    return use_context::<AquariumsJson>().signal;
+fn get_aquariums_from_context() -> Signal<Aquariums> {
+    return use_context::<Signal<Aquariums>>();
 }
 
 pub fn get_existing_aquariums() -> Aquariums {
-    let aquariums_json = get_aquariums_from_context();
-    let existing_aquariums = serde_json::from_str::<Aquariums>(&aquariums_json()).unwrap();
-    existing_aquariums
+    let aquariums = get_aquariums_from_context();
+    aquariums()
 }
 
 pub fn get_aquariums_sorted() -> Vec<(String, Aquarium)> {
@@ -184,24 +174,20 @@ pub fn get_aquarium(id: &str) -> Option<Aquarium> {
     return aquariums.aquariums.get(id).cloned();
 }
 
-pub fn save_aquarium(aquarium: &Aquarium) -> () {
-    let mut aquariums_json = get_aquariums_from_context();
+pub fn save_aquarium(aquarium: &Aquarium) {
+    let mut aquariums_signal = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums();
     aquariums
         .aquariums
         .insert(aquarium.id.clone(), aquarium.clone());
-
-    let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
-    aquariums_json.set(new_aquarium_json);
+    aquariums_signal.set(aquariums);
 }
 
-pub fn delete_aquarium(id: &str) -> () {
-    let mut aquariums_json = get_aquariums_from_context();
+pub fn delete_aquarium(id: &str) {
+    let mut aquariums_signal = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums();
     aquariums.aquariums.remove(id);
-
-    let new_aquarium_json = serde_json::to_string(&aquariums).unwrap();
-    aquariums_json.set(new_aquarium_json);
+    aquariums_signal.set(aquariums);
 }
 
 fn validate_unique_name(new_name: &str, context: &Aquarium) -> Result<(), ValidationError> {
