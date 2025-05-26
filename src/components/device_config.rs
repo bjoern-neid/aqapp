@@ -1,6 +1,6 @@
 use crate::backend::communication::configuration::get_config_devices;
 use crate::backend::persistency::esp::Esp;
-use crate::components::error_handling::render_error;
+use crate::components::error_handling::{render_error, render_loading_indicator};
 use crate::components::persistency::EspSelect;
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use dioxus::prelude::*;
@@ -9,11 +9,13 @@ use rust_i18n::t;
 #[component]
 pub fn DeviceConfigView() -> Element {
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
+    let mut is_loading = use_signal(|| false);
     let mut simple_pumps: Signal<Vec<SimplePump>> = use_signal(Vec::new);
     let mut error: Signal<Option<String>> = use_signal(|| None);
 
     use_effect(move || {
         if let Some(esp) = selected_esp() {
+            is_loading.set(true);
             spawn(async move {
                 match get_config_devices(esp.id).await {
                     Ok(config) => {
@@ -25,6 +27,7 @@ pub fn DeviceConfigView() -> Element {
                         simple_pumps.set(Vec::new());
                     }
                 }
+                is_loading.set(false);
             });
         }
     });
@@ -36,6 +39,7 @@ pub fn DeviceConfigView() -> Element {
 
                 EspSelect { selected_esp }
 
+                {render_loading_indicator(is_loading())}
                 {render_error(error())}
 
                 label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
