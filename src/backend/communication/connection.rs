@@ -1,4 +1,4 @@
-use crate::backend::persistency::esp::{self, get_esp, save_esp, Esp, EspStatus};
+use crate::backend::persistency::esp::{get_esp, save_esp, EspStatus};
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
@@ -6,55 +6,12 @@ use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::*;
 use dioxus::logger::tracing;
-use once_cell::sync::Lazy;
 use rust_i18n::t;
 use std::net::Ipv4Addr;
 use std::result::Result::Ok;
-use std::sync::{Arc, Mutex};
 
 const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 
-pub static AQ_SERVER: Lazy<Arc<Mutex<AQServer>>> = Lazy::new(|| {
-    Arc::new(Mutex::new(AQServer::new(
-        "192.168.71.1".parse().unwrap(), // hier ein Default-IP
-        2,                               // Default Timeout
-    )))
-});
-
-// TODO: What to do if ESP with given IP already exists? Possible if you have multiple networks. Maybe show warning but allow?
-
-pub async fn connect_device(ip: String) -> Result<(), String> {
-    dioxus::logger::tracing::info!("connect_device function entered");
-    let timeout = 180;
-
-    {
-        let mut aq_server = AQ_SERVER.lock().unwrap();
-        // IP ändern, falls nötig
-        let ip_addr = ip.parse::<Ipv4Addr>().map_err(|e| e.to_string())?;
-        aq_server.ip(ip_addr);
-        aq_server.timeout(timeout);
-    }
-    let aq_server = AQ_SERVER.lock().unwrap();
-
-    let mut esp = Esp::new();
-    esp.ip(aq_server.ip);
-    save_esp(&mut esp.build());
-
-    dioxus::logger::tracing::info!("Parsed Ip:{}", aq_server.ip);
-    match aq_server.get_wifi().await {
-        Ok(wifi_config) => {
-            println!("WiFi Configuration: {:?}", wifi_config);
-            dioxus::logger::tracing::info!("WiFi Configuration: {:?}", wifi_config);
-            dioxus::logger::tracing::info!("Connection successful");
-            Ok(())
-        }
-        Err(e) => {
-            eprintln!("Failed to get WiFi config.");
-            dioxus::logger::tracing::info!("Connection failed {e}");
-            Err(format!("Failed to get WiFi config: {}", e))
-        }
-    }
-}
 pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
 
