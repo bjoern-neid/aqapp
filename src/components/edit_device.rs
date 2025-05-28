@@ -13,6 +13,7 @@ use crate::components::util::input_validation::{
     ValidatedTextInput, ValidatedTextInputParameters,
 };
 use crate::Route;
+use aqlib::AQServer;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::net::Ipv4Addr;
@@ -116,6 +117,18 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             form { class: "view-content form-content", onsubmit: save,
 
                 {render_errors(custom_errors_signal())}
+
+                button {
+                    r#type: "button",
+                    class: "button primary-button",
+                    onclick: move |_| {
+                        spawn(async move {
+                            let servers = AQServer::find_servers();
+                            dioxus::logger::tracing::info!("Found ESPs: {:?}", servers);
+                        });
+                    },
+                    "Search for devices"
+                }
 
                 ValidatedTextInput { parameters: ip_input_params }
 
