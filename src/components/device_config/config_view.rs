@@ -6,6 +6,17 @@ use aqlib::schemas::devices::simple_pump::SimplePump;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+/*
+TODO:
+- Use LocalStorage for persisting edited device configs
+- Add button to config view to re-load device config from esp - overwrites local changes
+- On successful upload of device config delete local changes, if upload error occurs, keep them
+- When opening config view, check if local version for selected esp is available (if it is, display it)
+- Use device id to identify pump / demultiplexer in edit view - URL e.g. "/device-config/[esp-id]/simplepump/[pump-id]"
+- When adding new device, use "/simplepump/add" and append to device config on clicking confirm on edit page - do not yet deal with validating unique ids
+- Use select for pin number instead of input field? Depends if number of pins shall be fixed
+*/
+
 #[component]
 pub fn DeviceConfigView() -> Element {
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
