@@ -49,7 +49,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let mut esp_signal = use_signal(|| esp.clone());
     let mut esp_status = use_signal(|| EspStatus::Unknown);
 
-    let mut new_ip: Signal<Option<String>> =
+    let new_ip: Signal<Option<String>> =
         use_signal(|| Some(esp_signal().ip.map(|ip| ip.to_string()).unwrap_or_default()));
     let ip_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
@@ -60,8 +60,6 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         use_signal(|| initially_mapped_aquarium_signal());
 
     let mut custom_errors_signal: Signal<Vec<String>> = use_signal(Vec::new);
-
-    let mut discovered_esps: Signal<Option<HashSet<IpAddr>>> = use_signal(|| None);
 
     let router = router();
 
@@ -122,50 +120,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
-                label { class: "input-label", {t!("EditDevice_FoundDevices")} }
-                select {
-                    onchange: move |event| {
-                        let selected_ip = event.value();
-                        dioxus::logger::tracing::info!("New ip: {:?}", selected_ip);
-                        if selected_ip != "default" {
-                            new_ip.set(Some(selected_ip));
-                        }
-                    },
-                    option { value: "default", {t!("EditDevice_LabelSelectDevice")} }
-                    {
-                        discovered_esps()
-                            .unwrap_or_default()
-                            .iter()
-                            .map(|ip| {
-                                let ip_string = ip.to_string();
-                                rsx! {
-                                    option { key: "{ip_string}", value: "{ip_string}", "{ip_string}" }
-                                }
-                            })
-                    }
-                }
-
-                button {
-                    r#type: "button",
-                    class: "button primary-button",
-                    onclick: move |_| {
-                        spawn(async move {
-                            match AQServer::find_servers() {
-                                Ok(servers) => {
-                                    discovered_esps.set(Some(servers));
-                                    custom_errors_signal.set(Vec::new());
-                                }
-                                Err(_error) => {
-                                    let error = t!("EditDevice_ErrorSearchingForDevices").to_string();
-                                    let errors: Vec<String> = vec![error];
-                                    custom_errors_signal.set(errors);
-                                    discovered_esps.set(None);
-                                }
-                            }
-                        });
-                    },
-                    "Search for devices"
-                }
+                {render_device_discovery(custom_errors_signal, new_ip)}
 
                 ValidatedTextInput { parameters: ip_input_params }
 
@@ -194,6 +149,68 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }
+        }
+    }
+}
+
+#[cfg(target_family = "wasm")]
+fn render_device_discovery(
+    mut custom_errors: Signal<Vec<String>>,
+    mut new_ip: Signal<Option<String>>,
+) -> Element {
+    rsx! {}
+}
+
+// Known problem: Still rendered when reloading the browser page
+#[cfg(not(target_family = "wasm"))]
+fn render_device_discovery(
+    mut custom_errors: Signal<Vec<String>>,
+    mut new_ip: Signal<Option<String>>,
+) -> Element {
+    let mut discovered_esps: Signal<Option<HashSet<IpAddr>>> = use_signal(|| None);
+    rsx! {
+        label { class: "input-label", {t!("EditDevice_FoundDevices")} }
+        select {
+            onchange: move |event| {
+                let selected_ip = event.value();
+                dioxus::logger::tracing::info!("New ip: {:?}", selected_ip);
+                if selected_ip != "default" {
+                    new_ip.set(Some(selected_ip));
+                }
+            },
+            option { value: "default", {t!("EditDevice_LabelSelectDevice")} }
+            {
+                discovered_esps()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|ip| {
+                        let ip_string = ip.to_string();
+                        rsx! {
+                            option { key: "{ip_string}", value: "{ip_string}", "{ip_string}" }
+                        }
+                    })
+            }
+        }
+        button {
+            r#type: "button",
+            class: "button primary-button",
+            onclick: move |_| {
+                spawn(async move {
+                    match AQServer::find_servers() {
+                        Ok(servers) => {
+                            discovered_esps.set(Some(servers));
+                            custom_errors.set(Vec::new());
+                        }
+                        Err(_error) => {
+                            let error = t!("EditDevice_ErrorSearchingForDevices").to_string();
+                            let errors: Vec<String> = vec![error];
+                            custom_errors.set(errors);
+                            discovered_esps.set(None);
+                        }
+                    }
+                });
+            },
+            {t!("EditDevice_SearchForDevices")}
         }
     }
 }
