@@ -16,7 +16,9 @@ use crate::Route;
 use aqlib::AQServer;
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::net::Ipv4Addr;
+use std::collections::HashSet;
+use std::net::{IpAddr, Ipv4Addr};
+use std::vec;
 use validator::ValidateArgs;
 
 pub const CONNECT_DEVICE_PATH: &str = "connect";
@@ -47,7 +49,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let mut esp_signal = use_signal(|| esp.clone());
     let mut esp_status = use_signal(|| EspStatus::Unknown);
 
-    let new_ip: Signal<Option<String>> =
+    let mut new_ip: Signal<Option<String>> =
         use_signal(|| Some(esp_signal().ip.map(|ip| ip.to_string()).unwrap_or_default()));
     let ip_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
@@ -58,6 +60,8 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         use_signal(|| initially_mapped_aquarium_signal());
 
     let mut custom_errors_signal: Signal<Vec<String>> = use_signal(Vec::new);
+
+    let mut discovered_esps: Signal<Option<HashSet<IpAddr>>> = use_signal(|| None);
 
     let router = router();
 
@@ -118,13 +122,46 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
+                label { class: "input-label", {t!("EditDevice_FoundDevices")} }
+                select {
+                    onchange: move |event| {
+                        let selected_ip = event.value();
+                        dioxus::logger::tracing::info!("New ip: {:?}", selected_ip);
+                        if selected_ip != "default" {
+                            new_ip.set(Some(selected_ip));
+                        }
+                    },
+                    option { value: "default", {t!("EditDevice_LabelSelectDevice")} }
+                    {
+                        discovered_esps()
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|ip| {
+                                let ip_string = ip.to_string();
+                                rsx! {
+                                    option { key: "{ip_string}", value: "{ip_string}", "{ip_string}" }
+                                }
+                            })
+                    }
+                }
+
                 button {
                     r#type: "button",
                     class: "button primary-button",
                     onclick: move |_| {
                         spawn(async move {
-                            let servers = AQServer::find_servers();
-                            dioxus::logger::tracing::info!("Found ESPs: {:?}", servers);
+                            match AQServer::find_servers() {
+                                Ok(servers) => {
+                                    discovered_esps.set(Some(servers));
+                                    custom_errors_signal.set(Vec::new());
+                                }
+                                Err(_error) => {
+                                    let error = t!("EditDevice_ErrorSearchingForDevices").to_string();
+                                    let errors: Vec<String> = vec![error];
+                                    custom_errors_signal.set(errors);
+                                    discovered_esps.set(None);
+                                }
+                            }
                         });
                     },
                     "Search for devices"
