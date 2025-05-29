@@ -30,11 +30,23 @@ pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
     }
 }
 
+/// Render the given error message if it is [Some].
+pub fn render_error(error: Option<String>) -> Element {
+    rsx! {
+        if error.is_some() {
+            div { class: "msg error-msg", {error} }
+        }
+    }
+}
+
 /// Render the given error messages.
-pub fn render_errors(errors: Vec<String>) -> Element {
+pub fn render_errors<I>(errors: I) -> Element
+where
+    I: IntoIterator<Item = String>,
+{
     rsx! {
         for error in errors.into_iter() {
-            div { class: "msg error-msg", {error} }
+            {render_error(Some(error))}
         }
     }
 }

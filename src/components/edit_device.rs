@@ -9,7 +9,6 @@ use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
-use aqlib::AQServer;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::HashSet;
@@ -115,7 +114,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
-                {render_device_discovery(custom_errors_signal, new_ip)}
+                {render_device_discovery(new_ip)}
 
                 ValidatedTextInput { parameters: ip_input_params }
 
@@ -149,23 +148,19 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 }
 
 #[cfg(target_family = "wasm")]
-fn render_device_discovery(
-    mut custom_errors: Signal<Vec<String>>,
-    mut new_ip: Signal<Option<String>>,
-) -> Element {
+fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
     rsx! {}
 }
 
 // Known problem: Still rendered when reloading the browser page
 #[cfg(not(target_family = "wasm"))]
-fn render_device_discovery(
-    mut custom_errors: Signal<Vec<String>>,
-    mut new_ip: Signal<Option<String>>,
-) -> Element {
+fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
     use crate::backend::communication::connection::search_for_esps;
+    use crate::components::error_handling::render_error;
 
     let mut discovered_esps: Signal<Option<HashSet<IpAddr>>> = use_signal(|| None);
     let mut searching: Signal<bool> = use_signal(|| false);
+    let mut error: Signal<Option<String>> = use_signal(|| None);
 
     rsx! {
         label { class: "input-label", {t!("EditDevice_FoundDevices")} }
@@ -198,22 +193,23 @@ fn render_device_discovery(
             )
         }
 
+        {render_error(error())}
+
         button {
             r#type: "button",
             class: "button primary-button",
             onclick: move |_| {
                 searching.set(true);
+                error.set(None);
                 spawn(async move {
                     let discovery_result = search_for_esps().await;
                     match discovery_result {
                         Ok(servers) => {
                             discovered_esps.set(Some(servers));
-                            custom_errors.set(Vec::new());
                             searching.set(false);
                         }
-                        Err(error) => {
-                            let errors: Vec<String> = vec![error.to_string()];
-                            custom_errors.set(errors);
+                        Err(err) => {
+                            error.set(Some(err.to_string()));
                             discovered_esps.set(None);
                         }
                     }
