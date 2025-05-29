@@ -9,7 +9,7 @@ edition = "2021"
 [dependencies]
 dioxus = { version = "0.6.0", features = ["fullstack", "router"] }
 aqlib = { path = "../aqlib" }
-#tokio = { version = "1", features = ["full"] }
+tokio = { version = "1.45.1", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 rust-i18n = "3.1.4"

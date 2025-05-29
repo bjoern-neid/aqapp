@@ -1,17 +1,13 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
-use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
 };
-use crate::components::error_handling::render_errors;
+use crate::components::error_handling::{render_errors, render_loading_indicator};
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
-use crate::components::util::input_validation::{
-    retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
-    ValidatedTextInput, ValidatedTextInputParameters,
-};
+use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 use aqlib::AQServer;
 use dioxus::prelude::*;
@@ -19,7 +15,6 @@ use rust_i18n::t;
 use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr};
 use std::vec;
-use validator::ValidateArgs;
 
 pub const CONNECT_DEVICE_PATH: &str = "connect";
 
@@ -167,13 +162,16 @@ fn render_device_discovery(
     mut custom_errors: Signal<Vec<String>>,
     mut new_ip: Signal<Option<String>>,
 ) -> Element {
+    use crate::backend::communication::connection::search_for_esps;
+
     let mut discovered_esps: Signal<Option<HashSet<IpAddr>>> = use_signal(|| None);
+    let mut searching: Signal<bool> = use_signal(|| false);
+
     rsx! {
         label { class: "input-label", {t!("EditDevice_FoundDevices")} }
         select {
             onchange: move |event| {
                 let selected_ip = event.value();
-                dioxus::logger::tracing::info!("New ip: {:?}", selected_ip);
                 if selected_ip != "default" {
                     new_ip.set(Some(selected_ip));
                 }
@@ -191,23 +189,35 @@ fn render_device_discovery(
                     })
             }
         }
+
+
+        {
+            render_loading_indicator(
+                searching(),
+                t!("EditDevice_SearchingForDevices").as_ref(),
+            )
+        }
+
         button {
             r#type: "button",
             class: "button primary-button",
             onclick: move |_| {
+                searching.set(true);
                 spawn(async move {
-                    match AQServer::find_servers() {
+                    let discovery_result = search_for_esps().await;
+                    match discovery_result {
                         Ok(servers) => {
                             discovered_esps.set(Some(servers));
                             custom_errors.set(Vec::new());
+                            searching.set(false);
                         }
-                        Err(_error) => {
-                            let error = t!("EditDevice_ErrorSearchingForDevices").to_string();
-                            let errors: Vec<String> = vec![error];
+                        Err(error) => {
+                            let errors: Vec<String> = vec![error.to_string()];
                             custom_errors.set(errors);
                             discovered_esps.set(None);
                         }
                     }
+                    searching.set(false);
                 });
             },
             {t!("EditDevice_SearchForDevices")}

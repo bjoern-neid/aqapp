@@ -1,4 +1,5 @@
 use crate::backend::persistency::esp::{get_esp, save_esp, EspStatus};
+use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
@@ -7,8 +8,10 @@ use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::*;
 use dioxus::logger::tracing;
 use rust_i18n::t;
-use std::net::Ipv4Addr;
+use std::collections::HashSet;
+use std::net::{IpAddr, Ipv4Addr};
 use std::result::Result::Ok;
+use std::thread;
 
 const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 
@@ -117,4 +120,14 @@ pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
         Ok(_wifi_config) => EspStatus::Available,
         Err(_e) => EspStatus::Unavailable,
     }
+}
+
+/// Tries to discover ESPs on the network and returns the set of IP addresses of the found devices.
+pub async fn search_for_esps() -> Result<HashSet<IpAddr>, APIError> {
+    // Spawn task to avoid blocking the UI since AQServer::find_servers itself is not async
+    tokio::task::spawn_blocking(AQServer::find_servers)
+        .await
+        .map_err(|err| APIError::RequestExecuteError {
+            source: t!("Main_UnexpectedErrorWithMessage", message = err.to_string()).to_string(),
+        })?
 }

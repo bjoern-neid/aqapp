@@ -21,6 +21,15 @@ pub fn render_load_screen() -> Element {
     }
 }
 
+/// Render a loading indicator with the given text if `is_loading` is true.
+pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
+    rsx! {
+        if is_loading {
+            div { class: "msg info-msg", {text} }
+        }
+    }
+}
+
 /// Render the given error messages.
 pub fn render_errors(errors: Vec<String>) -> Element {
     rsx! {
