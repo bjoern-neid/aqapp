@@ -62,6 +62,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         use_signal(|| initially_mapped_aquarium_signal());
 
     let mut custom_errors_signal: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut is_saving = use_signal(|| false);
 
     let router = router();
 
@@ -89,7 +90,9 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     };
 
     let save = move |_evt| {
+        is_saving.set(true);
         if !validate_input() {
+            is_saving.set(false);
             return;
         }
         let mut esp_builder = esp_signal();
@@ -135,12 +138,9 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 ValidatedTextInput { parameters: ip_input_params }
 
-                ValidatedTextInput { parameters: name_input_params }
-
                 if esp_status() != EspStatus::Unknown {
                     {render_esp_status(esp_status())}
                 }
-
                 button {
                     r#type: "button",
                     class: "button primary-button",
@@ -158,7 +158,11 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                     {t!("EditDevice_CheckAvailability")}
                 }
 
+                ValidatedTextInput { parameters: name_input_params }
+
                 AquariumSelect { selected_aquarium: assigned_aquarium }
+
+                {render_loading_indicator(is_saving(), t!("EditDevice_SavingDevice").as_ref())}
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }
