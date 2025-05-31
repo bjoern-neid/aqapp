@@ -1,4 +1,6 @@
-use crate::backend::persistency::esp::{get_esp, save_esp, EspStatus};
+use crate::backend::persistency::esp::{
+    get_esp, save_esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS,
+};
 use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
@@ -144,4 +146,11 @@ pub async fn set_server_name(esp_id: &str, name: &str) -> Result<(), String> {
     }
     let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
     return Err(error_msg);
+}
+
+/// Returns the name saved on the ESP with the given IP or [None] if no ESP is reachable with the given IP.
+pub async fn get_server_name(ip: String) -> Option<String> {
+    let ip_addr = ip.parse::<Ipv4Addr>().ok()?;
+    let aq_server = AQServer::new(ip_addr, DEFAULT_SERVER_TIMEOUT_SECONDS);
+    aq_server.get_server_name().await.ok()
 }

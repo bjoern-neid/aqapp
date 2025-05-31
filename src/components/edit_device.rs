@@ -1,5 +1,7 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
-use crate::backend::communication::connection::{get_esp_status, set_server_name};
+use crate::backend::communication::connection::{
+    get_esp_status, get_server_name, search_for_esps, set_server_name,
+};
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
@@ -11,7 +13,7 @@ use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTex
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr};
 use std::vec;
 
@@ -128,7 +130,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                 {render_errors(custom_errors_signal())}
 
                 if is_connect_new_device {
-                    {render_device_discovery(new_ip)}
+                    {render_device_discovery(new_ip, new_name)}
                 }
 
                 ValidatedTextInput { parameters: ip_input_params }
@@ -171,11 +173,15 @@ fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
 
 // Known problem: Still rendered when reloading the browser page
 #[cfg(not(target_family = "wasm"))]
-fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
-    use crate::backend::communication::connection::search_for_esps;
+fn render_device_discovery(
+    mut new_ip: Signal<Option<String>>,
+    mut new_name: Signal<Option<String>>,
+) -> Element {
     use crate::components::error_handling::render_error;
+    use std::collections::BTreeMap;
 
-    let mut discovered_esps: Signal<Option<HashSet<IpAddr>>> = use_signal(|| None);
+    let mut discovered_esps_ip_to_name: Signal<BTreeMap<String, String>> =
+        use_signal(|| BTreeMap::new());
     let mut searching: Signal<bool> = use_signal(|| false);
     let mut error: Signal<Option<String>> = use_signal(|| None);
 
@@ -185,18 +191,21 @@ fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
             onchange: move |event| {
                 let selected_ip = event.value();
                 if selected_ip != "default" {
-                    new_ip.set(Some(selected_ip));
+                    new_ip.set(Some(selected_ip.clone()));
+                    let name = discovered_esps_ip_to_name().get(&selected_ip).cloned();
+                    new_name.set(name);
                 }
             },
             option { value: "default", {t!("EditDevice_LabelSelectDevice")} }
             {
-                discovered_esps()
-                    .unwrap_or_default()
+                discovered_esps_ip_to_name
+                    .read()
                     .iter()
-                    .map(|ip| {
+                    .map(|(ip, name)| {
                         let ip_string = ip.to_string();
+                        let option_text = ip_string.clone() + " (" + name + " )";
                         rsx! {
-                            option { key: "{ip_string}", value: "{ip_string}", "{ip_string}" }
+                            option { key: "{ip_string}", value: "{ip_string}", "{option_text}" }
                         }
                     })
             }
@@ -219,15 +228,15 @@ fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
                 searching.set(true);
                 error.set(None);
                 spawn(async move {
-                    let discovery_result = search_for_esps().await;
+                    let discovery_result = discover_esps_with_names().await;
                     match discovery_result {
                         Ok(servers) => {
-                            discovered_esps.set(Some(servers));
+                            discovered_esps_ip_to_name.set(servers);
                             searching.set(false);
                         }
                         Err(err) => {
-                            error.set(Some(err.to_string()));
-                            discovered_esps.set(None);
+                            error.set(Some(err));
+                            discovered_esps_ip_to_name.set(BTreeMap::new());
                         }
                     }
                     searching.set(false);
@@ -236,4 +245,15 @@ fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
             {t!("EditDevice_SearchForDevices")}
         }
     }
+}
+
+async fn discover_esps_with_names() -> Result<BTreeMap<String, String>, String> {
+    let discovered_esps = search_for_esps().await.map_err(|err| err.to_string())?;
+    let mut esps_with_names: BTreeMap<String, String> = BTreeMap::new();
+    for ip in discovered_esps.iter() {
+        let ip_string = ip.to_string();
+        let name = get_server_name(ip_string.clone()).await;
+        esps_with_names.insert(ip_string, name.unwrap_or_default());
+    }
+    Ok(esps_with_names)
 }

@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
 
-const DEFAULT_TIMEOUT_SECONDS: u64 = 2;
+pub const DEFAULT_SERVER_TIMEOUT_SECONDS: u64 = 2;
 
 /// A mapping of ids of [Esp] instances to the respective instance.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -84,7 +84,7 @@ impl Esp {
         if self.instance.is_none() {
             self.instance = Some(Arc::new(Mutex::new(AQServer::new(
                 self.ip,
-                DEFAULT_TIMEOUT_SECONDS,
+                DEFAULT_SERVER_TIMEOUT_SECONDS,
             ))));
             self.status = EspStatus::Unknown;
             save_esp(self);
@@ -108,7 +108,10 @@ impl Esp {
     /// To be used after a long running request which used [`Esp::timeout`].
     pub fn reset_timeout(&mut self) {
         let instance = self.get_instance();
-        instance.lock().unwrap().timeout(DEFAULT_TIMEOUT_SECONDS);
+        instance
+            .lock()
+            .unwrap()
+            .timeout(DEFAULT_SERVER_TIMEOUT_SECONDS);
     }
 
     fn update_ip(&mut self) {
