@@ -1,5 +1,5 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
-use crate::backend::communication::connection::get_esp_status;
+use crate::backend::communication::connection::{get_esp_status, set_server_name};
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
@@ -48,6 +48,12 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let ip_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
 
+    let new_name: Signal<Option<String>> = use_signal(|| esp.name);
+    let name_input_params =
+        ValidatedTextInputParameters::new(t!("EditDevice_Name").to_string(), new_name)
+            .required(false)
+            .clone();
+
     let initially_mapped_aquarium = get_aquarium_mapped_to_esp(&esp_signal().id);
     let initially_mapped_aquarium_signal = use_signal(|| initially_mapped_aquarium);
     let assigned_aquarium: Signal<Option<Aquarium>> =
@@ -68,6 +74,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             custom_errors_signal.set(custom_errors);
             return false;
         }
+        esp.name(new_name());
         esp_signal.set(esp);
         true
     };
@@ -83,7 +90,8 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         if !validate_input() {
             return;
         }
-        save_esp(&mut esp_signal().build());
+        let mut esp_builder = esp_signal();
+        save_esp(&mut esp_builder.build());
 
         if let Some(mut aquarium) = assigned_aquarium() {
             remove_esp_from_initially_mapped_aquarium();
@@ -93,12 +101,17 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             remove_esp_from_initially_mapped_aquarium();
         }
 
-        match is_connect_new_device {
-            true => router.push(Route::DeviceWifiSetupView {
-                id: esp_signal().id,
-            }),
-            false => router.push(Route::DevicesView),
-        };
+        if let Some(name) = esp_builder.name {
+            spawn(async move {
+                let res = set_server_name(&esp_builder.id, &name).await;
+                match is_connect_new_device {
+                    true => router.push(Route::DeviceWifiSetupView {
+                        id: esp_signal().id,
+                    }),
+                    false => router.push(Route::DevicesView),
+                };
+            });
+        }
     };
 
     // Reset esp status label when ip input changes
@@ -119,6 +132,8 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                 }
 
                 ValidatedTextInput { parameters: ip_input_params }
+
+                ValidatedTextInput { parameters: name_input_params }
 
                 if esp_status() != EspStatus::Unknown {
                     {render_esp_status(esp_status())}

@@ -23,12 +23,14 @@ pub fn DevicesView() -> Element {
                 table {
                     tr {
                         th { {t!("Devices_IpAddress")} }
+                        th { {t!("Devices_Name")} }
                         th { {t!("Devices_Status")} }
                         th { {t!("Devices_Actions")} }
                     }
                     for (_key , esp) in existing_devices.into_iter() {
                         tr {
                             td { class: "table-cell-text", "{esp.ip}" }
+                            td { class: "table-cell-text", "{esp.name.clone().unwrap_or_default()}" }
                             {render_esp_status(esp.status)}
                             td {
                                 div { class: "table-cell-content",

@@ -131,3 +131,17 @@ pub async fn search_for_esps() -> Result<HashSet<IpAddr>, APIError> {
             source: t!("Main_UnexpectedErrorWithMessage", message = err.to_string()).to_string(),
         })?
 }
+
+pub async fn set_server_name(esp_id: &str, name: &str) -> Result<(), String> {
+    if let Some(mut esp) = get_esp(esp_id) {
+        return esp
+            .get_instance()
+            .lock()
+            .unwrap()
+            .post_server_name(name)
+            .await
+            .map_err(|err| err.to_string());
+    }
+    let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+    return Err(error_msg);
+}
