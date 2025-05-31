@@ -114,7 +114,9 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
-                {render_device_discovery(new_ip)}
+                if is_connect_new_device {
+                    {render_device_discovery(new_ip)}
+                }
 
                 ValidatedTextInput { parameters: ip_input_params }
 
