@@ -50,7 +50,7 @@ pub fn DeviceConfigView() -> Element {
 
                 EspSelect { selected_esp }
 
-                {render_loading_indicator(is_loading())}
+                {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_error(error())}
 
                 label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }

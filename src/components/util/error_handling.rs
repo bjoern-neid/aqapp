@@ -21,11 +21,11 @@ pub fn render_load_screen() -> Element {
     }
 }
 
-/// Render a loading indicator if `is_loading` is true.
-pub fn render_loading_indicator(is_loading: bool) -> Element {
+/// Render a loading indicator with the given text if `is_loading` is true.
+pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
     rsx! {
         if is_loading {
-            div { class: "msg info-msg", {t!("ErrorHandling_MsgLoading")} }
+            div { class: "msg info-msg", {text} }
         }
     }
 }
@@ -40,7 +40,10 @@ pub fn render_error(error: Option<String>) -> Element {
 }
 
 /// Render the given error messages.
-pub fn render_errors(errors: Vec<String>) -> Element {
+pub fn render_errors<I>(errors: I) -> Element
+where
+    I: IntoIterator<Item = String>,
+{
     rsx! {
         for error in errors.into_iter() {
             {render_error(Some(error))}

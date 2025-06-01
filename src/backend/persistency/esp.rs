@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
 
-const DEFAULT_TIMEOUT_SECONDS: u64 = 2;
+pub const DEFAULT_SERVER_TIMEOUT_SECONDS: u64 = 2;
 
 /// A mapping of ids of [Esp] instances to the respective instance.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -25,6 +25,7 @@ pub struct Esps {
 pub struct Esp {
     pub id: String,
     pub ip: Ipv4Addr,
+    pub name: Option<String>,
     #[serde(skip_serializing, skip_deserializing)]
     // Use Option here to initialize on first access - serde can not create default value with given ip when deserializing
     instance: Option<Arc<Mutex<AQServer>>>,
@@ -37,6 +38,7 @@ pub struct Esp {
 pub struct EspBuilder {
     pub id: String,
     pub ip: Option<Ipv4Addr>,
+    pub name: Option<String>,
 }
 
 /// The availability status of an [Esp].
@@ -61,7 +63,10 @@ impl EspStatus {
 impl PartialEq for Esp {
     fn eq(&self, other: &Self) -> bool {
         // Exclude instance since AQServer does not implement PartialEq
-        self.id == other.id && self.ip == other.ip && self.status == other.status
+        self.id == other.id
+            && self.ip == other.ip
+            && self.name == other.name
+            && self.status == other.status
     }
 }
 
@@ -70,6 +75,7 @@ impl Esp {
         EspBuilder {
             id: Uuid::new_v4().to_string(),
             ip: None,
+            name: None,
         }
     }
 
@@ -78,7 +84,7 @@ impl Esp {
         if self.instance.is_none() {
             self.instance = Some(Arc::new(Mutex::new(AQServer::new(
                 self.ip,
-                DEFAULT_TIMEOUT_SECONDS,
+                DEFAULT_SERVER_TIMEOUT_SECONDS,
             ))));
             self.status = EspStatus::Unknown;
             save_esp(self);
@@ -102,7 +108,10 @@ impl Esp {
     /// To be used after a long running request which used [`Esp::timeout`].
     pub fn reset_timeout(&mut self) {
         let instance = self.get_instance();
-        instance.lock().unwrap().timeout(DEFAULT_TIMEOUT_SECONDS);
+        instance
+            .lock()
+            .unwrap()
+            .timeout(DEFAULT_SERVER_TIMEOUT_SECONDS);
     }
 
     fn update_ip(&mut self) {
@@ -127,6 +136,7 @@ impl EspBuilder {
         EspBuilder {
             id: esp.id.clone(),
             ip: Some(esp.ip),
+            name: esp.name.clone(),
         }
     }
 
@@ -135,10 +145,16 @@ impl EspBuilder {
         self
     }
 
+    pub fn name(&mut self, name: Option<String>) -> &mut Self {
+        self.name = name;
+        self
+    }
+
     pub fn build(&mut self) -> Esp {
         Esp {
             id: self.id.clone(),
             ip: self.ip.unwrap_or(Ipv4Addr::new(127, 0, 0, 1)),
+            name: self.name.clone(),
             instance: None,
             status: EspStatus::Unknown,
         }
