@@ -1,22 +1,21 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
-use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
-use crate::backend::communication::connection::get_esp_status;
+use crate::backend::communication::connection::{
+    get_esp_status, get_server_name, search_for_esps, set_server_name,
+};
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
 };
-use crate::components::error_handling::render_errors;
+use crate::components::error_handling::{render_errors, render_loading_indicator};
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
-use crate::components::util::input_validation::{
-    retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
-    ValidatedTextInput, ValidatedTextInputParameters,
-};
+use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
-use validator::ValidateArgs;
+use std::vec;
 
 pub const CONNECT_DEVICE_PATH: &str = "connect";
 
@@ -51,12 +50,19 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let ip_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
 
+    let new_name: Signal<Option<String>> = use_signal(|| esp.name);
+    let name_input_params =
+        ValidatedTextInputParameters::new(t!("EditDevice_Name").to_string(), new_name)
+            .required(false)
+            .clone();
+
     let initially_mapped_aquarium = get_aquarium_mapped_to_esp(&esp_signal().id);
     let initially_mapped_aquarium_signal = use_signal(|| initially_mapped_aquarium);
     let assigned_aquarium: Signal<Option<Aquarium>> =
         use_signal(|| initially_mapped_aquarium_signal());
 
     let mut custom_errors_signal: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut is_saving = use_signal(|| false);
 
     let router = router();
 
@@ -71,6 +77,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             custom_errors_signal.set(custom_errors);
             return false;
         }
+        esp.name(new_name());
         esp_signal.set(esp);
         true
     };
@@ -83,10 +90,13 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     };
 
     let save = move |_evt| {
+        is_saving.set(true);
         if !validate_input() {
+            is_saving.set(false);
             return;
         }
-        save_esp(&mut esp_signal().build());
+        let mut esp_builder = esp_signal();
+        save_esp(&mut esp_builder.build());
 
         if let Some(mut aquarium) = assigned_aquarium() {
             remove_esp_from_initially_mapped_aquarium();
@@ -96,12 +106,17 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             remove_esp_from_initially_mapped_aquarium();
         }
 
-        match is_connect_new_device {
-            true => router.push(Route::DeviceWifiSetupView {
-                id: esp_signal().id,
-            }),
-            false => router.push(Route::DevicesView),
-        };
+        if let Some(name) = esp_builder.name {
+            spawn(async move {
+                let _res = set_server_name(&esp_builder.id, &name).await;
+                match is_connect_new_device {
+                    true => router.push(Route::DeviceWifiSetupView {
+                        id: esp_signal().id,
+                    }),
+                    false => router.push(Route::DevicesView),
+                };
+            });
+        }
     };
 
     // Reset esp status label when ip input changes
@@ -117,12 +132,15 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
+                if is_connect_new_device {
+                    {render_device_discovery(new_ip, new_name)}
+                }
+
                 ValidatedTextInput { parameters: ip_input_params }
 
                 if esp_status() != EspStatus::Unknown {
                     {render_esp_status(esp_status())}
                 }
-
                 button {
                     r#type: "button",
                     class: "button primary-button",
@@ -140,10 +158,107 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                     {t!("EditDevice_CheckAvailability")}
                 }
 
+                ValidatedTextInput { parameters: name_input_params }
+
                 AquariumSelect { selected_aquarium: assigned_aquarium }
+
+                {render_loading_indicator(is_saving(), t!("EditDevice_SavingDevice").as_ref())}
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }
         }
     }
+}
+
+// Device discovery is not possible for web target since WASM does not support sending UDP broadcasts
+#[cfg(target_family = "wasm")]
+fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
+    rsx! {}
+}
+
+// Known problem: Still rendered when reloading the browser page
+#[cfg(not(target_family = "wasm"))]
+fn render_device_discovery(
+    mut new_ip: Signal<Option<String>>,
+    mut new_name: Signal<Option<String>>,
+) -> Element {
+    use crate::components::error_handling::render_error;
+    use std::collections::BTreeMap;
+
+    let mut discovered_esps_ip_to_name: Signal<BTreeMap<String, String>> =
+        use_signal(BTreeMap::new);
+    let mut searching: Signal<bool> = use_signal(|| false);
+    let mut error: Signal<Option<String>> = use_signal(|| None);
+
+    rsx! {
+        label { class: "input-label", {t!("EditDevice_FoundDevices")} }
+        select {
+            onchange: move |event| {
+                let selected_ip = event.value();
+                if selected_ip != "default" {
+                    new_ip.set(Some(selected_ip.clone()));
+                    let name = discovered_esps_ip_to_name().get(&selected_ip).cloned();
+                    new_name.set(name);
+                }
+            },
+            option { value: "default", {t!("EditDevice_LabelSelectDevice")} }
+            {
+                discovered_esps_ip_to_name
+                    .read()
+                    .iter()
+                    .map(|(ip, name)| {
+                        let ip_string = ip.to_string();
+                        let option_text = ip_string.clone() + " (" + name + " )";
+                        rsx! {
+                            option { key: "{ip_string}", value: "{ip_string}", "{option_text}" }
+                        }
+                    })
+            }
+        }
+
+
+        {
+            render_loading_indicator(
+                searching(),
+                t!("EditDevice_SearchingForDevices").as_ref(),
+            )
+        }
+
+        {render_error(error())}
+
+        button {
+            r#type: "button",
+            class: "button primary-button",
+            onclick: move |_| {
+                searching.set(true);
+                error.set(None);
+                spawn(async move {
+                    let discovery_result = discover_esps_with_names().await;
+                    match discovery_result {
+                        Ok(servers) => {
+                            discovered_esps_ip_to_name.set(servers);
+                            searching.set(false);
+                        }
+                        Err(err) => {
+                            error.set(Some(err));
+                            discovered_esps_ip_to_name.set(BTreeMap::new());
+                        }
+                    }
+                    searching.set(false);
+                });
+            },
+            {t!("EditDevice_SearchForDevices")}
+        }
+    }
+}
+
+async fn discover_esps_with_names() -> Result<BTreeMap<String, String>, String> {
+    let discovered_esps = search_for_esps().await.map_err(|err| err.to_string())?;
+    let mut esps_with_names: BTreeMap<String, String> = BTreeMap::new();
+    for ip in discovered_esps.iter() {
+        let ip_string = ip.to_string();
+        let name = get_server_name(ip_string.clone()).await;
+        esps_with_names.insert(ip_string, name.unwrap_or_default());
+    }
+    Ok(esps_with_names)
 }

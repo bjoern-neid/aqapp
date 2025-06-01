@@ -421,6 +421,7 @@ select option:hover {
 .table-cell-content {
     display: flex;
     justify-content: center;
+    flex-wrap: wrap;
     gap: 0.5rem;
 }
 
@@ -443,7 +444,7 @@ select option:hover {
 }
 
 .info-msg {
-    background-color: #3d0436;
+    background-color: #5e81f4;
 }
 
 .input-validation-error {
