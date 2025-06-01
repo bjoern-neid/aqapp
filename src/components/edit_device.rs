@@ -172,7 +172,10 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
 // Device discovery is not possible for web target since WASM does not support sending UDP broadcasts
 #[cfg(target_family = "wasm")]
-fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
+fn render_device_discovery(
+    mut new_ip: Signal<Option<String>>,
+    mut new_name: Signal<Option<String>>,
+) -> Element {
     rsx! {}
 }
 
