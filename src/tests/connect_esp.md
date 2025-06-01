@@ -7,6 +7,7 @@
 
 ## Prerequisites
 - At least one ESP is powered on and available in the network of the device the test is performed on
+- Testing device discovery is not performed using web target
 
 ## Tests
 ### Connect device
