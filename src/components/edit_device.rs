@@ -13,8 +13,8 @@ use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTex
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::collections::{BTreeMap, HashSet};
-use std::net::{IpAddr, Ipv4Addr};
+use std::collections::BTreeMap;
+use std::net::Ipv4Addr;
 use std::vec;
 
 pub const CONNECT_DEVICE_PATH: &str = "connect";
@@ -108,7 +108,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
         if let Some(name) = esp_builder.name {
             spawn(async move {
-                let res = set_server_name(&esp_builder.id, &name).await;
+                let _res = set_server_name(&esp_builder.id, &name).await;
                 match is_connect_new_device {
                     true => router.push(Route::DeviceWifiSetupView {
                         id: esp_signal().id,
@@ -170,6 +170,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     }
 }
 
+// Device discovery is not possible for web target since WASM does not support sending UDP broadcasts
 #[cfg(target_family = "wasm")]
 fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
     rsx! {}
@@ -185,7 +186,7 @@ fn render_device_discovery(
     use std::collections::BTreeMap;
 
     let mut discovered_esps_ip_to_name: Signal<BTreeMap<String, String>> =
-        use_signal(|| BTreeMap::new());
+        use_signal(BTreeMap::new);
     let mut searching: Signal<bool> = use_signal(|| false);
     let mut error: Signal<Option<String>> = use_signal(|| None);
 
