@@ -11,7 +11,7 @@ use crate::components::error_handling::{render_error_view, render_errors, render
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{
-    retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
+    retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
 };
 use crate::Route;
@@ -79,7 +79,7 @@ fn render_view(
     let new_id: Signal<Option<f32>> =
         use_signal(|| Some(f32::from(pump_builder_signal().id.unwrap_or_default())));
     let id_input_params =
-        ValidatedFloatInputParameters::new(t!("EditEspDevice_Id").to_string(), new_id)
+        ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), new_id)
             .min(0.0)
             .step("1".to_string())
             .clone();
@@ -91,7 +91,7 @@ fn render_view(
             .clone();
 
     let new_throughput: Signal<Option<f32>> = use_signal(|| pump_builder_signal().throughput);
-    let throughput_input_params = ValidatedFloatInputParameters::new(
+    let throughput_input_params = ValidatedNumberInputParameters::new(
         t!("EditSimplePump_Throughput").to_string(),
         new_throughput,
     )
@@ -102,7 +102,7 @@ fn render_view(
     let new_pin_num: Signal<Option<f32>> =
         use_signal(|| Some(f32::from(pump_builder_signal().pin_num.unwrap_or_default())));
     let pin_num_input_params =
-        ValidatedFloatInputParameters::new(t!("EditEspDevice_PinNumber").to_string(), new_pin_num)
+        ValidatedNumberInputParameters::new(t!("EditEspDevice_PinNumber").to_string(), new_pin_num)
             .min(0.0)
             .step("1".to_string())
             .clone();
@@ -138,13 +138,13 @@ fn render_view(
 
             form { class: "view-content form-content", onsubmit: save,
 
-                ValidatedFloatInput { parameters: id_input_params }
+                ValidatedNumberInput { parameters: id_input_params }
                 ValidatedTextInput { parameters: name_input_params }
-                ValidatedFloatInput { parameters: throughput_input_params }
-                ValidatedFloatInput { parameters: pin_num_input_params }
+                ValidatedNumberInput { parameters: throughput_input_params }
+                ValidatedNumberInput { parameters: pin_num_input_params }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
-            
+
             }
         }
     }
