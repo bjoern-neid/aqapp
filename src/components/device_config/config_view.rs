@@ -1,8 +1,17 @@
 use crate::backend::communication::configuration::get_config_devices;
-use crate::backend::persistency::esp::Esp;
-use crate::components::error_handling::{render_error, render_loading_indicator};
+use crate::backend::persistency::aquarium::is_storage_loaded;
+use crate::backend::persistency::device_config::{
+    get_device_config, get_device_configs_from_context, save_device_config,
+};
+use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::components::error_handling::{
+    render_error, render_error_view, render_load_screen, render_loading_indicator,
+};
 use crate::components::persistency::EspSelect;
+use crate::components::EditSimplePumpView;
+use crate::Route;
 use aqlib::schemas::devices::simple_pump::SimplePump;
+use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -18,29 +27,44 @@ TODO:
 */
 
 #[component]
-pub fn DeviceConfigView() -> Element {
-    let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
-    let mut is_loading = use_signal(|| false);
-    let mut simple_pumps: Signal<Vec<SimplePump>> = use_signal(Vec::new);
-    let mut error: Signal<Option<String>> = use_signal(|| None);
+pub fn DeviceConfigView(esp_id: String) -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    return render_view(esp_id);
+}
 
+fn render_view(esp_id: String) -> Element {
+    let router = router();
+    let mut is_loading = use_signal(|| false);
+    let mut error: Signal<Option<String>> = use_signal(|| None);
+    let mut current_config: Signal<Option<Devices>> = use_signal(|| None);
+
+    let esp = get_esp(&esp_id);
+    let mut selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
+    let mut saved_configs = get_device_configs_from_context();
+
+    is_loading.set(true);
     use_effect(move || {
-        if let Some(esp) = selected_esp() {
-            is_loading.set(true);
-            spawn(async move {
-                match get_config_devices(esp.id).await {
-                    Ok(config) => {
-                        simple_pumps.set(config.simple_pumps);
-                        error.set(None);
-                    }
-                    Err(err) => {
-                        error.set(Some(err));
-                        simple_pumps.set(Vec::new());
-                    }
-                }
-                is_loading.set(false);
-            });
+        if selected_esp().is_none() {
+            return;
         }
+
+        spawn(async move {
+            let esp_id = selected_esp().unwrap().id;
+            match get_config_devices(esp_id.clone()).await {
+                Ok(config) => {
+                    current_config.set(Some(config.clone()));
+                    error.set(None);
+                    save_device_config(&esp_id, &config, &mut saved_configs);
+                }
+                Err(err) => {
+                    current_config.set(None);
+                    error.set(Some(err));
+                }
+            }
+            is_loading.set(false);
+        });
     });
 
     rsx! {
@@ -53,27 +77,37 @@ pub fn DeviceConfigView() -> Element {
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_error(error())}
 
-                label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
+                if current_config().is_some() {
+                    label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
 
-                table {
-                    tr {
-                        th { {t!("DeviceConfig_Id")} }
-                        th { {t!("DeviceConfig_PinNumber")} }
-                        th { {t!("DeviceConfig_Actions")} }
-                    }
-                    for pump in simple_pumps().into_iter() {
+                    table {
                         tr {
-                            td { class: "table-cell-text", "{pump.id}" }
-                            td { class: "table-cell-text",
-                                "{pump.pin_num.map(|pin| pin.to_string()).unwrap_or(\"-\".to_string())}"
-                            }
-                            td {
-                                div { class: "table-cell-content",
-                                    button { class: "button button-small primary-button",
-                                        {t!("DeviceConfig_Edit")}
-                                    }
-                                    button { class: "button button-small button-red",
-                                        {t!("DeviceConfig_Remove")}
+                            th { {t!("DeviceConfig_Id")} }
+                            th { {t!("DeviceConfig_PinNumber")} }
+                            th { {t!("DeviceConfig_Actions")} }
+                        }
+                        for pump in current_config().unwrap().simple_pumps.into_iter() {
+                            tr {
+                                td { class: "table-cell-text", "{pump.id}" }
+                                td { class: "table-cell-text",
+                                    "{pump.pin_num.map(|pin| pin.to_string()).unwrap_or(\"-\".to_string())}"
+                                }
+                                td {
+                                    div { class: "table-cell-content",
+                                        button {
+                                            class: "button button-small primary-button",
+                                            onclick: move |_| {
+                                                router
+                                                    .push(Route::EditSimplePumpView {
+                                                        esp_id: selected_esp().unwrap().id,
+                                                        simple_pump_id: pump.id.to_string(),
+                                                    });
+                                            },
+                                            {t!("DeviceConfig_Edit")}
+                                        }
+                                        button { class: "button button-small button-red",
+                                            {t!("DeviceConfig_Remove")}
+                                        }
                                     }
                                 }
                             }

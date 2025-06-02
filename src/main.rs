@@ -2,6 +2,7 @@ mod backend;
 mod components;
 use aqlib::*;
 use backend::persistency::aquarium::init_aquariums_context;
+use backend::persistency::device_config::init_device_configs_context;
 use backend::persistency::esp::init_esps_context;
 use components::error_handling::render_error_view;
 use components::*;
@@ -29,9 +30,15 @@ enum Route {
     #[route("/loadcfg")]
     LoadConfig,
 
-    #[route("/device-config")]
-    DeviceConfigView,
-
+    #[nest("/device-config")]
+    #[route("/:esp_id")]
+    DeviceConfigView { esp_id: String },
+    #[route("/:esp_id/simplepump/:simple_pump_id")]
+    EditSimplePumpView {
+        esp_id: String,
+        simple_pump_id: String,
+    },
+    #[end_nest]
     #[route("/actions")]
     ActionsView,
 
@@ -52,6 +59,7 @@ fn main() {
 fn App() -> Element {
     init_aquariums_context();
     init_esps_context();
+    init_device_configs_context();
 
     rsx! {
         document::Stylesheet { href: CSS }

@@ -26,7 +26,9 @@ pub fn NavBar() -> Element {
     };
     let device_config = move |_| {
         toggle_expand_menu();
-        router.push(Route::DeviceConfigView);
+        router.push(Route::DeviceConfigView {
+            esp_id: "default".to_string(),
+        });
     };
     let loadCfg = move |_| {
         toggle_expand_menu();

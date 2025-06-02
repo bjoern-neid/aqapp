@@ -9,6 +9,7 @@ dependencies = [
  "aqlib",
  "dioxus",
  "dioxus-sdk",
+ "num-traits",
  "once_cell",
  "openssl",
  "rust-i18n",
