@@ -116,8 +116,15 @@ fn render_view(
         builder.throughout(new_throughput().unwrap_or_default());
         builder.pin_num(new_pin_num().map(|pin| pin as u8));
         let simple_pump = builder.build();
+        let old_pump_index = device_config
+            .simple_pumps
+            .iter()
+            .position(|pump| pump.id == pump_id_u16);
+        if let Some(idx) = old_pump_index {
+            device_config.simple_pumps.remove(idx);
+        }
         device_config.simple_pumps.push(simple_pump);
-        save_device_config(&esp_id, &mut device_config, &mut saved_configs);
+        save_device_config(&esp_id, &device_config, &mut saved_configs);
         router.push(Route::DeviceConfigView {
             esp_id: { esp_id.clone() },
         });
