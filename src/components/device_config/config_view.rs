@@ -122,6 +122,15 @@ fn render_view(esp_id: String) -> Element {
                                             {t!("DeviceConfig_Edit")}
                                         }
                                         button { class: "button button-small button-red",
+                                            onclick: move |_| {
+                                                let config = current_config();
+                                                let pumps = current_config().map(|cfg| cfg.simple_pumps);
+                                                let pump_index = pumps.iter().flatten().position(|x| x.id == pump.id);
+                                                if let (Some(mut config), Some(index)) = (config, pump_index) {
+                                                    config.simple_pumps.remove(index);
+                                                    save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
+                                                }
+                                            },
                                             {t!("DeviceConfig_Remove")}
                                         }
                                     }
