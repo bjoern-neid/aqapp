@@ -44,12 +44,12 @@ fn render_view(esp_id: String) -> Element {
     let mut selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
-    is_loading.set(true);
     use_effect(move || {
         if selected_esp().is_none() {
             return;
         }
 
+        is_loading.set(true);
         spawn(async move {
             let esp_id = selected_esp().unwrap().id;
             match get_config_devices(esp_id.clone()).await {
