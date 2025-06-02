@@ -70,7 +70,7 @@ fn render_view(
     simple_pump_builder: SimplePumpBuilder,
     mut device_config: Devices,
 ) -> Element {
-    let pump_id_u16 = simple_pump_id.parse::<u16>()?;
+    let pump_id_u16 = simple_pump_id.parse::<u16>().ok();
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
 
@@ -116,13 +116,16 @@ fn render_view(
         builder.throughout(new_throughput().unwrap_or_default());
         builder.pin_num(new_pin_num().map(|pin| pin as u8));
         let simple_pump = builder.build();
-        let old_pump_index = device_config
-            .simple_pumps
-            .iter()
-            .position(|pump| pump.id == pump_id_u16);
-        if let Some(idx) = old_pump_index {
-            device_config.simple_pumps.remove(idx);
+        if let Some(original_pump_id) = pump_id_u16 {
+            let old_pump_index = device_config
+                .simple_pumps
+                .iter()
+                .position(|pump| pump.id == original_pump_id);
+            if let Some(idx) = old_pump_index {
+                device_config.simple_pumps.remove(idx);
+            }
         }
+
         device_config.simple_pumps.push(simple_pump);
         save_device_config(&esp_id, &device_config, &mut saved_configs);
         router.push(Route::DeviceConfigView {

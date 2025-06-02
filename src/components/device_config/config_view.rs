@@ -8,7 +8,7 @@ use crate::components::error_handling::{
     render_error, render_error_view, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
-use crate::components::EditSimplePumpView;
+use crate::components::{EditSimplePumpView, ADD_PUMP_PATH};
 use crate::Route;
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
@@ -95,6 +95,14 @@ fn render_view(esp_id: String) -> Element {
 
                 if current_config().is_some() {
                     label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
+
+                    button {
+                        class: "button primary-button button-small",
+                        onclick: move |_| {
+                            router.push(Route::EditSimplePumpView { esp_id: selected_esp().unwrap().id, simple_pump_id: ADD_PUMP_PATH.to_string() });
+                        },
+                        {t!("DeviceConfig_AddDevice")}
+                    }
 
                     table {
                         tr {
