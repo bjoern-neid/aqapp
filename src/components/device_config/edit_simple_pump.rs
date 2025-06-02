@@ -76,11 +76,10 @@ fn render_view(
 
     let pump_builder_signal = use_signal(|| simple_pump_builder);
 
-    let new_id: Signal<Option<f32>> =
-        use_signal(|| Some(f32::from(pump_builder_signal().id.unwrap_or_default())));
+    let new_id: Signal<Option<u16>> = use_signal(|| pump_builder_signal().id);
     let id_input_params =
         ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), new_id)
-            .min(0.0)
+            .min(0)
             .step("1".to_string())
             .clone();
 
@@ -99,22 +98,21 @@ fn render_view(
     .step("1".to_string())
     .clone();
 
-    let new_pin_num: Signal<Option<f32>> =
-        use_signal(|| Some(f32::from(pump_builder_signal().pin_num.unwrap_or_default())));
+    let new_pin_num: Signal<Option<u8>> = use_signal(|| pump_builder_signal().pin_num);
     let pin_num_input_params =
         ValidatedNumberInputParameters::new(t!("EditEspDevice_PinNumber").to_string(), new_pin_num)
-            .min(0.0)
+            .min(0)
             .step("1".to_string())
             .clone();
 
     let save = move |_| {
         let mut builder = pump_builder_signal();
-        builder.id(new_id().unwrap() as u16);
+        builder.id(new_id().unwrap_or_default());
         if let Some(name) = new_name() {
             builder.name(name);
         }
         builder.throughout(new_throughput().unwrap_or_default());
-        builder.pin_num(new_pin_num().map(|pin| pin as u8));
+        builder.pin_num(new_pin_num());
         let simple_pump = builder.build();
         if let Some(original_pump_id) = pump_id_u16 {
             let old_pump_index = device_config
@@ -144,7 +142,7 @@ fn render_view(
                 ValidatedNumberInput { parameters: pin_num_input_params }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
-
+            
             }
         }
     }
