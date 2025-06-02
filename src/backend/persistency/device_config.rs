@@ -7,7 +7,6 @@ use aqlib::schemas::devices::Devices;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use std::collections::HashMap;
-use uuid::fmt::Simple;
 
 /// Initializes a persistent signal containing a map from [Esp::id] to the locally edited [Devices].
 /// To ensure the signal is available anywhere in the app using [use_context_provider], the function must be called in the root Dioxus component.

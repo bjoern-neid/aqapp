@@ -5,12 +5,11 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esp, Esp};
 use crate::components::error_handling::{
-    render_error, render_error_view, render_load_screen, render_loading_indicator,
+    render_error, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
-use crate::components::{EditSimplePumpView, ADD_PUMP_PATH};
+use crate::components::ADD_PUMP_PATH;
 use crate::Route;
-use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -87,13 +86,13 @@ fn render_view(esp_id: String) -> Element {
             }
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
-            match upload_device_config(current_config().unwrap(), esp_id.clone()).await {
+            match upload_device_config(&current_config().unwrap(), &esp_id).await {
                 Ok(()) => {
                     current_config.set(None);
                     delete_device_config(&esp_id, &mut saved_configs);
                     error.set(None);
                 }
-                Err(err) => error.set(Some(err)),
+                Err(_err) => error.set(Some(t!("DeviceConfig_ErrorUploadingToESP").to_string())),
             }
             is_uploading.set(false);
         });

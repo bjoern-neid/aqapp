@@ -4,16 +4,15 @@ use aqlib::*;
 use dioxus::logger::tracing;
 use rust_i18n::t;
 
-pub async fn load_config(config_input: String, mut esp: Esp) {
+pub async fn load_config(config_input: String, esp: Esp) {
     dioxus::logger::tracing::info!("load_config function entered");
     dioxus::logger::tracing::info!("{config_input}");
     match serde_json::from_str::<aqlib::schemas::devices::Devices>(&config_input) {
         Ok(device_config) => {
             tracing::info!("Ok");
             dioxus::logger::tracing::info!("Device Config Parsed: {:?}", device_config);
-            let aq_server: std::sync::MutexGuard<'_, AQServer> = esp.get_instance().lock().unwrap();
 
-            match aq_server.post_config_devices(&device_config).await {
+            match upload_device_config(&device_config, &esp.id).await {
                 Ok(_) => tracing::info!("Post config dev ok{:?}", device_config),
                 Err(e) => eprintln!("Failed dev conf: {}", e),
             }
@@ -25,7 +24,7 @@ pub async fn load_config(config_input: String, mut esp: Esp) {
     }
 }
 
-pub async fn upload_device_config(config: Devices, esp_id: String) -> Result<(), String> {
+pub async fn upload_device_config(config: &Devices, esp_id: &str) -> Result<(), String> {
     if let Some(mut esp) = get_esp(&esp_id) {
         return esp
             .get_instance()
