@@ -25,6 +25,20 @@ pub async fn load_config(config_input: String, mut esp: Esp) {
     }
 }
 
+pub async fn upload_device_config(config: Devices, esp_id: String) -> Result<(), String> {
+    if let Some(mut esp) = get_esp(&esp_id) {
+        return esp
+            .get_instance()
+            .lock()
+            .unwrap()
+            .post_config_devices(&config)
+            .await
+            .map_err(|err| err.to_string());
+    }
+    let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+    return Err(error_msg);
+}
+
 pub async fn get_config_devices(esp_id: String) -> Result<Devices, String> {
     dioxus::logger::tracing::info!("get_config_devices function entered");
 

@@ -1,7 +1,7 @@
-use crate::backend::communication::configuration::get_config_devices;
+use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::aquarium::is_storage_loaded;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config,
+    delete_device_config, get_device_config, get_device_configs_from_context, save_device_config,
 };
 use crate::backend::persistency::esp::{get_esp, Esp};
 use crate::components::error_handling::{
@@ -44,6 +44,8 @@ fn render_view(esp_id: String) -> Element {
     let mut selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
+    let mut is_uploading = use_signal(|| false);
+
     use_effect(move || match selected_esp() {
         Some(esp) => {
             let saved_config = get_device_config(&esp.id, &saved_configs);
@@ -74,6 +76,26 @@ fn render_view(esp_id: String) -> Element {
                 }
             }
             is_loading.set(false);
+        });
+    };
+
+    let upload_config_to_esp = move |_| {
+        spawn(async move {
+            let esp = selected_esp();
+            if esp.is_none() {
+                return;
+            }
+            is_uploading.set(true);
+            let esp_id = esp.unwrap().id;
+            match upload_device_config(current_config().unwrap(), esp_id.clone()).await {
+                Ok(()) => {
+                    current_config.set(None);
+                    delete_device_config(&esp_id, &mut saved_configs);
+                    error.set(None);
+                }
+                Err(err) => error.set(Some(err)),
+            }
+            is_uploading.set(false);
         });
     };
 
@@ -145,6 +167,13 @@ fn render_view(esp_id: String) -> Element {
                                 }
                             }
                         }
+                    }
+
+                    {render_loading_indicator(is_uploading(), t!("DeviceConfig_UploadingConfig").as_ref())}
+                    button {
+                        class: "button primary-button",
+                        onclick: upload_config_to_esp,
+                        {t!("DeviceConfig_UploadToESP")}
                     }
                 }
             }

@@ -51,11 +51,10 @@ pub fn save_device_config(
 }
 
 /// Delete the locally saved device config of the [Esp] with the given id if it exists.
-pub fn delete_device_config(esp_id: &str) {
-    let mut configs_signal = get_device_configs_from_context();
-    let mut configs = get_existing_device_configs();
+pub fn delete_device_config(esp_id: &str, signal: &mut Signal<HashMap<String, Devices>>) {
+    let mut configs = signal();
     configs.remove(esp_id);
-    configs_signal.set(configs);
+    signal.set(configs);
 }
 
 #[derive(Clone)]
