@@ -44,7 +44,17 @@ fn render_view(esp_id: String) -> Element {
     let mut selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
-    use_effect(move || {
+    use_effect(move || match selected_esp() {
+        Some(esp) => {
+            let saved_config = get_device_config(&esp.id, &saved_configs);
+            current_config.set(saved_config);
+        }
+        None => {
+            current_config.set(None);
+        }
+    });
+
+    let load_config_from_esp = move |_| {
         if selected_esp().is_none() {
             return;
         }
@@ -65,7 +75,7 @@ fn render_view(esp_id: String) -> Element {
             }
             is_loading.set(false);
         });
-    });
+    };
 
     rsx! {
         div { class: "view-container",
@@ -76,6 +86,12 @@ fn render_view(esp_id: String) -> Element {
 
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_error(error())}
+
+                button {
+                    class: "button primary-button",
+                    onclick: load_config_from_esp,
+                    {t!("DeviceConfig_LoadConfigFromEsp")}
+                }
 
                 if current_config().is_some() {
                     label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
