@@ -23,6 +23,9 @@ TODO:
 - Use device id to identify pump / demultiplexer in edit view - URL e.g. "/device-config/[esp-id]/simplepump/[pump-id]"
 - When adding new device, use "/simplepump/add" and append to device config on clicking confirm on edit page - do not yet deal with validating unique ids
 - Use select for pin number instead of input field? Depends if number of pins shall be fixed
+
+- How to validate device ids?
+- Extract inputs for id, name and pin number of device to separate component (present for all device types) - retrieve set values from signal in component's props
 */
 
 #[component]

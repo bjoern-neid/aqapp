@@ -14,6 +14,7 @@ use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
 };
+use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters};
 use crate::Route;
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
@@ -76,18 +77,10 @@ fn render_view(
 
     let pump_builder_signal = use_signal(|| simple_pump_builder);
 
-    let new_id: Signal<Option<u16>> = use_signal(|| pump_builder_signal().id);
-    let id_input_params =
-        ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), new_id)
-            .min(0)
-            .step("1".to_string())
-            .clone();
-
-    let new_name: Signal<Option<String>> = use_signal(|| pump_builder_signal().name);
-    let name_input_params =
-        ValidatedTextInputParameters::new(t!("EditEspDevice_Name").to_string(), new_name)
-            .required(false)
-            .clone();
+    let base_attributes_input_params = DeviceBaseAttributesInputParameters::new(
+        pump_builder_signal().id,
+        pump_builder_signal().name,
+    );
 
     let new_throughput: Signal<Option<f32>> = use_signal(|| pump_builder_signal().throughput);
     let throughput_input_params = ValidatedNumberInputParameters::new(
@@ -107,8 +100,8 @@ fn render_view(
 
     let save = move |_| {
         let mut builder = pump_builder_signal();
-        builder.id(new_id().unwrap_or_default());
-        if let Some(name) = new_name() {
+        builder.id((base_attributes_input_params.id)().unwrap_or_default());
+        if let Some(name) = (base_attributes_input_params.name)() {
             builder.name(name);
         }
         builder.throughout(new_throughput().unwrap_or_default());
@@ -136,8 +129,7 @@ fn render_view(
 
             form { class: "view-content form-content", onsubmit: save,
 
-                ValidatedNumberInput { parameters: id_input_params }
-                ValidatedTextInput { parameters: name_input_params }
+                DeviceBaseAttributesInput { parameters: base_attributes_input_params }
                 ValidatedNumberInput { parameters: throughput_input_params }
                 ValidatedNumberInput { parameters: pin_num_input_params }
 
