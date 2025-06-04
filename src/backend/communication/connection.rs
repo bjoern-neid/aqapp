@@ -129,8 +129,8 @@ pub async fn update_esp_status(esp_id: &str) {
 /// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].
 pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
     let aq_server = AQServer::new(*esp_ip, 2);
-    match aq_server.get_wifi().await {
-        Ok(_wifi_config) => EspStatus::Available,
+    match aq_server.post_server_hello().await {
+        Ok(()) => EspStatus::Available,
         Err(_e) => EspStatus::Unavailable,
     }
 }
