@@ -36,6 +36,70 @@ pub fn DeviceConfigView(esp_id: String) -> Element {
     return render_view(esp_id);
 }
 
+#[component]
+fn SimplePumpsTable(
+    selected_esp: Signal<Option<Esp>>,
+    current_config: Signal<Option<Devices>>,
+) -> Element {
+    let router = router();
+    let mut saved_configs = get_device_configs_from_context();
+
+    rsx! {
+        label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
+
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router.push(Route::EditSimplePumpView { esp_id: selected_esp().unwrap().id, simple_pump_id: ADD_PUMP_PATH.to_string() });
+            },
+            {t!("DeviceConfig_AddDevice")}
+        }
+
+        table {
+            tr {
+                th { {t!("DeviceConfig_Id")} }
+                th { {t!("DeviceConfig_PinNumber")} }
+                th { {t!("DeviceConfig_Actions")} }
+            }
+            for pump in current_config().unwrap().simple_pumps.into_iter() {
+                tr {
+                    td { class: "table-cell-text", "{pump.id}" }
+                    td { class: "table-cell-text",
+                        "{pump.pin_num.map(|pin| pin.to_string()).unwrap_or(\"-\".to_string())}"
+                    }
+                    td {
+                        div { class: "table-cell-content",
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::EditSimplePumpView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            simple_pump_id: pump.id.to_string(),
+                                        });
+                                },
+                                {t!("DeviceConfig_Edit")}
+                            }
+                            button { class: "button button-small button-red",
+                                onclick: move |_| {
+                                    let config = current_config();
+                                    let pumps = current_config().map(|cfg| cfg.simple_pumps);
+                                    let pump_index = pumps.iter().flatten().position(|x| x.id == pump.id);
+                                    if let (Some(mut config), Some(index)) = (config, pump_index) {
+                                        config.simple_pumps.remove(index);
+                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
+                                    }
+                                },
+                                {t!("DeviceConfig_Remove")}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn render_view(esp_id: String) -> Element {
     let router = router();
     let mut is_loading = use_signal(|| false);
@@ -118,58 +182,7 @@ fn render_view(esp_id: String) -> Element {
                 }
 
                 if current_config().is_some() {
-                    label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
-
-                    button {
-                        class: "button primary-button button-small",
-                        onclick: move |_| {
-                            router.push(Route::EditSimplePumpView { esp_id: selected_esp().unwrap().id, simple_pump_id: ADD_PUMP_PATH.to_string() });
-                        },
-                        {t!("DeviceConfig_AddDevice")}
-                    }
-
-                    table {
-                        tr {
-                            th { {t!("DeviceConfig_Id")} }
-                            th { {t!("DeviceConfig_PinNumber")} }
-                            th { {t!("DeviceConfig_Actions")} }
-                        }
-                        for pump in current_config().unwrap().simple_pumps.into_iter() {
-                            tr {
-                                td { class: "table-cell-text", "{pump.id}" }
-                                td { class: "table-cell-text",
-                                    "{pump.pin_num.map(|pin| pin.to_string()).unwrap_or(\"-\".to_string())}"
-                                }
-                                td {
-                                    div { class: "table-cell-content",
-                                        button {
-                                            class: "button button-small primary-button",
-                                            onclick: move |_| {
-                                                router
-                                                    .push(Route::EditSimplePumpView {
-                                                        esp_id: selected_esp().unwrap().id,
-                                                        simple_pump_id: pump.id.to_string(),
-                                                    });
-                                            },
-                                            {t!("DeviceConfig_Edit")}
-                                        }
-                                        button { class: "button button-small button-red",
-                                            onclick: move |_| {
-                                                let config = current_config();
-                                                let pumps = current_config().map(|cfg| cfg.simple_pumps);
-                                                let pump_index = pumps.iter().flatten().position(|x| x.id == pump.id);
-                                                if let (Some(mut config), Some(index)) = (config, pump_index) {
-                                                    config.simple_pumps.remove(index);
-                                                    save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
-                                                }
-                                            },
-                                            {t!("DeviceConfig_Remove")}
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    SimplePumpsTable {selected_esp: selected_esp, current_config: current_config}
 
                     {render_loading_indicator(is_uploading(), t!("DeviceConfig_UploadingConfig").as_ref())}
                     button {
