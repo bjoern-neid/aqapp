@@ -2,6 +2,7 @@
 
 use super::esp::Esp;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
+use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node};
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
@@ -121,6 +122,60 @@ impl SimplePumpBuilder {
             throughput: self.throughput.unwrap_or_default(),
             pin_num: self.pin_num,
             demultiplexer_data: self.demultiplexer_data.clone(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct DS18B20Builder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub pin_num: Option<u8>,
+    pub nodes: Vec<DS18B20Node>,
+}
+
+impl DS18B20Builder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            pin_num: None,
+            nodes: Vec::new(),
+        }
+    }
+
+    pub fn from(sensor: &DS18B20Master) -> Self {
+        Self {
+            id: Some(sensor.id),
+            name: Some(sensor.name.clone()),
+            pin_num: Some(sensor.pin_num),
+            nodes: sensor.nodes.clone(),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn pin_num(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.pin_num = pin_num;
+        self
+    }
+
+    pub fn build(&mut self) -> DS18B20Master {
+        DS18B20Master {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            pin_num: self.pin_num.unwrap_or_default(),
+            nodes: self.nodes.clone(),
             preferred_notification_target_ids: Vec::new(),
             suppress_notifications: false,
         }

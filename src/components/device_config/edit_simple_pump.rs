@@ -1,3 +1,4 @@
+use super::ADD_DEVICE_PATH;
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
@@ -23,8 +24,6 @@ use rust_i18n::t;
 use std::net::Ipv4Addr;
 use validator::ValidateArgs;
 
-pub const ADD_PUMP_PATH: &str = "add";
-
 #[component]
 pub fn EditSimplePumpView(esp_id: String, simple_pump_id: String) -> Element {
     if !is_storage_loaded() {
@@ -33,7 +32,7 @@ pub fn EditSimplePumpView(esp_id: String, simple_pump_id: String) -> Element {
     let mut saved_configs = get_device_configs_from_context();
     match get_device_config(&esp_id, &saved_configs) {
         Some(devices) => {
-            if simple_pump_id == ADD_PUMP_PATH {
+            if simple_pump_id == ADD_DEVICE_PATH {
                 return render_view(esp_id, simple_pump_id, SimplePumpBuilder::new(), devices);
             }
             match get_simple_pump(&simple_pump_id, &devices) {

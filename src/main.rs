@@ -38,6 +38,11 @@ enum Route {
         esp_id: String,
         simple_pump_id: String,
     },
+    #[route("/:esp_id/temp_sensor/:temp_sensor_id")]
+    EditTempSensorView {
+        esp_id: String,
+        temp_sensor_id: String,
+    },
     #[end_nest]
     #[route("/actions")]
     ActionsView,
