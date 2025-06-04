@@ -35,7 +35,6 @@ fn render_view(esp: Esp) -> Element {
     // SSID list
     let mut ssid_list = use_signal(|| Vec::<String>::new());
     let mut selected_ssid = use_signal(|| "".to_string());
-    let selected_ssid_clone = selected_ssid.clone(); // <-- für späteren Zugriff im Button
 
     rsx! {
         div { class: "view-container",
@@ -44,12 +43,12 @@ fn render_view(esp: Esp) -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-                        let mut ssid_list_setter = ssid_list.clone();
+                        ssid_list.set(Vec::new());
                         spawn(async move {
                             response.set(t!("DeviceWifiSetup_ScanningForNetworks").to_string());
                             match scan_wifi(&esp_id()).await {
                                 Ok(ssids) => {
-                                    ssid_list_setter.set(ssids);
+                                    ssid_list.set(ssids);
                                     response.set("WiFi scan completed.".to_string());
                                 }
                                 Err(err_msg) => {
@@ -70,7 +69,7 @@ fn render_view(esp: Esp) -> Element {
                 label { class: "input-label", "Available WiFi Networks:" }
 
                 select {
-                    class: "selectt",
+                    class: "select",
                     onchange: move |event| {
                         selected_ssid.set(event.value());
                     },
@@ -94,7 +93,7 @@ fn render_view(esp: Esp) -> Element {
                 button {
                     onclick: move |_| {
                         let password = wifi_input_clone();
-                        let ssid = selected_ssid_clone();
+                        let ssid = selected_ssid();
                         spawn(async move {
                             match connect_wifi(password, ssid, &esp_id()).await {
                                 Ok(_) => tracing::info!("Wifi Connection is Ok"),
