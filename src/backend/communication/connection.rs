@@ -15,6 +15,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::result::Result::Ok;
 use std::sync::MutexGuard;
 use std::thread;
+use std::time::Duration;
 
 const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 
@@ -136,6 +137,7 @@ pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
 }
 
 /// Tries to discover ESPs on the network and returns the set of IP addresses of the found devices.
+#[cfg(not(target_family = "wasm"))]
 pub async fn search_for_esps() -> Result<HashSet<IpAddr>, APIError> {
     // Spawn task to avoid blocking the UI since AQServer::find_servers itself is not async
     tokio::task::spawn_blocking(AQServer::find_servers)
