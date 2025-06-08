@@ -8,6 +8,7 @@ use rust_i18n::t;
 
 const NO_PIN_SELECTED: u8 = 0;
 
+/// Represents a pin type on the ESP.
 #[derive(Clone, Copy, PartialEq)]
 pub enum PinType {
     Input,
@@ -15,15 +16,16 @@ pub enum PinType {
 }
 
 impl PinType {
+    /// Returns the pin numbers matching the [PinType].
     pub fn get_matching_pins(&self) -> Vec<u8> {
         match self {
             PinType::Input => {
                 let mut input_pins = vec![6, 7];
                 input_pins.extend(PinType::InputOutput.get_matching_pins());
-                return input_pins;
+                input_pins
             }
             PinType::InputOutput => {
-                return vec![
+                vec![
                     8, 9, 10, 11, 12, 13, 14, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 36, 37,
                 ]
             }
@@ -31,6 +33,7 @@ impl PinType {
     }
 }
 
+/// Parameters passed to the [DeviceBaseAttributesInput] component. Allows passing the initial values and retrieving values set in the [DeviceBaseAttributesInput].
 #[derive(Clone, PartialEq)]
 pub struct DeviceBaseAttributesInputParameters {
     pub id: Signal<Option<u16>>,
@@ -55,6 +58,7 @@ impl DeviceBaseAttributesInputParameters {
     }
 }
 
+/// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
     let id_input_params =
