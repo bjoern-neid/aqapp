@@ -16,7 +16,7 @@ use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
 };
-use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters};
+use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
 use crate::Route;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
 use aqlib::schemas::devices::simple_pump::SimplePump;
@@ -81,14 +81,9 @@ fn render_view(
     let base_attributes_input_params = DeviceBaseAttributesInputParameters::new(
         sensor_builder_signal().id,
         sensor_builder_signal().name,
+        sensor_builder_signal().pin_num,
+        PinType::InputOutput,
     );
-
-    let new_pin_num: Signal<Option<u8>> = use_signal(|| sensor_builder_signal().pin_num);
-    let pin_num_input_params =
-        ValidatedNumberInputParameters::new(t!("EditEspDevice_PinNumber").to_string(), new_pin_num)
-            .min(0)
-            .step("1".to_string())
-            .clone();
 
     let save = move |_| {
         let mut builder = sensor_builder_signal();
@@ -96,7 +91,7 @@ fn render_view(
         if let Some(name) = (base_attributes_input_params.name)() {
             builder.name(name);
         }
-        builder.pin_num(new_pin_num());
+        builder.pin_num((base_attributes_input_params.pin_num)());
         let sensor = builder.build();
         if let Some(original_sensor_id) = sensor_id_u16 {
             let old_sensor_index = device_config
@@ -121,10 +116,8 @@ fn render_view(
             form { class: "view-content form-content", onsubmit: save,
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
-                ValidatedNumberInput { parameters: pin_num_input_params }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
-            
             }
         }
     }
