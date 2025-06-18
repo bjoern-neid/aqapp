@@ -427,6 +427,8 @@ select option:hover {
 
 .table-cell-text {
     text-align: center;
+    /* Avoid text overflowing the table cell */
+    word-break: break-all;
 }
 
 .msg {
