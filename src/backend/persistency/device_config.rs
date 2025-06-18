@@ -1,6 +1,7 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
 use super::esp::Esp;
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node};
 use aqlib::schemas::devices::simple_pump::SimplePump;
@@ -178,6 +179,73 @@ impl DS18B20Builder {
             nodes: self.nodes.clone(),
             preferred_notification_target_ids: Vec::new(),
             suppress_notifications: false,
+        }
+    }
+}
+
+/// A builder used to convert a [Demultiplexer] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct DemultiplexerBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub select_pin_nums: Vec<u8>,
+    pub en_pin_num: Option<u8>,
+    pub sig_pin_num: Option<u8>,
+}
+
+impl DemultiplexerBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            select_pin_nums: Vec::new(),
+            en_pin_num: None,
+            sig_pin_num: None,
+        }
+    }
+
+    pub fn from(demultiplexer: &Demultiplexer) -> Self {
+        Self {
+            id: Some(demultiplexer.id),
+            name: Some(demultiplexer.name.clone()),
+            select_pin_nums: demultiplexer.select_pin_nums.clone(),
+            en_pin_num: demultiplexer.en_pin_num,
+            sig_pin_num: Some(demultiplexer.sig_pin_num),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn select_pin_nums(&mut self, select_pin_nums: Vec<u8>) -> &mut Self {
+        self.select_pin_nums = select_pin_nums;
+        self
+    }
+
+    pub fn en_pin_num(&mut self, en_pin_num: Option<u8>) -> &mut Self {
+        self.en_pin_num = en_pin_num;
+        self
+    }
+
+    pub fn sig_pin_num(&mut self, sig_pin_num: u8) -> &mut Self {
+        self.sig_pin_num = Some(sig_pin_num);
+        self
+    }
+
+    pub fn build(&mut self) -> Demultiplexer {
+        Demultiplexer {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            select_pin_nums: self.select_pin_nums.clone(),
+            en_pin_num: self.en_pin_num,
+            sig_pin_num: self.sig_pin_num.unwrap_or_default(),
         }
     }
 }

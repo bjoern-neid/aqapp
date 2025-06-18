@@ -94,13 +94,13 @@ fn render_view(
 
     let save = move |_| {
         let mut builder = pump_builder_signal();
-        builder.id((base_attributes_input_params.id)().unwrap_or_default());
-        if let Some(name) = (base_attributes_input_params.name)() {
+        builder.id((base_attributes_input_params.id_and_name.id)().unwrap_or_default());
+        if let Some(name) = (base_attributes_input_params.id_and_name.name)() {
             builder.name(name);
         }
 
         builder.throughout(new_throughput().unwrap_or_default());
-        builder.pin_num((base_attributes_input_params.pin_num)());
+        builder.pin_num((base_attributes_input_params.pin_parameters.pin_num)());
         let simple_pump = builder.build();
         if let Some(original_pump_id) = pump_id_u16 {
             let old_pump_index = device_config

@@ -90,6 +90,7 @@ fn render_view(esp_id: String) -> Element {
             }
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
+            dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
             match upload_device_config(&current_config().unwrap(), &esp_id).await {
                 Ok(()) => {
                     current_config.set(None);
@@ -121,10 +122,16 @@ fn render_view(esp_id: String) -> Element {
                 }
 
                 if current_config().is_some() {
-                    SimplePumpsTable {selected_esp: selected_esp, current_config: current_config}
-                    TemperatureSensorsTable {selected_esp: selected_esp, current_config: current_config}
+                    SimplePumpsTable { selected_esp, current_config }
+                    TemperatureSensorsTable { selected_esp, current_config }
+                    DemultiplexersTable { selected_esp, current_config }
 
-                    {render_loading_indicator(is_uploading(), t!("DeviceConfig_UploadingConfig").as_ref())}
+                    {
+                        render_loading_indicator(
+                            is_uploading(),
+                            t!("DeviceConfig_UploadingConfig").as_ref(),
+                        )
+                    }
                     button {
                         class: "button primary-button",
                         onclick: upload_config_to_esp,
@@ -136,6 +143,7 @@ fn render_view(esp_id: String) -> Element {
     }
 }
 
+// TODO: Maybe only show name in table and simplify all tables to a single component taking selected esp, current config, route, label and delete closure as params
 #[component]
 fn SimplePumpsTable(
     selected_esp: Signal<Option<Esp>>,
@@ -150,7 +158,11 @@ fn SimplePumpsTable(
         button {
             class: "button primary-button button-small",
             onclick: move |_| {
-                router.push(Route::EditSimplePumpView { esp_id: selected_esp().unwrap().id, simple_pump_id: ADD_DEVICE_PATH.to_string() });
+                router
+                    .push(Route::EditSimplePumpView {
+                        esp_id: selected_esp().unwrap().id,
+                        simple_pump_id: ADD_DEVICE_PATH.to_string(),
+                    });
             },
             {t!("DeviceConfig_AddDevice")}
         }
@@ -180,7 +192,8 @@ fn SimplePumpsTable(
                                 },
                                 {t!("DeviceConfig_Edit")}
                             }
-                            button { class: "button button-small button-red",
+                            button {
+                                class: "button button-small button-red",
                                 onclick: move |_| {
                                     let config = current_config();
                                     let pumps = current_config().map(|cfg| cfg.simple_pumps);
@@ -214,7 +227,11 @@ fn TemperatureSensorsTable(
         button {
             class: "button primary-button button-small",
             onclick: move |_| {
-                router.push(Route::EditTempSensorView { esp_id: selected_esp().unwrap().id, temp_sensor_id: ADD_DEVICE_PATH.to_string() });
+                router
+                    .push(Route::EditTempSensorView {
+                        esp_id: selected_esp().unwrap().id,
+                        temp_sensor_id: ADD_DEVICE_PATH.to_string(),
+                    });
             },
             {t!("DeviceConfig_AddDevice")}
         }
@@ -228,26 +245,96 @@ fn TemperatureSensorsTable(
             for sensor in current_config().unwrap().ds18b20.into_iter() {
                 tr {
                     td { class: "table-cell-text", "{sensor.id}" }
-                    td { class: "table-cell-text",
-                        "{sensor.pin_num}"
-                    }
+                    td { class: "table-cell-text", "{sensor.pin_num}" }
                     td {
                         div { class: "table-cell-content",
                             button {
                                 class: "button button-small primary-button",
                                 onclick: move |_| {
                                     router
-                                        .push(Route::EditTempSensorView { esp_id: selected_esp().unwrap().id, temp_sensor_id: sensor.id.to_string() });
+                                        .push(Route::EditTempSensorView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            temp_sensor_id: sensor.id.to_string(),
+                                        });
                                 },
                                 {t!("DeviceConfig_Edit")}
                             }
-                            button { class: "button button-small button-red",
+                            button {
+                                class: "button button-small button-red",
                                 onclick: move |_| {
                                     let config = current_config();
                                     let sensors = current_config().map(|cfg| cfg.ds18b20);
                                     let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
                                     if let (Some(mut config), Some(index)) = (config, sensor_index) {
                                         config.ds18b20.remove(index);
+                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
+                                    }
+                                },
+                                {t!("DeviceConfig_Remove")}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn DemultiplexersTable(
+    selected_esp: Signal<Option<Esp>>,
+    current_config: Signal<Option<Devices>>,
+) -> Element {
+    let router = router();
+    let mut saved_configs = get_device_configs_from_context();
+
+    rsx! {
+        label { class: "input-label", {t!("DeviceConfig_Demultiplexers")} }
+
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router
+                    .push(Route::EditDemultiplexerView {
+                        esp_id: selected_esp().unwrap().id,
+                        demultiplexer_id: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
+            {t!("DeviceConfig_AddDevice")}
+        }
+
+        table {
+            tr {
+                th { {t!("DeviceConfig_Id")} }
+                th { {t!("DeviceConfig_Actions")} }
+            }
+            for demultiplexer in current_config().unwrap().demultiplexers.into_iter() {
+                tr {
+                    td { class: "table-cell-text", "{demultiplexer.id}" }
+                    td {
+                        div { class: "table-cell-content",
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::EditDemultiplexerView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            demultiplexer_id: demultiplexer.id.to_string(),
+                                        });
+                                },
+                                {t!("DeviceConfig_Edit")}
+                            }
+                            button {
+                                class: "button button-small button-red",
+                                onclick: move |_| {
+                                    let config = current_config();
+                                    let demultiplexers = current_config().map(|cfg| cfg.demultiplexers);
+                                    let demultiplexer_index = demultiplexers
+                                        .iter()
+                                        .flatten()
+                                        .position(|x| x.id == demultiplexer.id);
+                                    if let (Some(mut config), Some(index)) = (config, demultiplexer_index) {
+                                        config.demultiplexers.remove(index);
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },

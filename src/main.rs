@@ -43,6 +43,11 @@ enum Route {
         esp_id: String,
         temp_sensor_id: String,
     },
+    #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
+    EditDemultiplexerView {
+        esp_id: String,
+        demultiplexer_id: String,
+    },
     #[end_nest]
     #[route("/actions")]
     ActionsView,
