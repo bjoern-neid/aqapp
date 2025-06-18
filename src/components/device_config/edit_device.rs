@@ -96,7 +96,6 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
 
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditEspDevice_Name").to_string(), parameters.name)
-            .required(false)
             .clone();
 
     rsx! {
