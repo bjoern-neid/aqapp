@@ -169,16 +169,14 @@ fn SimplePumpsTable(
 
         table {
             tr {
+                th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
-                th { {t!("DeviceConfig_PinNumber")} }
                 th { {t!("DeviceConfig_Actions")} }
             }
             for pump in current_config().unwrap().simple_pumps.into_iter() {
                 tr {
+                    td { class: "table-cell-text", "{pump.name}" }
                     td { class: "table-cell-text", "{pump.id}" }
-                    td { class: "table-cell-text",
-                        "{pump.pin_num.map(|pin| pin.to_string()).unwrap_or(\"-\".to_string())}"
-                    }
                     td {
                         div { class: "table-cell-content",
                             button {
@@ -238,14 +236,14 @@ fn TemperatureSensorsTable(
 
         table {
             tr {
+                th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
-                th { {t!("DeviceConfig_PinNumber")} }
                 th { {t!("DeviceConfig_Actions")} }
             }
             for sensor in current_config().unwrap().ds18b20.into_iter() {
                 tr {
+                    td { class: "table-cell-text", "{sensor.name}" }
                     td { class: "table-cell-text", "{sensor.id}" }
-                    td { class: "table-cell-text", "{sensor.pin_num}" }
                     td {
                         div { class: "table-cell-content",
                             button {
@@ -305,11 +303,13 @@ fn DemultiplexersTable(
 
         table {
             tr {
+                th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
                 th { {t!("DeviceConfig_Actions")} }
             }
             for demultiplexer in current_config().unwrap().demultiplexers.into_iter() {
                 tr {
+                    td { class: "table-cell-text", "{demultiplexer.name}" }
                     td { class: "table-cell-text", "{demultiplexer.id}" }
                     td {
                         div { class: "table-cell-content",
