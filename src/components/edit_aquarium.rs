@@ -2,6 +2,7 @@ use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{get_esps_not_mapped_to_other_aquariums, get_existing_esps};
+use crate::components::commons::Checkbox;
 use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
@@ -192,19 +193,9 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                     ValidatedNumberInput { parameters: volume_input_params }
                 }
 
-                div {
-                    label { r#for: "enter-as-dimensions-checkbox",
-                        {t!("EditAquarium_EnterVolumeAsDimensions")}
-                    }
-                    input {
-                        id: "enter-as-dimensions-checkbox",
-                        r#type: "checkbox",
-                        value: enter_volume_as_dimensions(),
-                        onchange: move |event| {
-                            let checked = event.parsed::<bool>().ok().unwrap();
-                            enter_volume_as_dimensions.set(checked);
-                        },
-                    }
+                Checkbox {
+                    checked: enter_volume_as_dimensions,
+                    label: t!("EditAquarium_EnterVolumeAsDimensions").to_string(),
                 }
 
                 ValidatedNumberInput { parameters: floor_height_input_params }
