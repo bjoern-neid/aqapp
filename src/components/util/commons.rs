@@ -12,7 +12,7 @@ pub fn Checkbox(checked: Signal<bool>, label: String) -> Element {
             input {
                 id: checkbox_id,
                 r#type: "checkbox",
-                value: checked(),
+                checked: checked(),
                 onchange: move |event| {
                     let is_checked = event.parsed::<bool>().ok().unwrap();
                     checked.set(is_checked);
