@@ -3,7 +3,8 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use aqlib::schemas::devices::demultiplexer::Demultiplexer;
+use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
+use dioxus::html::param;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -58,6 +59,7 @@ pub struct DeviceBaseAttributesInputParameters {
     pub id_and_name: DeviceIdAndNameInputParameters,
     pub pin_parameters: PinParameters,
     pub demultiplexer_parameters: DemultiplexerParameters,
+    pub error: Signal<Option<String>>,
 }
 
 impl DeviceBaseAttributesInputParameters {
@@ -78,6 +80,7 @@ impl DeviceBaseAttributesInputParameters {
                 demultiplexer_output_num,
                 available_demultiplexers,
             ),
+            error: use_signal(|| None),
         }
     }
 }
@@ -104,6 +107,7 @@ pub struct DemultiplexerParameters {
     pub demultiplexer_id: Signal<Option<u16>>,
     pub output_num: Signal<Option<u16>>,
     pub available_demultiplexers: Vec<Demultiplexer>,
+    pub demultiplexer_used: Signal<bool>,
 }
 
 impl DemultiplexerParameters {
@@ -116,6 +120,7 @@ impl DemultiplexerParameters {
             demultiplexer_id: use_signal(|| demultiplexer_id),
             output_num: use_signal(|| output_num),
             available_demultiplexers,
+            demultiplexer_used: use_signal(|| demultiplexer_id.is_some()),
         }
     }
 }
@@ -143,31 +148,61 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
     let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
-    let initial_demultiplexer_used =
-        demultiplexer_allowed && (parameters.demultiplexer_parameters.demultiplexer_id)().is_some();
-    let demultiplexer_used = use_signal(|| initial_demultiplexer_used);
 
     // Reset pin num / demultiplexer on checkbox change
-    use_effect(move || match demultiplexer_used() {
-        true => parameters.pin_parameters.pin_num.set(None),
-        false => {
-            parameters
-                .demultiplexer_parameters
-                .demultiplexer_id
-                .set(None);
-            parameters.demultiplexer_parameters.output_num.set(None);
+    use_effect(move || {
+        let current_demux_used = (parameters.demultiplexer_parameters.demultiplexer_used)();
+        match current_demux_used {
+            true => parameters.pin_parameters.pin_num.set(None),
+            false => {
+                parameters
+                    .demultiplexer_parameters
+                    .demultiplexer_id
+                    .set(None);
+                parameters.demultiplexer_parameters.output_num.set(None);
+            }
         }
+    });
+
+    // Update error message
+    use_effect(move || {
+        let pin_num = (parameters.pin_parameters.pin_num)();
+        let demux_id = (parameters.demultiplexer_parameters.demultiplexer_id)();
+        dioxus::logger::tracing::info!(
+            "demux used: {:?}",
+            parameters.demultiplexer_parameters.demultiplexer_used
+        );
+
+        match (parameters.demultiplexer_parameters.demultiplexer_used)() {
+            true => {
+                if demux_id.is_none() {
+                    parameters.error.set(Some(
+                        t!("EditEspDevice_ErrorDemultiplexerRequired").to_string(),
+                    ));
+                    return;
+                }
+            }
+            false => {
+                if pin_num.is_none() {
+                    parameters
+                        .error
+                        .set(Some(t!("EditEspDevice_ErrorPinNumRequired").to_string()));
+                    return;
+                }
+            }
+        }
+        parameters.error.set(None);
     });
 
     rsx! {
         DeviceIdAndNameInput { parameters: parameters.id_and_name }
         if demultiplexer_allowed {
             Checkbox {
-                checked: demultiplexer_used,
+                checked: parameters.demultiplexer_parameters.demultiplexer_used,
                 label: t!("EditEspDevice_ConnectToDemultiplexer").to_string(),
             }
         }
-        if demultiplexer_used() {
+        if (parameters.demultiplexer_parameters.demultiplexer_used)() {
             DemultiplexerDataInput { parameters: parameters.demultiplexer_parameters }
         } else {
             PinNumSelect {

@@ -8,7 +8,9 @@ use crate::backend::persistency::device_config::{
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
 };
-use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
+use crate::components::error_handling::{
+    render_error, render_error_view, render_errors, render_load_screen,
+};
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{
@@ -23,6 +25,7 @@ use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::net::Ipv4Addr;
+use std::rc::Rc;
 use validator::ValidateArgs;
 
 #[component]
@@ -77,6 +80,8 @@ fn render_view(
 
     let pump_builder_signal = use_signal(|| simple_pump_builder);
 
+    let mut custom_error: Signal<Option<String>> = use_signal(|| None);
+
     let base_attributes_input_params = DeviceBaseAttributesInputParameters::new(
         pump_builder_signal().id,
         pump_builder_signal().name,
@@ -101,6 +106,11 @@ fn render_view(
     .clone();
 
     let save = move |_| {
+        if let Some(error) = (base_attributes_input_params.error)() {
+            custom_error.set(Some(error));
+            return;
+        }
+
         let mut builder = pump_builder_signal();
         builder.id((base_attributes_input_params.id_and_name.id)().unwrap_or_default());
         if let Some(name) = (base_attributes_input_params.id_and_name.name)() {
@@ -148,6 +158,8 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+
+                {render_error(custom_error())}
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
                 ValidatedNumberInput { parameters: throughput_input_params }
