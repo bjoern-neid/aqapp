@@ -3,7 +3,9 @@ use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, save_device_config, DemultiplexerBuilder,
 };
-use crate::components::error_handling::{render_error_view, render_load_screen};
+use crate::components::error_handling::{
+    render_error, render_error_view, render_errors, render_load_screen,
+};
 use crate::components::{
     DeviceIdAndNameInput, DeviceIdAndNameInputParameters, PinNumSelect, PinParameters, PinType,
 };
@@ -70,6 +72,8 @@ fn render_view(
 
     let demultiplexer_builder_signal = use_signal(|| demultiplexer_builder.clone());
 
+    let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
+
     let id_and_name_parameters =
         DeviceIdAndNameInputParameters::new(demultiplexer_builder.id, demultiplexer_builder.name);
 
@@ -79,7 +83,20 @@ fn render_view(
     let sig_pin_parameters =
         PinParameters::new(demultiplexer_builder.sig_pin_num, PinType::InputOutput);
 
+    let mut validate = move || {
+        let mut errors: Vec<String> = Vec::new();
+        if (sig_pin_parameters.pin_num)().is_none() {
+            errors.push(t!("EditDemultiplexer_ErrorSignalPinMustBeSet").to_string());
+        }
+        custom_errors.set(errors.clone());
+        errors.is_empty()
+    };
+
     let save = move |_| {
+        if !validate() {
+            return;
+        }
+
         let mut builder = demultiplexer_builder_signal();
         builder.id((id_and_name_parameters.id)().unwrap_or_default());
         if let Some(name) = (id_and_name_parameters.name)() {
@@ -110,6 +127,8 @@ fn render_view(
 
             form { class: "view-content form-content", onsubmit: save,
 
+                {render_errors(custom_errors())}
+
                 DeviceIdAndNameInput { parameters: id_and_name_parameters }
 
                 PinNumSelect {
@@ -117,7 +136,6 @@ fn render_view(
                     label: t!("EditDemultipelxer_EnablePinNumber").to_string(),
                 }
 
-                // TODO: sig pin is required - validate
                 PinNumSelect {
                     parameters: sig_pin_parameters,
                     label: t!("EditDemultipelxer_SignalPinNumber").to_string(),
