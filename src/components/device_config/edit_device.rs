@@ -168,10 +168,6 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
     use_effect(move || {
         let pin_num = (parameters.pin_parameters.pin_num)();
         let demux_id = (parameters.demultiplexer_parameters.demultiplexer_id)();
-        dioxus::logger::tracing::info!(
-            "demux used: {:?}",
-            parameters.demultiplexer_parameters.demultiplexer_used
-        );
 
         match (parameters.demultiplexer_parameters.demultiplexer_used)() {
             true => {

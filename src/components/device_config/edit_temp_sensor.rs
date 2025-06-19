@@ -9,7 +9,9 @@ use crate::backend::persistency::device_config::{
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
 };
-use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
+use crate::components::error_handling::{
+    render_error, render_error_view, render_errors, render_load_screen,
+};
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{
@@ -77,6 +79,7 @@ fn render_view(
     let mut saved_configs = get_device_configs_from_context();
 
     let sensor_builder_signal = use_signal(|| temperature_sensor_builder);
+    let mut custom_error: Signal<Option<String>> = use_signal(|| None);
 
     let base_attributes_input_params = DeviceBaseAttributesInputParameters::new(
         sensor_builder_signal().id,
@@ -89,6 +92,11 @@ fn render_view(
     );
 
     let save = move |_| {
+        if let Some(error) = (base_attributes_input_params.error)() {
+            custom_error.set(Some(error));
+            return;
+        }
+
         let mut builder = sensor_builder_signal();
         builder.id((base_attributes_input_params.id_and_name.id)().unwrap_or_default());
         if let Some(name) = (base_attributes_input_params.id_and_name.name)() {
@@ -117,6 +125,8 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+
+                {render_error(custom_error())}
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
 
