@@ -145,6 +145,18 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
     let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
     let demultiplexer_used = use_signal(|| false);
 
+    // Reset pin num / demultiplexer on checkbox change
+    use_effect(move || match demultiplexer_used() {
+        true => parameters.pin_parameters.pin_num.set(None),
+        false => {
+            parameters
+                .demultiplexer_parameters
+                .demultiplexer_id
+                .set(None);
+            parameters.demultiplexer_parameters.output_num.set(None);
+        }
+    });
+
     rsx! {
         DeviceIdAndNameInput { parameters: parameters.id_and_name }
         if demultiplexer_allowed {
