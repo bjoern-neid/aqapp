@@ -143,7 +143,9 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
     let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
-    let demultiplexer_used = use_signal(|| false);
+    let initial_demultiplexer_used =
+        demultiplexer_allowed && (parameters.demultiplexer_parameters.demultiplexer_id)().is_some();
+    let demultiplexer_used = use_signal(|| initial_demultiplexer_used);
 
     // Reset pin num / demultiplexer on checkbox change
     use_effect(move || match demultiplexer_used() {
