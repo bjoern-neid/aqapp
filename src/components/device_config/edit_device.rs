@@ -182,10 +182,9 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
     let initially_selected_demux_id =
         (parameters.demultiplexer_id)().unwrap_or(NO_DEMULTIPLEXER_SELECTED);
-    let new_output_num = use_signal(|| (parameters.output_num)());
     let output_num_parameters = ValidatedNumberInputParameters::new(
         t!("EditEspDevice_DemultiplexerOutputNumber").to_string(),
-        new_output_num,
+        parameters.output_num,
     )
     .step("1".to_string())
     .clone();
