@@ -79,9 +79,6 @@ fn render_view(
     let sig_pin_parameters =
         PinParameters::new(demultiplexer_builder.sig_pin_num, PinType::InputOutput);
 
-    // TODO: Which kind of pins are allowed for demultiplexer? Use select
-    // TODO: Can pin used by demultiplexer be simultaneously used for other device?
-
     let save = move |_| {
         let mut builder = demultiplexer_builder_signal();
         builder.id((id_and_name_parameters.id)().unwrap_or_default());

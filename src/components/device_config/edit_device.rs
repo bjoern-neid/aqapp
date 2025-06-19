@@ -3,8 +3,7 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
-use dioxus::html::param;
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -143,7 +142,6 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
     }
 }
 
-// TODO: Add demultiplexer, only show if pin type allows use of demultiplexer. Validate if either pin number or demultiplexer data is set (pass error String signal into DeviceBaseAttributesInput)
 /// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {

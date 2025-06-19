@@ -1,32 +1,15 @@
 use super::ADD_DEVICE_PATH;
-use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
-use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, save_device_config, DS18B20Builder,
-    SimplePumpBuilder,
 };
-use crate::backend::persistency::esp::{
-    get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
-};
-use crate::components::error_handling::{
-    render_error, render_error_view, render_errors, render_load_screen,
-};
-use crate::components::input_validation::render_esp_status;
-use crate::components::persistency::AquariumSelect;
-use crate::components::util::input_validation::{
-    retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
-    ValidatedTextInput, ValidatedTextInputParameters,
-};
+use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
 use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
 use crate::Route;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
-use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::net::Ipv4Addr;
-use validator::ValidateArgs;
 
 #[component]
 pub fn EditTempSensorView(esp_id: String, temp_sensor_id: String) -> Element {
