@@ -17,6 +17,7 @@ use crate::components::util::input_validation::{
 };
 use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
 use crate::Route;
+use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
@@ -81,6 +82,13 @@ fn render_view(
         pump_builder_signal().name,
         pump_builder_signal().pin_num,
         PinType::Input,
+        pump_builder_signal()
+            .demultiplexer_data
+            .map(|data| data.demultiplexer_id),
+        pump_builder_signal()
+            .demultiplexer_data
+            .map(|data| data.output_num),
+        device_config.demultiplexers.clone(),
     );
 
     let new_throughput: Signal<Option<f32>> = use_signal(|| pump_builder_signal().throughput);
@@ -101,6 +109,23 @@ fn render_view(
 
         builder.throughout(new_throughput().unwrap_or_default());
         builder.pin_num((base_attributes_input_params.pin_parameters.pin_num)());
+
+        if let Some(demux_id) = (base_attributes_input_params
+            .demultiplexer_parameters
+            .demultiplexer_id)()
+        {
+            let demux_data = DemultiplexerData {
+                demultiplexer_id: demux_id,
+                output_num: (base_attributes_input_params
+                    .demultiplexer_parameters
+                    .output_num)()
+                .unwrap_or_default(),
+            };
+            builder.demultiplexer_data(Some(demux_data));
+        } else {
+            builder.demultiplexer_data(None);
+        }
+
         let simple_pump = builder.build();
         if let Some(original_pump_id) = pump_id_u16 {
             let old_pump_index = device_config

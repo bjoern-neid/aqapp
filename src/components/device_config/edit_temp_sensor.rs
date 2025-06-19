@@ -83,6 +83,9 @@ fn render_view(
         sensor_builder_signal().name,
         sensor_builder_signal().pin_num,
         PinType::InputOutput,
+        None,
+        None,
+        Vec::new(),
     );
 
     let save = move |_| {

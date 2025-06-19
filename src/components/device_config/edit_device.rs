@@ -1,12 +1,15 @@
+use crate::components::commons::Checkbox;
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 
 const NO_PIN_SELECTED: u8 = 0;
+const NO_DEMULTIPLEXER_SELECTED: u16 = u16::MAX;
 
 /// Represents a pin type on the ESP.
 #[derive(Clone, Copy, PartialEq)]
@@ -54,6 +57,7 @@ impl DeviceIdAndNameInputParameters {
 pub struct DeviceBaseAttributesInputParameters {
     pub id_and_name: DeviceIdAndNameInputParameters,
     pub pin_parameters: PinParameters,
+    pub demultiplexer_parameters: DemultiplexerParameters,
 }
 
 impl DeviceBaseAttributesInputParameters {
@@ -62,10 +66,18 @@ impl DeviceBaseAttributesInputParameters {
         name: Option<String>,
         pin_num: Option<u8>,
         required_pin_type: PinType,
+        demultiplexer_id: Option<u16>,
+        demultiplexer_output_num: Option<u16>,
+        available_demultiplexers: Vec<Demultiplexer>,
     ) -> Self {
         Self {
             id_and_name: DeviceIdAndNameInputParameters::new(id, name),
             pin_parameters: PinParameters::new(pin_num, required_pin_type),
+            demultiplexer_parameters: DemultiplexerParameters::new(
+                demultiplexer_id,
+                demultiplexer_output_num,
+                available_demultiplexers,
+            ),
         }
     }
 }
@@ -82,6 +94,28 @@ impl PinParameters {
         Self {
             pin_num: use_signal(|| pin_num),
             required_pin_type,
+        }
+    }
+}
+
+/// Parameters passed to the [DemultiplexerDataInput] component. Allows passing the initial values and retrieving values set in the [PinNDemultiplexerDataInputumSelect].
+#[derive(Clone, PartialEq)]
+pub struct DemultiplexerParameters {
+    pub demultiplexer_id: Signal<Option<u16>>,
+    pub output_num: Signal<Option<u16>>,
+    pub available_demultiplexers: Vec<Demultiplexer>,
+}
+
+impl DemultiplexerParameters {
+    pub fn new(
+        demultiplexer_id: Option<u16>,
+        output_num: Option<u16>,
+        available_demultiplexers: Vec<Demultiplexer>,
+    ) -> Self {
+        Self {
+            demultiplexer_id: use_signal(|| demultiplexer_id),
+            output_num: use_signal(|| output_num),
+            available_demultiplexers,
         }
     }
 }
@@ -108,12 +142,78 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
 /// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
+    let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
+    let demultiplexer_used = use_signal(|| false);
+
     rsx! {
         DeviceIdAndNameInput { parameters: parameters.id_and_name }
-        PinNumSelect {
-            parameters: parameters.pin_parameters,
-            label: t!("EditEspDevice_PinNum").to_string(),
+        if demultiplexer_allowed {
+            Checkbox {
+                checked: demultiplexer_used,
+                label: t!("EditEspDevice_ConnectToDemultiplexer").to_string(),
+            }
         }
+        if demultiplexer_used() {
+            DemultiplexerDataInput { parameters: parameters.demultiplexer_parameters }
+        } else {
+            PinNumSelect {
+                parameters: parameters.pin_parameters,
+                label: t!("EditEspDevice_PinNum").to_string(),
+            }
+        }
+    }
+}
+
+#[component]
+fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
+    let initially_selected_demux_id =
+        (parameters.demultiplexer_id)().unwrap_or(NO_DEMULTIPLEXER_SELECTED);
+    let new_output_num = use_signal(|| (parameters.output_num)());
+    let output_num_parameters = ValidatedNumberInputParameters::new(
+        t!("EditEspDevice_DemultiplexerOutputNumber").to_string(),
+        new_output_num,
+    )
+    .step("1".to_string())
+    .clone();
+
+    rsx! {
+        label { class: "input-label", {t!("EditEspDevice_LabelDemultiplexer")} }
+        select {
+            onchange: move |event| {
+                match event.parsed::<u16>() {
+                    Ok(demux_id) => {
+                        if demux_id != NO_DEMULTIPLEXER_SELECTED {
+                            parameters.demultiplexer_id.set(Some(demux_id))
+                        } else {
+                            parameters.demultiplexer_id.set(None)
+                        }
+                    }
+                    Err(_) => parameters.demultiplexer_id.set(None),
+                }
+            },
+            option { value: NO_DEMULTIPLEXER_SELECTED, {t!("EditEspDevice_LabelSelectDemultiplexer")} }
+            {
+                parameters
+                    .available_demultiplexers
+                    .iter()
+                    .map(|demux| {
+                        let option_text = format!(
+                            "{name} ({id})",
+                            name = demux.name,
+                            id = demux.id,
+                        );
+                        rsx! {
+                            option {
+                                key: "{demux.id}",
+                                value: "{demux.id}",
+                                initial_selected: "{initially_selected_demux_id == demux.id}",
+                                "{option_text}"
+                            }
+                        }
+                    })
+            }
+        }
+        ValidatedNumberInput { parameters: output_num_parameters }
     }
 }
 
