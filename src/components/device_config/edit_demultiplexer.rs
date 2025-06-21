@@ -12,6 +12,7 @@ use crate::components::{
 use crate::Route;
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::Devices;
+use dioxus::html::select;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -83,6 +84,10 @@ fn render_view(
     let sig_pin_parameters =
         PinParameters::new(demultiplexer_builder.sig_pin_num, PinType::InputOutput);
 
+    let additional_select_pin_parameters = PinParameters::new(None, PinType::InputOutput);
+    let additional_select_pin = additional_select_pin_parameters.pin_num;
+    let mut select_pins = use_signal(|| demultiplexer_builder.select_pin_nums);
+
     let mut validate = move || {
         let mut errors: Vec<String> = Vec::new();
         if (sig_pin_parameters.pin_num)().is_none() {
@@ -104,6 +109,7 @@ fn render_view(
         }
         builder.en_pin_num((en_pin_parameters.pin_num)());
         builder.sig_pin_num((sig_pin_parameters.pin_num)().unwrap_or_default());
+        builder.select_pin_nums(select_pins());
         let demultiplexer = builder.build();
         if let Some(original_demultiplexer_id) = demultiplexer_id_u16 {
             let old_demultiplexer_index = device_config
@@ -139,6 +145,52 @@ fn render_view(
                 PinNumSelect {
                     parameters: sig_pin_parameters,
                     label: t!("EditDemultipelxer_SignalPinNumber").to_string(),
+                }
+
+                PinNumSelect {
+                    parameters: additional_select_pin_parameters,
+                    label: t!("EditDemultipelxer_AddSelectPin").to_string(),
+                }
+
+                button {
+                    class: "button primary-button button-small",
+                    r#type: "button",
+                    onclick: move |_| {
+                        if let Some(pin) = additional_select_pin() {
+                            let mut pins = select_pins();
+                            pins.push(pin);
+                            select_pins.set(pins);
+                        }
+                    },
+                    {t!("EditDemultipelxer_AddSelectPin")}
+                }
+
+                label { class: "input-label", {t!("EditDemultiplexer_SelectPins")} }
+
+                table {
+                    tr {
+                        th { {t!("EditDemultiplexer_GpioPin")} }
+                        th { {t!("EditDemultiplexer_GpioPinActions")} }
+                    }
+                    {select_pins().into_iter().map(|pin| rsx! {
+                        tr {
+                            td { class: "table-cell-text", "{pin}" }
+                            td {
+                                div { class: "table-cell-content",
+                                    button {
+                                        class: "button button-small button-red",
+                                        r#type: "button",
+                                        onclick: move |_| {
+                                            let mut pins = select_pins();
+                                            pins.retain(|x| *x != pin);
+                                            select_pins.set(pins);
+                                        },
+                                        {t!("EditDemultiplexer_Remove")}
+                                    }
+                                }
+                            }
+                        }
+                    })}
                 }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
