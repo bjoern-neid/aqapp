@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 
-const NO_PIN_SELECTED: u8 = 0;
+const NO_PIN_SELECTED: u8 = u8::MAX;
 const NO_DEMULTIPLEXER_SELECTED: u16 = u16::MAX;
 
 /// Represents a pin type on the ESP.
