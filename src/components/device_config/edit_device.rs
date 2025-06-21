@@ -19,17 +19,18 @@ pub enum PinType {
 }
 
 impl PinType {
-    /// Returns the pin numbers matching the [PinType].
+    /// Returns the GPIO pin numbers matching the [PinType].
     pub fn get_matching_pins(&self) -> Vec<u8> {
         match self {
             PinType::Input => {
-                let mut input_pins = vec![6, 7];
+                let mut input_pins = vec![34, 35, 36, 39];
                 input_pins.extend(PinType::InputOutput.get_matching_pins());
                 input_pins
             }
             PinType::InputOutput => {
                 vec![
-                    8, 9, 10, 11, 12, 13, 14, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 36, 37,
+                    0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32,
+                    33,
                 ]
             }
         }
@@ -259,7 +260,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
     }
 }
 
-/// Render a select which allows selecting a pin which has a type compatible with `DeviceBaseAttributesInputParameters::required_pin_type`.
+/// Render a select which allows selecting a GPIO pin which has a type compatible with `DeviceBaseAttributesInputParameters::required_pin_type`.
 #[component]
 pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
     let initially_selected_pin = (parameters.pin_num)().unwrap_or(NO_PIN_SELECTED);
@@ -284,12 +285,15 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                     .required_pin_type
                     .get_matching_pins()
                     .iter()
-                    .map(|pin| rsx! {
-                        option {
-                            key: "{pin}",
-                            value: "{pin}",
-                            initial_selected: "{initially_selected_pin == *pin}",
-                            "{pin}"
+                    .map(|pin| {
+                        let pin_label = format!("GPIO {}", pin);
+                        rsx! {
+                            option {
+                                key: "{pin}",
+                                value: "{pin}",
+                                initial_selected: "{initially_selected_pin == *pin}",
+                                "{pin_label}"
+                            }
                         }
                     })
             }
