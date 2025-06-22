@@ -256,6 +256,7 @@ pub struct DemultiplexerPinConfig {
     pub en_pin_num: Signal<Option<u8>>,
     pub sig_pin_num: Signal<Option<u8>>,
     pub select_pins: Signal<Vec<u8>>,
+    pub additional_select_pin: Signal<Option<u8>>,
 }
 
 pub fn get_occupied_pins(
@@ -291,6 +292,9 @@ pub fn get_occupied_pins(
         occupied_pins.push(pin)
     }
     if let Some(pin) = (current_demultiplexer.sig_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    if let Some(pin) = (current_demultiplexer.additional_select_pin)() {
         occupied_pins.push(pin)
     }
     occupied_pins.extend((current_demultiplexer.select_pins)().iter());

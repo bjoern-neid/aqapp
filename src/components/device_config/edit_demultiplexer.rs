@@ -82,11 +82,13 @@ fn render_view(
     let new_en_pin_num = use_signal(|| demultiplexer_builder.en_pin_num);
     let new_sig_pin_num = use_signal(|| demultiplexer_builder.sig_pin_num);
     let mut select_pins = use_signal(|| demultiplexer_builder.select_pin_nums);
+    let additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
     let demux_pin_config = DemultiplexerPinConfig {
         demux_id: demultiplexer_builder.id,
         en_pin_num: new_en_pin_num,
         sig_pin_num: new_sig_pin_num,
         select_pins,
+        additional_select_pin,
     };
     let occupied_pins = get_occupied_pins(&device_config, &demux_pin_config);
 
@@ -95,14 +97,11 @@ fn render_view(
         PinType::InputOutput,
         occupied_pins.clone(),
     );
-
     let sig_pin_parameters = PinParameters::new_with_occupied_pins(
         new_sig_pin_num,
         PinType::InputOutput,
         occupied_pins.clone(),
     );
-
-    let additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
     let additional_select_pin_parameters = PinParameters::new_with_occupied_pins(
         additional_select_pin,
         PinType::InputOutput,
