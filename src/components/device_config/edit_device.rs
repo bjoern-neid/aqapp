@@ -24,8 +24,9 @@ impl PinType {
     pub fn get_matching_pins(&self) -> Vec<u8> {
         match self {
             PinType::Input => {
-                let mut input_pins = vec![34, 35, 36, 39];
-                input_pins.extend(PinType::InputOutput.get_matching_pins());
+                let mut input_pins = PinType::InputOutput.get_matching_pins();
+                // Only input, no output
+                input_pins.extend([34, 35, 36, 39]);
                 input_pins
             }
             PinType::InputOutput => {
