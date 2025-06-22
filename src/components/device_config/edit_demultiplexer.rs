@@ -1,7 +1,8 @@
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config, DemultiplexerBuilder,
+    get_device_config, get_device_configs_from_context, get_occupied_pins, save_device_config,
+    DemultiplexerBuilder, DemultiplexerPinConfig,
 };
 use crate::components::error_handling::{
     render_error, render_error_view, render_errors, render_load_screen,
@@ -78,15 +79,35 @@ fn render_view(
     let id_and_name_parameters =
         DeviceIdAndNameInputParameters::new(demultiplexer_builder.id, demultiplexer_builder.name);
 
-    let en_pin_parameters =
-        PinParameters::new(demultiplexer_builder.en_pin_num, PinType::InputOutput);
-
-    let sig_pin_parameters =
-        PinParameters::new(demultiplexer_builder.sig_pin_num, PinType::InputOutput);
-
-    let additional_select_pin_parameters = PinParameters::new(None, PinType::InputOutput);
-    let additional_select_pin = additional_select_pin_parameters.pin_num;
+    let new_en_pin_num = use_signal(|| demultiplexer_builder.en_pin_num);
+    let new_sig_pin_num = use_signal(|| demultiplexer_builder.sig_pin_num);
     let mut select_pins = use_signal(|| demultiplexer_builder.select_pin_nums);
+    let demux_pin_config = DemultiplexerPinConfig {
+        demux_id: demultiplexer_builder.id,
+        en_pin_num: new_en_pin_num,
+        sig_pin_num: new_sig_pin_num,
+        select_pins,
+    };
+    let occupied_pins = get_occupied_pins(&device_config, &demux_pin_config);
+
+    let en_pin_parameters = PinParameters::new_with_occupied_pins(
+        new_en_pin_num,
+        PinType::InputOutput,
+        occupied_pins.clone(),
+    );
+
+    let sig_pin_parameters = PinParameters::new_with_occupied_pins(
+        new_sig_pin_num,
+        PinType::InputOutput,
+        occupied_pins.clone(),
+    );
+
+    let additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
+    let additional_select_pin_parameters = PinParameters::new_with_occupied_pins(
+        additional_select_pin,
+        PinType::InputOutput,
+        occupied_pins.clone(),
+    );
 
     let mut validate = move || {
         let mut errors: Vec<String> = Vec::new();
@@ -128,6 +149,9 @@ fn render_view(
         });
     };
 
+    // TODO: Add function get_available_pins(device_config, demux_builder) - return I/O pins minus pins occupied by any device / demux minus pins occupied by current demux builder
+    // TODO: Add function get_available_pins(device_config) - return I/O pins minus those occupied by any demux (used for device, not demux)
+    // TODO: PinNumSelect takes Option<availablePins>. In case of only input pin needed, pass None. Otherwise pass Vec populated by new functions
     rsx! {
         div { class: "view-container",
 

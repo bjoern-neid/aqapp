@@ -418,6 +418,10 @@ select option:hover {
     /* Hintergrundfarbe für Hover auf Optionen */
 }
 
+select option:disabled {
+    color: gray;
+}
+
 .table-cell-content {
     display: flex;
     justify-content: center;

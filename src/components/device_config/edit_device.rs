@@ -90,6 +90,7 @@ impl DeviceBaseAttributesInputParameters {
 pub struct PinParameters {
     pub pin_num: Signal<Option<u8>>,
     required_pin_type: PinType,
+    occupied_pins: Vec<u8>,
 }
 
 impl PinParameters {
@@ -97,6 +98,19 @@ impl PinParameters {
         Self {
             pin_num: use_signal(|| pin_num),
             required_pin_type,
+            occupied_pins: Vec::new(),
+        }
+    }
+
+    pub fn new_with_occupied_pins(
+        pin_num: Signal<Option<u8>>,
+        required_pin_type: PinType,
+        occupied_pins: Vec<u8>,
+    ) -> Self {
+        Self {
+            pin_num,
+            required_pin_type,
+            occupied_pins: occupied_pins,
         }
     }
 }
@@ -264,6 +278,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
 #[component]
 pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
     let initially_selected_pin = (parameters.pin_num)().unwrap_or(NO_PIN_SELECTED);
+
     rsx! {
         label { class: "input-label", {label} }
         select {
@@ -291,6 +306,7 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                             option {
                                 key: "{pin}",
                                 value: "{pin}",
+                                disabled: "{parameters.occupied_pins.contains(pin)}",
                                 initial_selected: "{initially_selected_pin == *pin}",
                                 "{pin_label}"
                             }

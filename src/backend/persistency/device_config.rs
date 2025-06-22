@@ -1,6 +1,7 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
 use super::esp::Esp;
+use crate::components::PinType;
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node};
@@ -248,4 +249,51 @@ impl DemultiplexerBuilder {
             sig_pin_num: self.sig_pin_num.unwrap_or_default(),
         }
     }
+}
+
+pub struct DemultiplexerPinConfig {
+    pub demux_id: Option<u16>,
+    pub en_pin_num: Signal<Option<u8>>,
+    pub sig_pin_num: Signal<Option<u8>>,
+    pub select_pins: Signal<Vec<u8>>,
+}
+
+pub fn get_occupied_pins(
+    device_config: &Devices,
+    current_demultiplexer: &DemultiplexerPinConfig,
+) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+
+    device_config
+        .simple_pumps
+        .iter()
+        .filter_map(|pump| pump.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .ds18b20
+        .iter()
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    for demux in device_config.demultiplexers.iter() {
+        if let Some(current_id) = current_demultiplexer.demux_id {
+            if demux.id == current_id {
+                continue;
+            }
+        }
+        if let Some(pin) = demux.en_pin_num {
+            occupied_pins.push(pin);
+        }
+        occupied_pins.push(demux.sig_pin_num);
+        occupied_pins.extend(demux.select_pin_nums.iter());
+    }
+
+    if let Some(pin) = (current_demultiplexer.en_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    if let Some(pin) = (current_demultiplexer.sig_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    occupied_pins.extend((current_demultiplexer.select_pins)().iter());
+
+    occupied_pins
 }
