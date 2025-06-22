@@ -1,8 +1,8 @@
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_occupied_pins, save_device_config,
-    DemultiplexerBuilder, DemultiplexerPinConfig,
+    get_device_config, get_device_configs_from_context, get_pins_occupied_by_any_device,
+    save_device_config, DemultiplexerBuilder, DemultiplexerPinConfig,
 };
 use crate::components::error_handling::{
     render_error, render_error_view, render_errors, render_load_screen,
@@ -90,7 +90,7 @@ fn render_view(
         select_pins,
         additional_select_pin,
     };
-    let occupied_pins = get_occupied_pins(&device_config, &demux_pin_config);
+    let occupied_pins = get_pins_occupied_by_any_device(&device_config, &demux_pin_config);
 
     let en_pin_parameters = PinParameters::new_with_occupied_pins(
         new_en_pin_num,

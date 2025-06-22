@@ -265,10 +265,10 @@ pub struct DemultiplexerPinConfig {
     pub additional_select_pin: Signal<Option<u8>>,
 }
 
-/// Returns all pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another device or demultiplexer.
+/// Returns all GPIO pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another demultiplexer.
 /// * `device_config` The device configuration of the [ESP] currently being edited.
 /// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
-pub fn get_occupied_pins(
+pub fn get_pins_occupied_by_any_device(
     device_config: &Devices,
     current_demultiplexer: &DemultiplexerPinConfig,
 ) -> Vec<u8> {
@@ -286,15 +286,13 @@ pub fn get_occupied_pins(
         .for_each(|pin| occupied_pins.push(pin));
     for demux in device_config.demultiplexers.iter() {
         if let Some(current_id) = current_demultiplexer.demux_id {
+            // Pins of current demultiplexer are handled below
             if demux.id == current_id {
                 continue;
             }
         }
-        if let Some(pin) = demux.en_pin_num {
-            occupied_pins.push(pin);
-        }
-        occupied_pins.push(demux.sig_pin_num);
-        occupied_pins.extend(demux.select_pin_nums.iter());
+        let pins_of_demux = get_pins_occupied_by_demultiplexer(demux);
+        occupied_pins.extend(pins_of_demux.iter());
     }
 
     if let Some(pin) = (current_demultiplexer.en_pin_num)() {
@@ -308,5 +306,30 @@ pub fn get_occupied_pins(
     }
     occupied_pins.extend((current_demultiplexer.select_pins)().iter());
 
+    occupied_pins
+}
+
+/// Returns all GPIO pins occupied by any [Demultiplexer]. Those pins shall not be re-used for another device or demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
+pub fn get_pins_occupied_by_demultiplexers(demultiplexers: Vec<Demultiplexer>) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+
+    demultiplexers
+        .iter()
+        .map(get_pins_occupied_by_demultiplexer)
+        .for_each(|pins| occupied_pins.extend(pins.iter()));
+
+    occupied_pins
+}
+
+/// Returns all GPIO pin numbers occupied by the given [Demultiplexer].
+fn get_pins_occupied_by_demultiplexer(demultiplexer: &Demultiplexer) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+    if let Some(pin) = demultiplexer.en_pin_num {
+        occupied_pins.push(pin);
+    }
+    occupied_pins.push(demultiplexer.sig_pin_num);
+    occupied_pins.extend(demultiplexer.select_pin_nums.iter());
     occupied_pins
 }

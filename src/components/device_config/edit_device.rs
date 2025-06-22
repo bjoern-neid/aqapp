@@ -1,3 +1,4 @@
+use crate::backend::persistency::device_config::get_pins_occupied_by_demultiplexers;
 use crate::components::commons::Checkbox;
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
@@ -72,9 +73,14 @@ impl DeviceBaseAttributesInputParameters {
         demultiplexer_output_num: Option<u16>,
         available_demultiplexers: Vec<Demultiplexer>,
     ) -> Self {
+        let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers.clone());
         Self {
             id_and_name: DeviceIdAndNameInputParameters::new(id, name),
-            pin_parameters: PinParameters::new(pin_num, required_pin_type),
+            pin_parameters: PinParameters::new_with_occupied_pins(
+                use_signal(|| pin_num),
+                required_pin_type,
+                occupied_pins,
+            ),
             demultiplexer_parameters: DemultiplexerParameters::new(
                 demultiplexer_id,
                 demultiplexer_output_num,
