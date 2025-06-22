@@ -274,7 +274,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
     }
 }
 
-/// Render a select which allows selecting a GPIO pin which has a type compatible with `DeviceBaseAttributesInputParameters::required_pin_type`.
+/// Render a select which allows selecting a GPIO pin which has a type compatible with `PinParameters::required_pin_type`.
 #[component]
 pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
     let initially_selected_pin = (parameters.pin_num)().unwrap_or(NO_PIN_SELECTED);

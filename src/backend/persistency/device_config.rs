@@ -251,6 +251,12 @@ impl DemultiplexerBuilder {
     }
 }
 
+/// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
+/// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
+/// * `en_pin_num` The enable pin of the [Demultipelxer].
+/// * `sig_pin_num` The signal pin of the [Demultipelxer].
+/// * `select_pins` The select pins of the [Demultipelxer].
+/// * `additional_select_pin` The currently selected select pin which might not yet have been added to the list of select pins.
 pub struct DemultiplexerPinConfig {
     pub demux_id: Option<u16>,
     pub en_pin_num: Signal<Option<u8>>,
@@ -259,6 +265,9 @@ pub struct DemultiplexerPinConfig {
     pub additional_select_pin: Signal<Option<u8>>,
 }
 
+/// Returns all pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another device or demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
 pub fn get_occupied_pins(
     device_config: &Devices,
     current_demultiplexer: &DemultiplexerPinConfig,
