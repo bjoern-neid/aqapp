@@ -17,6 +17,8 @@ use dioxus::html::select;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+const SELECT_PINS_MIN_LENGTH: usize = 2;
+
 #[component]
 pub fn EditDemultiplexerView(esp_id: String, demultiplexer_id: String) -> Element {
     if !is_storage_loaded() {
@@ -113,6 +115,9 @@ fn render_view(
         if (sig_pin_parameters.pin_num)().is_none() {
             errors.push(t!("EditDemultiplexer_ErrorSignalPinMustBeSet").to_string());
         }
+        if select_pins().len() < SELECT_PINS_MIN_LENGTH {
+            errors.push(t!("EditDemultiplexer_ErrorNotEnoughSelectPins").to_string());
+        }
         custom_errors.set(errors.clone());
         errors.is_empty()
     };
@@ -148,9 +153,6 @@ fn render_view(
         });
     };
 
-    // TODO: Add function get_available_pins(device_config, demux_builder) - return I/O pins minus pins occupied by any device / demux minus pins occupied by current demux builder
-    // TODO: Add function get_available_pins(device_config) - return I/O pins minus those occupied by any demux (used for device, not demux)
-    // TODO: PinNumSelect takes Option<availablePins>. In case of only input pin needed, pass None. Otherwise pass Vec populated by new functions
     rsx! {
         div { class: "view-container",
 
