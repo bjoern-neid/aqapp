@@ -4,13 +4,16 @@ use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
     save_device_config, DS18B20Builder,
 };
+use crate::backend::persistency::error_handling::PersistencyError;
 use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
 use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
 use crate::Route;
+use aqlib::devices;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 #[component]
 pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
@@ -42,11 +45,18 @@ pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
     }
 }
 
-fn render_view(esp_id: String, sensor: DS18B20Master) -> Element {
+fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let router = router();
-    let esp_id_signal = use_signal(|| esp_id.clone());
-    let sensor_signal = use_signal(|| sensor.clone());
     let mut devices_signal = get_device_configs_from_context();
+    let esp_id_signal = use_signal(|| esp_id.clone());
+    let mut sensor_signal = use_signal(|| ds18b20_master.clone());
+
+    // Update sensor_signal to trigger reload of component on change of device config
+    use_effect(move || {
+        let devices = get_device_config(&esp_id, &devices_signal).unwrap();
+        let ds18b20_master = get_ds18b20_master(&ds18b20_master.id.to_string(), &devices).unwrap();
+        sensor_signal.set(ds18b20_master.clone());
+    });
 
     rsx! {
         div { class: "view-container",
@@ -78,7 +88,7 @@ fn render_view(esp_id: String, sensor: DS18B20Master) -> Element {
                                                         router
                                                             .push(Route::EditDS18B20NodeView {
                                                                 esp_id: esp_id_signal(),
-                                                                temp_sensor_id: sensor.id.to_string(),
+                                                                temp_sensor_id: sensor_signal().id.to_string(),
                                                                 node_name: node_name_signal(),
                                                             });
                                                     },
@@ -112,7 +122,7 @@ fn render_view(esp_id: String, sensor: DS18B20Master) -> Element {
                         router
                             .push(Route::EditDS18B20NodeView {
                                 esp_id: esp_id_signal(),
-                                temp_sensor_id: sensor.id.to_string(),
+                                temp_sensor_id: sensor_signal().id.to_string(),
                                 node_name: ADD_DEVICE_PATH.to_string(),
                             });
                     },

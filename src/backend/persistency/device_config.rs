@@ -418,7 +418,6 @@ pub fn replace_ds18b20_master(
 }
 
 // TODO: Updating node name adds additional node instead of replacing
-// TODO: Clicking remove on node removes it but does not update signal - change not visible until page reload
 pub fn remove_ds18b20_node(
     esp_id: &str,
     mut ds18b20_master: DS18B20Master,
