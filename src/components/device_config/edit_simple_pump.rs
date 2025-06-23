@@ -81,6 +81,7 @@ fn render_view(
             .demultiplexer_data
             .map(|data| data.output_num),
         device_config.demultiplexers.clone(),
+        esp_id.clone(),
     );
 
     let new_throughput: Signal<Option<f32>> = use_signal(|| pump_builder_signal().throughput);

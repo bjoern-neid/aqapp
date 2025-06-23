@@ -443,3 +443,21 @@ pub fn remove_ds18b20_node(
     }
     ds18b20_master
 }
+
+/// Returns a [Vec] containing all ids assigned to devices in the given configuration.
+pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
+    let mut existing_ids: Vec<u16> = Vec::new();
+    devices
+        .simple_pumps
+        .iter()
+        .for_each(|pump| existing_ids.push(pump.id));
+    devices
+        .ds18b20
+        .iter()
+        .for_each(|sensor| existing_ids.push(sensor.id));
+    devices
+        .demultiplexers
+        .iter()
+        .for_each(|demux| existing_ids.push(demux.id));
+    existing_ids
+}

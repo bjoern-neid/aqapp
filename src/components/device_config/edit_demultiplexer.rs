@@ -78,8 +78,11 @@ fn render_view(
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
-    let id_and_name_parameters =
-        DeviceIdAndNameInputParameters::new(demultiplexer_builder.id, demultiplexer_builder.name);
+    let id_and_name_parameters = DeviceIdAndNameInputParameters::new(
+        demultiplexer_builder.id,
+        demultiplexer_builder.name,
+        esp_id.clone(),
+    );
 
     let new_en_pin_num = use_signal(|| demultiplexer_builder.en_pin_num);
     let new_sig_pin_num = use_signal(|| demultiplexer_builder.sig_pin_num);
@@ -112,6 +115,9 @@ fn render_view(
 
     let mut validate = move || {
         let mut errors: Vec<String> = Vec::new();
+        if let Some(error) = (id_and_name_parameters.error)() {
+            errors.push(error);
+        }
         if (sig_pin_parameters.pin_num)().is_none() {
             errors.push(t!("EditDemultiplexer_ErrorSignalPinMustBeSet").to_string());
         }

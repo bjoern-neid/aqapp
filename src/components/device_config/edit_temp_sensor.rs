@@ -73,6 +73,7 @@ fn render_view(
         None,
         None,
         Vec::new(),
+        esp_id.clone(),
     );
 
     let save = move |_| {

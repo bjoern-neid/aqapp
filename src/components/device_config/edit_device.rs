@@ -1,12 +1,13 @@
-use crate::backend::persistency::device_config::get_pins_occupied_by_demultiplexers;
+use crate::backend::persistency::device_config::{
+    get_device_config, get_device_configs_from_context, get_existing_device_ids,
+    get_pins_occupied_by_demultiplexers,
+};
 use crate::components::commons::Checkbox;
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
-use dioxus::html::param;
-use dioxus::logger::tracing::info;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -46,13 +47,19 @@ impl PinType {
 pub struct DeviceIdAndNameInputParameters {
     pub id: Signal<Option<u16>>,
     pub name: Signal<Option<String>>,
+    pub esp_id: String,
+    pub original_device_id: Option<u16>,
+    pub error: Signal<Option<String>>,
 }
 
 impl DeviceIdAndNameInputParameters {
-    pub fn new(id: Option<u16>, name: Option<String>) -> Self {
+    pub fn new(id: Option<u16>, name: Option<String>, esp_id: String) -> Self {
         Self {
             id: use_signal(|| id),
             name: use_signal(|| name),
+            esp_id,
+            original_device_id: id,
+            error: use_signal(|| None),
         }
     }
 }
@@ -75,10 +82,11 @@ impl DeviceBaseAttributesInputParameters {
         demultiplexer_id: Option<u16>,
         demultiplexer_output_num: Option<u16>,
         available_demultiplexers: Vec<Demultiplexer>,
+        esp_id: String,
     ) -> Self {
         let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers.clone());
         Self {
-            id_and_name: DeviceIdAndNameInputParameters::new(id, name),
+            id_and_name: DeviceIdAndNameInputParameters::new(id, name, esp_id),
             pin_parameters: PinParameters::new_with_occupied_pins(
                 use_signal(|| pin_num),
                 required_pin_type,
@@ -150,6 +158,7 @@ impl DemultiplexerParameters {
 
 #[component]
 pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Element {
+    let device_configs_signal = get_device_configs_from_context();
     let id_input_params =
         ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), parameters.id)
             .min(0)
@@ -159,6 +168,33 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditEspDevice_Name").to_string(), parameters.name)
             .clone();
+
+    // Validate unique id
+    use_effect(move || {
+        let current_id_option = (parameters.id)();
+        if current_id_option.is_none() {
+            parameters.error.set(None);
+            return;
+        }
+        let current_id = current_id_option.unwrap();
+        if let Some(original_id) = parameters.original_device_id {
+            if original_id == current_id {
+                parameters.error.set(None);
+                return;
+            }
+        }
+
+        if let Some(devices) = get_device_config(&parameters.esp_id, &device_configs_signal) {
+            let existing_ids = get_existing_device_ids(&devices);
+            if existing_ids.contains(&current_id) {
+                parameters.error.set(Some(
+                    t!("EditEspDevice_ErrorIdAlreadyExists", id = current_id).to_string(),
+                ));
+                return;
+            }
+        }
+        parameters.error.set(None);
+    });
 
     rsx! {
         ValidatedNumberInput { parameters: id_input_params }
@@ -191,6 +227,11 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 
     // Update error message
     use_effect(move || {
+        if let Some(error) = (parameters.id_and_name.error)() {
+            parameters.error.set(Some(error));
+            return;
+        }
+
         let pin_num = (parameters.pin_parameters.pin_num)();
         let demux_id = (parameters.demultiplexer_parameters.demultiplexer_id)();
 
