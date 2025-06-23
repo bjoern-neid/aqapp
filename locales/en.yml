@@ -95,6 +95,7 @@ EditDemultiplexer_ErrorNotEnoughSelectPins: "Please choose at least 2 select pin
 EditDs18b20Node_ErrorNodeWithNameDoesNotExist: "No node with the name %{node_name} exists for the given DS18B20 master"
 EditDs18b20Node_Name: "Name"
 EditDs18b20Node_RomCode: "Rom code"
+EditDs18b20Node_ErrorNameAlreadyExists: "A node with the given name already exists for this DS18B20 master"
 ErrorHandling_MsgLoading: "Loading..."
 Esp_StatusUnknown: "Unknown"
 Esp_StatusAvailable: "Available"

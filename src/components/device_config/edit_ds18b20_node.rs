@@ -5,7 +5,9 @@ use crate::backend::persistency::device_config::{
     replace_ds18b20_master, save_device_config, DS18B20Builder, DS18B20NodeBuilder,
 };
 use crate::backend::persistency::error_handling::PersistencyError;
-use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
+use crate::components::error_handling::{
+    render_error, render_error_view, render_errors, render_load_screen,
+};
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
@@ -86,38 +88,56 @@ fn render_view(
     );
 
     let router = router();
-    let mut custom_error: Signal<Option<String>> = use_signal(|| None);
+    let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
+
+    let mut saved_configs = get_device_configs_from_context();
+    let device_config = get_device_config(&esp_id, &saved_configs)
+        .ok_or(PersistencyError::GenericPersistencyError)?;
+    let ds18b20_master = get_ds18b20_master(&temperature_sensor_id, &device_config)
+        .ok_or(PersistencyError::GenericPersistencyError)?;
+    let mut ds18b20_master_signal = use_signal(|| ds18b20_master);
+
+    let mut validate = move || {
+        let mut errors: Vec<String> = Vec::new();
+        if original_node_name() != new_name() {
+            let existing_node_names: Vec<String> = ds18b20_master_signal()
+                .nodes
+                .into_iter()
+                .map(|node| node.name)
+                .collect();
+            if existing_node_names.contains(&new_name().unwrap()) {
+                errors.push(t!("EditDs18b20Node_ErrorNameAlreadyExists").to_string())
+            }
+        }
+        custom_errors.set(errors.clone());
+        errors.is_empty()
+    };
 
     let save = move |_| {
+        if !validate() {
+            return;
+        }
+
         let mut builder = builder_signal();
         builder.name(new_name().unwrap_or_default());
         builder.rom_code(new_rom_code().unwrap_or_default());
         builder.measure_resolution(new_measure_resolution());
         let node = builder.build();
 
-        let mut saved_configs = get_device_configs_from_context();
-        let device_config = get_device_config(&esp_id, &saved_configs)
-            .ok_or(PersistencyError::GenericPersistencyError)?;
-        let mut ds18b20_master = get_ds18b20_master(&temperature_sensor_id, &device_config)
-            .ok_or(PersistencyError::GenericPersistencyError)?;
-
         if let Some(name) = original_node_name() {
-            ds18b20_master =
-                remove_ds18b20_node(&esp_id, ds18b20_master.clone(), name, &mut saved_configs);
+            let updated_master =
+                remove_ds18b20_node(&esp_id, ds18b20_master_signal(), name, &mut saved_configs);
+            ds18b20_master_signal.set(updated_master);
         }
 
-        ds18b20_master.nodes.push(node);
-        replace_ds18b20_master(
-            &esp_id,
-            ds18b20_master.clone(),
-            Some(ds18b20_master.id),
-            &mut saved_configs,
-        );
+        let mut master = ds18b20_master_signal();
+        master.nodes.push(node);
+        replace_ds18b20_master(&esp_id, master.clone(), Some(master.id), &mut saved_configs);
+
         router.push(Route::DS18B20NodesView {
             esp_id: esp_id.clone(),
             temp_sensor_id: temperature_sensor_id.clone(),
         });
-        Ok(())
     };
 
     rsx! {
@@ -125,7 +145,7 @@ fn render_view(
 
             form { class: "view-content form-content", onsubmit: save,
 
-                {render_error(custom_error())}
+                {render_errors(custom_errors())}
 
                 ValidatedTextInput { parameters: name_input_params }
                 ValidatedNumberInput { parameters: rom_code_input_params }
