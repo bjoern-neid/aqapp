@@ -102,7 +102,8 @@ fn render_view(
             .ok_or(PersistencyError::GenericPersistencyError)?;
 
         if let Some(name) = original_node_name() {
-            remove_ds18b20_node(&esp_id, ds18b20_master.clone(), name, &mut saved_configs);
+            ds18b20_master =
+                remove_ds18b20_node(&esp_id, ds18b20_master.clone(), name, &mut saved_configs);
         }
 
         ds18b20_master.nodes.push(node);

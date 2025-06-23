@@ -382,6 +382,7 @@ fn get_pins_occupied_by_demultiplexer(demultiplexer: &Demultiplexer) -> Vec<u8> 
     occupied_pins
 }
 
+/// Returns the [DS18B20Master] with the given id from the `device_config`. If no such master exists, [None] is returned.
 pub fn get_ds18b20_master(temp_sensor_id: &str, device_config: &Devices) -> Option<DS18B20Master> {
     let sensor_id_u16 = temp_sensor_id.parse::<u16>().ok()?;
     device_config
@@ -391,6 +392,7 @@ pub fn get_ds18b20_master(temp_sensor_id: &str, device_config: &Devices) -> Opti
         .cloned()
 }
 
+/// Adds the given [DS18B20Master] to the given ESP. If `old_id` is provided, the master with this id is replaced by the new one.
 pub fn replace_ds18b20_master(
     esp_id: &str,
     ds18b20_master: DS18B20Master,
@@ -417,13 +419,14 @@ pub fn replace_ds18b20_master(
     save_device_config(esp_id, &device_config, signal);
 }
 
-// TODO: Updating node name adds additional node instead of replacing
+/// Remove the DS18B20 node with the given name from the master in the configuration of the given ESP.
+/// Returns the updated [DS18B20Master].
 pub fn remove_ds18b20_node(
     esp_id: &str,
     mut ds18b20_master: DS18B20Master,
     node_name: String,
     signal: &mut Signal<HashMap<String, Devices>>,
-) {
+) -> DS18B20Master {
     dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
     let old_node_idx = ds18b20_master
         .nodes
@@ -438,4 +441,5 @@ pub fn remove_ds18b20_node(
             signal,
         );
     }
+    ds18b20_master
 }
