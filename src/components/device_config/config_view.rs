@@ -5,7 +5,7 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esp, Esp};
 use crate::components::error_handling::{
-    render_error, render_errors, render_load_screen, render_loading_indicator,
+    render_errors, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
 use crate::Route;
@@ -13,22 +13,10 @@ use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
-/*
-TODO:
-- Use LocalStorage for persisting edited device configs
-- Add button to config view to re-load device config from esp - overwrites local changes
-- On successful upload of device config delete local changes, if upload error occurs, keep them
-- When opening config view, check if local version for selected esp is available (if it is, display it)
-- Use device id to identify pump / demultiplexer in edit view - URL e.g. "/device-config/[esp-id]/simplepump/[pump-id]"
-- When adding new device, use "/simplepump/add" and append to device config on clicking confirm on edit page - do not yet deal with validating unique ids
-- Use select for pin number instead of input field? Depends if number of pins shall be fixed
-
-- How to validate device ids?
-- Extract inputs for id, name and pin number of device to separate component (present for all device types) - retrieve set values from signal in component's props
-*/
-
 pub const ADD_DEVICE_PATH: &str = "add";
 
+/// Renders a view allowing to show and edit the [Devices] configuration of all persisted [Esp]s.
+/// * `esp_id` The id of the [Esp] of which the [Devices] shall be shown.
 #[component]
 pub fn DeviceConfigView(esp_id: String) -> Element {
     if !is_storage_loaded() {
@@ -38,13 +26,12 @@ pub fn DeviceConfigView(esp_id: String) -> Element {
 }
 
 fn render_view(esp_id: String) -> Element {
-    let router = router();
     let mut is_loading = use_signal(|| false);
-    let mut errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+    let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut current_config: Signal<Option<Devices>> = use_signal(|| None);
 
     let esp = get_esp(&esp_id);
-    let mut selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
+    let selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
     let mut is_uploading = use_signal(|| false);
@@ -85,7 +72,7 @@ fn render_view(esp_id: String) -> Element {
     let mut validate_config = move || {
         let mut validation_errors: Vec<String> = Vec::new();
         let config_option = current_config();
-        if (config_option.is_none()) {
+        if config_option.is_none() {
             return false;
         }
         let config = config_option.unwrap();
@@ -105,7 +92,7 @@ fn render_view(esp_id: String) -> Element {
             }
         }
         errors.set(validation_errors.clone());
-        return validation_errors.is_empty();
+        validation_errors.is_empty()
     };
 
     let upload_config_to_esp = move |_| {

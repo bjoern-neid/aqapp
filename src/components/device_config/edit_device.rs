@@ -74,6 +74,14 @@ pub struct DeviceBaseAttributesInputParameters {
 }
 
 impl DeviceBaseAttributesInputParameters {
+    /// * `id` The unique id of the device
+    /// * `name` The name of the device
+    /// * ``pin_num` The GPIO pin nubmer of the device (if set)
+    /// * ``required_pin_type` The [PinType] required by the device
+    /// * ``demultiplexer_id` The demultiplexer the device is connected to (if set)
+    /// * ``demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
+    /// * ``available_demultiplexers` The demultiplexers available to be used with the device
+    /// * ``esp_id` The id of the [Esp] the device is connected to
     pub fn new(
         id: Option<u16>,
         name: Option<String>,
@@ -111,6 +119,7 @@ pub struct PinParameters {
 }
 
 impl PinParameters {
+    /// Create a new instance. All pins are available for selection in the respective [PinNumSelect].
     pub fn new(pin_num: Option<u8>, required_pin_type: PinType) -> Self {
         Self {
             pin_num: use_signal(|| pin_num),
@@ -119,6 +128,7 @@ impl PinParameters {
         }
     }
 
+    /// Create a new instance.The `occupied_pins` are not available for selection in the respective [PinNumSelect].
     pub fn new_with_occupied_pins(
         pin_num: Signal<Option<u8>>,
         required_pin_type: PinType,
@@ -127,7 +137,7 @@ impl PinParameters {
         Self {
             pin_num,
             required_pin_type,
-            occupied_pins: occupied_pins,
+            occupied_pins,
         }
     }
 }

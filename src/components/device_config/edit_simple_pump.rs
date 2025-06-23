@@ -15,6 +15,9 @@ use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+/// Renders a view containing input fields to edit a [SimplePump].
+/// * `esp_id` The id of the [Esp] the pump belongs to.
+/// * `simple_pump_id` The id of the pump to be edited. To add a new pump, [ADD_DEVICE_PATH] shall be passed.
 #[component]
 pub fn EditSimplePumpView(esp_id: String, simple_pump_id: String) -> Element {
     if !is_storage_loaded() {

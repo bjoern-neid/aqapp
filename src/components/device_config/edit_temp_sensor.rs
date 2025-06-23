@@ -12,25 +12,23 @@ use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+/// Renders a view containing input fields to edit a [DS18B20Master].
+/// * `esp_id` The id of the [Esp] the device belongs to.
+/// * `temp_sensor_id` The id of the [DS18B20Master] to be edited. To add a new sensor, [ADD_DEVICE_PATH] shall be passed.
 #[component]
 pub fn EditTempSensorView(esp_id: String, temp_sensor_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    let mut saved_configs = get_device_configs_from_context();
+    let saved_configs = get_device_configs_from_context();
     match get_device_config(&esp_id, &saved_configs) {
         Some(devices) => {
             if temp_sensor_id == ADD_DEVICE_PATH {
-                return render_view(esp_id, temp_sensor_id, DS18B20Builder::new(), devices);
+                return render_view(esp_id, temp_sensor_id, DS18B20Builder::new());
             }
             match get_ds18b20_master(&temp_sensor_id, &devices) {
                 Some(sensor) => {
-                    return render_view(
-                        esp_id,
-                        temp_sensor_id,
-                        DS18B20Builder::from(&sensor),
-                        devices,
-                    );
+                    return render_view(esp_id, temp_sensor_id, DS18B20Builder::from(&sensor));
                 }
                 None => {
                     let error_msg = t!(
@@ -56,7 +54,6 @@ fn render_view(
     esp_id: String,
     temperature_sensor_id: String,
     temperature_sensor_builder: DS18B20Builder,
-    mut device_config: Devices,
 ) -> Element {
     let sensor_id_u16 = temperature_sensor_id.parse::<u16>().ok();
     let router = router();

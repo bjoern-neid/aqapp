@@ -2,25 +2,22 @@ use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
-    save_device_config, DS18B20Builder,
 };
-use crate::backend::persistency::error_handling::PersistencyError;
-use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
-use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
+use crate::components::error_handling::{render_error_view, render_load_screen};
 use crate::Route;
-use aqlib::devices;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
-use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::collections::HashMap;
 
+/// Renders a view showing all [DS18B20Node]s of a [DS18B20Master].
+/// * `esp_id` The id of the [Esp] the [DS18B20Master] belongs to.
+/// * `temp_sensor_id` The id of the [DS18B20Master] to be shown.
 #[component]
 pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    let mut saved_configs = get_device_configs_from_context();
+    let saved_configs = get_device_configs_from_context();
     match get_device_config(&esp_id, &saved_configs) {
         Some(devices) => match get_ds18b20_master(&temp_sensor_id, &devices) {
             Some(sensor) => {

@@ -4,27 +4,27 @@ use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_pins_occupied_by_any_device,
     save_device_config, DemultiplexerBuilder, DemultiplexerPinConfig,
 };
-use crate::components::error_handling::{
-    render_error, render_error_view, render_errors, render_load_screen,
-};
+use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::{
     DeviceIdAndNameInput, DeviceIdAndNameInputParameters, PinNumSelect, PinParameters, PinType,
 };
 use crate::Route;
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::Devices;
-use dioxus::html::select;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
 const SELECT_PINS_MIN_LENGTH: usize = 2;
 
+/// Renders a view containing input fields to edit a [Demultiplexer].
+/// * `esp_id` The id of the [Esp] the device belongs to.
+/// * `demultiplexer_id` The id of the [Demultiplexer] to be edited. To add a new demultiplexer, [ADD_DEVICE_PATH] shall be passed.
 #[component]
 pub fn EditDemultiplexerView(esp_id: String, demultiplexer_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    let mut saved_configs = get_device_configs_from_context();
+    let saved_configs = get_device_configs_from_context();
     match get_device_config(&esp_id, &saved_configs) {
         Some(devices) => {
             if demultiplexer_id == ADD_DEVICE_PATH {

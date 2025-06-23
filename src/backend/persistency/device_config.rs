@@ -1,7 +1,5 @@
-//! This module contains structs and functions used to persist ESPs on the user device.
+//! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
-use super::esp::Esp;
-use crate::components::PinType;
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
@@ -59,6 +57,7 @@ pub fn delete_device_config(esp_id: &str, signal: &mut Signal<HashMap<String, De
     signal.set(configs);
 }
 
+/// A builder used to convert a [SimplePump] to a format to display its attributes in a view and vice versa.
 #[derive(Clone)]
 pub struct SimplePumpBuilder {
     pub id: Option<u16>,
@@ -130,6 +129,7 @@ impl SimplePumpBuilder {
     }
 }
 
+/// A builder used to convert a [DS18B20Master] to a format to display its attributes in a view and vice versa.
 #[derive(Clone, Debug)]
 pub struct DS18B20Builder {
     pub id: Option<u16>,
@@ -191,6 +191,7 @@ pub struct DS18B20NodeBuilder {
     pub measure_resolution: MeasureResolution,
 }
 
+/// A builder used to convert a [DS18B20Node] to a format to display its attributes in a view and vice versa.
 impl DS18B20NodeBuilder {
     pub fn new() -> Self {
         Self {

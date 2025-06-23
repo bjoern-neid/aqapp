@@ -73,6 +73,10 @@ impl FromStr for MeasureResolutionDecimalPlaces {
     }
 }
 
+/// Renders a view containing input fields to edit a [DS18B20Node].
+/// * `esp_id` The id of the [Esp] the device belongs to.
+/// * `temp_sensor_id` The id of the [DS18B20Master] the node belongs to.
+/// * `node_name` The name of the [DS18B20Node] to be edited. To add a new node, [ADD_DEVICE_PATH] shall be passed.
 #[component]
 pub fn EditDS18B20NodeView(esp_id: String, temp_sensor_id: String, node_name: String) -> Element {
     if !is_storage_loaded() {
@@ -249,6 +253,7 @@ fn MeasureResolutionSelect(measure_resolution_signal: Signal<MeasureResolution>)
     }
 }
 
+/// Returns the [DS18B20Node] with the given `node_name` from the `ds18b20_master` if present.
 fn get_ds18b20_node(node_name: &str, ds18b20_master: &DS18B20Master) -> Option<DS18B20Node> {
     ds18b20_master
         .nodes

@@ -1,6 +1,7 @@
 use rust_i18n::t;
 use std::fmt::{Display, Formatter};
 
+/// Error types related to the persistent storage
 #[derive(Debug, Clone)]
 pub enum PersistencyError {
     GenericPersistencyError,
