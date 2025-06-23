@@ -5,7 +5,7 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esp, Esp};
 use crate::components::error_handling::{
-    render_error, render_load_screen, render_loading_indicator,
+    render_error, render_errors, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
 use crate::Route;
@@ -40,7 +40,7 @@ pub fn DeviceConfigView(esp_id: String) -> Element {
 fn render_view(esp_id: String) -> Element {
     let router = router();
     let mut is_loading = use_signal(|| false);
-    let mut error: Signal<Option<String>> = use_signal(|| None);
+    let mut errors: Signal<Vec<String>> = use_signal(|| Vec::new());
     let mut current_config: Signal<Option<Devices>> = use_signal(|| None);
 
     let esp = get_esp(&esp_id);
@@ -70,19 +70,48 @@ fn render_view(esp_id: String) -> Element {
             match get_config_devices(esp_id.clone()).await {
                 Ok(config) => {
                     current_config.set(Some(config.clone()));
-                    error.set(None);
+                    errors.set(Vec::new());
                     save_device_config(&esp_id, &config, &mut saved_configs);
                 }
                 Err(err) => {
                     current_config.set(None);
-                    error.set(Some(err));
+                    errors.set(vec![err]);
                 }
             }
             is_loading.set(false);
         });
     };
 
+    let mut validate_config = move || {
+        let mut validation_errors: Vec<String> = Vec::new();
+        let config_option = current_config();
+        if (config_option.is_none()) {
+            return false;
+        }
+        let config = config_option.unwrap();
+        let demultiplexer_ids: Vec<u16> =
+            config.demultiplexers.iter().map(|demux| demux.id).collect();
+        for pump in config.simple_pumps.into_iter() {
+            if let Some(demux_data) = pump.demultiplexer_data {
+                if !demultiplexer_ids.contains(&demux_data.demultiplexer_id) {
+                    validation_errors.push(
+                        t!(
+                            "DeviceConfig_ErrorDemultiplexerAssignedToDeviceWithIdDoesNotExist",
+                            device_id = pump.id
+                        )
+                        .to_string(),
+                    )
+                }
+            }
+        }
+        errors.set(validation_errors.clone());
+        return validation_errors.is_empty();
+    };
+
     let upload_config_to_esp = move |_| {
+        if !validate_config() {
+            return;
+        }
         spawn(async move {
             let esp = selected_esp();
             if esp.is_none() {
@@ -95,11 +124,11 @@ fn render_view(esp_id: String) -> Element {
                 Ok(()) => {
                     current_config.set(None);
                     delete_device_config(&esp_id, &mut saved_configs);
-                    error.set(None);
+                    errors.set(Vec::new());
                 }
-                Err(err) => error.set(Some(
-                    t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string(),
-                )),
+                Err(err) => errors.set(vec![
+                    t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string()
+                ]),
             }
             is_uploading.set(false);
         });
@@ -113,7 +142,7 @@ fn render_view(esp_id: String) -> Element {
                 EspSelect { selected_esp }
 
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
-                {render_error(error())}
+                {render_errors(errors())}
 
                 button {
                     class: "button primary-button",

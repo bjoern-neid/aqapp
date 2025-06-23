@@ -32,6 +32,7 @@ DeviceConfig_ErrorUploadingToESP: "The config could not be uploaded to the ESP. 
 DeviceConfig_AddDevice: "Add new"
 DeviceConfig_TemperatureSensors: "Temperature sensors:"
 DeviceConfig_Demultiplexers: "Demultiplexers"
+DeviceConfig_ErrorDemultiplexerAssignedToDeviceWithIdDoesNotExist: "The selected demultiplexer for the device with id %{device_id} does not exist anymore."
 DeviceWifiSetup_ScanningForNetworks: "Scanning for WiFi networks..."
 DeviceWifiSetup_WifiSetup: "WiFi setup"
 Ds18b20View_Name: "Name"

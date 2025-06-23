@@ -5,6 +5,8 @@ use crate::components::input_validation::{
     ValidatedTextInputParameters,
 };
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
+use dioxus::html::param;
+use dioxus::logger::tracing::info;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -168,12 +170,15 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
     let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
+    verify_availability_of_selected_demultiplexer(&mut parameters);
 
     // Reset pin num / demultiplexer on checkbox change
     use_effect(move || {
         let current_demux_used = (parameters.demultiplexer_parameters.demultiplexer_used)();
         match current_demux_used {
-            true => parameters.pin_parameters.pin_num.set(None),
+            true => {
+                parameters.pin_parameters.pin_num.set(None);
+            }
             false => {
                 parameters
                     .demultiplexer_parameters
@@ -225,6 +230,30 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
                 parameters: parameters.pin_parameters,
                 label: t!("EditEspDevice_PinNum").to_string(),
             }
+        }
+    }
+}
+
+/// Checks whether the demultiplexer set in `parameters.demultiplexer_parameters` is still available. If it is unavailable, resets the demultiplexer configuration.
+fn verify_availability_of_selected_demultiplexer(
+    parameters: &mut DeviceBaseAttributesInputParameters,
+) {
+    if let Some(demux_id) = (parameters.demultiplexer_parameters.demultiplexer_id)() {
+        let available_demux_ids: Vec<u16> = parameters
+            .demultiplexer_parameters
+            .available_demultiplexers
+            .iter()
+            .map(|demux| demux.id)
+            .collect();
+        if !available_demux_ids.contains(&demux_id) {
+            parameters
+                .demultiplexer_parameters
+                .demultiplexer_used
+                .set(false);
+            parameters
+                .demultiplexer_parameters
+                .demultiplexer_id
+                .set(None);
         }
     }
 }
