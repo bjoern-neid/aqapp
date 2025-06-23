@@ -2,22 +2,76 @@ use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
-    replace_ds18b20_master, save_device_config, DS18B20Builder, DS18B20NodeBuilder,
+    replace_ds18b20_master, DS18B20NodeBuilder,
 };
 use crate::backend::persistency::error_handling::PersistencyError;
-use crate::components::error_handling::{
-    render_error, render_error_view, render_errors, render_load_screen,
-};
+use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
 use crate::Route;
-use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node};
-use aqlib::schemas::devices::Devices;
+use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::str::FromStr;
+use strum::IntoEnumIterator;
+use strum_macros::EnumIter;
+
+/// Wrapper for [MeasureResolution] which supports iterating over variants and retrieving the resolution in number of decimal places.
+#[derive(Debug, EnumIter)]
+enum MeasureResolutionDecimalPlaces {
+    B9,
+    B10,
+    B11,
+    B12,
+}
+
+impl MeasureResolutionDecimalPlaces {
+    /// Returns the accuracy in number of decimal places.
+    pub fn get_decimal_places(&self) -> u8 {
+        match self {
+            MeasureResolutionDecimalPlaces::B9 => 1,
+            MeasureResolutionDecimalPlaces::B10 => 2,
+            MeasureResolutionDecimalPlaces::B11 => 3,
+            MeasureResolutionDecimalPlaces::B12 => 4,
+        }
+    }
+
+    /// Converts to [MeasureResolution].
+    pub fn to_measure_resolution(&self) -> MeasureResolution {
+        match self {
+            MeasureResolutionDecimalPlaces::B9 => MeasureResolution::B9,
+            MeasureResolutionDecimalPlaces::B10 => MeasureResolution::B10,
+            MeasureResolutionDecimalPlaces::B11 => MeasureResolution::B11,
+            MeasureResolutionDecimalPlaces::B12 => MeasureResolution::B12,
+        }
+    }
+
+    /// Converts from [MeasureResolution].
+    pub fn from(measure_resolution: MeasureResolution) -> Self {
+        match measure_resolution {
+            MeasureResolution::B9 => MeasureResolutionDecimalPlaces::B9,
+            MeasureResolution::B10 => MeasureResolutionDecimalPlaces::B10,
+            MeasureResolution::B11 => MeasureResolutionDecimalPlaces::B11,
+            MeasureResolution::B12 => MeasureResolutionDecimalPlaces::B12,
+        }
+    }
+}
+
+impl FromStr for MeasureResolutionDecimalPlaces {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "1" => Ok(MeasureResolutionDecimalPlaces::B9),
+            "2" => Ok(MeasureResolutionDecimalPlaces::B10),
+            "3" => Ok(MeasureResolutionDecimalPlaces::B11),
+            "4" => Ok(MeasureResolutionDecimalPlaces::B12),
+            _ => Err(()),
+        }
+    }
+}
 
 #[component]
 pub fn EditDS18B20NodeView(esp_id: String, temp_sensor_id: String, node_name: String) -> Element {
@@ -149,11 +203,47 @@ fn render_view(
 
                 ValidatedTextInput { parameters: name_input_params }
                 ValidatedNumberInput { parameters: rom_code_input_params }
-
-                // TODO: Select for measure_resolution
-                // TODO: Validate unique node name (per ds18b20 master)
+                MeasureResolutionSelect { measure_resolution_signal: new_measure_resolution }
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+            }
+        }
+    }
+}
+
+#[component]
+fn MeasureResolutionSelect(measure_resolution_signal: Signal<MeasureResolution>) -> Element {
+    rsx! {
+        label { class: "input-label", {t!("EditDs18b20Node_MeasureResolution")} }
+        select {
+            onchange: move |event| {
+                match event.parsed::<MeasureResolutionDecimalPlaces>() {
+                    Ok(measure_resolution) => {
+                        measure_resolution_signal
+                            .set(measure_resolution.to_measure_resolution());
+                    }
+                    Err(_) => measure_resolution_signal.set(MeasureResolution::default()),
+                }
+            },
+            {
+                MeasureResolutionDecimalPlaces::iter()
+                    .map(|res| {
+                        let decimal_places = res.get_decimal_places();
+                        let decimal_places_text = t!("EditDs18b20Node_DecimalPlaces");
+                        let option_label = format!("{} {}", decimal_places, decimal_places_text);
+                        let initially_selected = MeasureResolutionDecimalPlaces::from(
+                                measure_resolution_signal(),
+                            )
+                            .get_decimal_places();
+                        rsx! {
+                            option {
+                                key: "{decimal_places}",
+                                value: "{decimal_places}",
+                                initial_selected: "{initially_selected == decimal_places}",
+                                "{option_label}"
+                            }
+                        }
+                    })
             }
         }
     }

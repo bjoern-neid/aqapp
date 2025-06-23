@@ -21,6 +21,8 @@ uuid = { version = "1.16.0", features = ["v4"] }
 validator = { version = "0.20", features = ["derive"] }
 once_cell = "1.18"
 num-traits = "0.2.19"
+strum = "0.27"
+strum_macros = "0.27"
 
 [target.'cfg(target_os = "android")'.dependencies]
 openssl = { version = "0.10.72", features = ["vendored"] }
