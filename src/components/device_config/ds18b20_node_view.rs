@@ -1,0 +1,124 @@
+use super::ADD_DEVICE_PATH;
+use crate::backend::persistency::aquarium::*;
+use crate::backend::persistency::device_config::{
+    get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
+    save_device_config, DS18B20Builder,
+};
+use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
+use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
+use crate::Route;
+use aqlib::schemas::devices::ds18b20::DS18B20Master;
+use aqlib::schemas::devices::Devices;
+use dioxus::prelude::*;
+use rust_i18n::t;
+
+#[component]
+pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    let mut saved_configs = get_device_configs_from_context();
+    match get_device_config(&esp_id, &saved_configs) {
+        Some(devices) => match get_ds18b20_master(&temp_sensor_id, &devices) {
+            Some(sensor) => {
+                return render_view(esp_id, sensor);
+            }
+            None => {
+                let error_msg = t!(
+                    "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                    device_type = t!("EditEspDevice_TemperatureSensor"),
+                    device_id = temp_sensor_id,
+                    esp_id = esp_id
+                )
+                .to_string();
+                return render_error_view(error_msg);
+            }
+        },
+        None => {
+            let error_msg =
+                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            return render_error_view(error_msg);
+        }
+    }
+}
+
+fn render_view(esp_id: String, sensor: DS18B20Master) -> Element {
+    let router = router();
+    let esp_id_signal = use_signal(|| esp_id.clone());
+    let sensor_signal = use_signal(|| sensor.clone());
+    let mut devices_signal = get_device_configs_from_context();
+
+    rsx! {
+        div { class: "view-container",
+
+            div { class: "view-content form-content",
+
+                label { class: "input-label", {t!("Ds18b20View_Nodes")} }
+
+                table {
+                    tr {
+                        th { {t!("Ds18b20View_Name")} }
+                        th { {t!("Ds18b20View_Actions")} }
+                    }
+                    {
+                        sensor_signal()
+                            .nodes
+                            .into_iter()
+                            .map(|node| {
+                                let node_name_signal = use_signal(|| node.name.clone());
+                                rsx! {
+                                    tr {
+                                        td { class: "table-cell-text", "{node.name}" }
+                                        td {
+                                            div { class: "table-cell-content",
+                                                button {
+                                                    class: "button button-small primary-button",
+                                                    r#type: "button",
+                                                    onclick: move |_| {
+                                                        router
+                                                            .push(Route::EditDS18B20NodeView {
+                                                                esp_id: esp_id_signal(),
+                                                                temp_sensor_id: sensor.id.to_string(),
+                                                                node_name: node_name_signal(),
+                                                            });
+                                                    },
+                                                    {t!("Ds18b20View_Edit")}
+                                                }
+                                                button {
+                                                    class: "button button-small button-red",
+                                                    r#type: "button",
+                                                    onclick: move |_| {
+                                                        remove_ds18b20_node(
+                                                            &esp_id_signal(),
+                                                            sensor_signal(),
+                                                            node_name_signal(),
+                                                            &mut devices_signal,
+                                                        );
+                                                    },
+                                                    {t!("Ds18b20View_Remove")}
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            })
+                    }
+                }
+
+                button {
+                    class: "button primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        router
+                            .push(Route::EditDS18B20NodeView {
+                                esp_id: esp_id_signal(),
+                                temp_sensor_id: sensor.id.to_string(),
+                                node_name: ADD_DEVICE_PATH.to_string(),
+                            });
+                    },
+                    {t!("Ds18b20View_AddNode")}
+                }
+            }
+        }
+    }
+}

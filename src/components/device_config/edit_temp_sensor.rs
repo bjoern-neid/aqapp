@@ -1,7 +1,8 @@
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config, DS18B20Builder,
+    get_device_config, get_device_configs_from_context, get_ds18b20_master, replace_ds18b20_master,
+    save_device_config, DS18B20Builder,
 };
 use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
 use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
@@ -22,7 +23,7 @@ pub fn EditTempSensorView(esp_id: String, temp_sensor_id: String) -> Element {
             if temp_sensor_id == ADD_DEVICE_PATH {
                 return render_view(esp_id, temp_sensor_id, DS18B20Builder::new(), devices);
             }
-            match get_temp_sensor(&temp_sensor_id, &devices) {
+            match get_ds18b20_master(&temp_sensor_id, &devices) {
                 Some(sensor) => {
                     return render_view(
                         esp_id,
@@ -87,18 +88,8 @@ fn render_view(
         }
         builder.pin_num((base_attributes_input_params.pin_parameters.pin_num)());
         let sensor = builder.build();
-        if let Some(original_sensor_id) = sensor_id_u16 {
-            let old_sensor_index = device_config
-                .ds18b20
-                .iter()
-                .position(|sensor| sensor.id == original_sensor_id);
-            if let Some(idx) = old_sensor_index {
-                device_config.ds18b20.remove(idx);
-            }
-        }
 
-        device_config.ds18b20.push(sensor);
-        save_device_config(&esp_id, &device_config, &mut saved_configs);
+        replace_ds18b20_master(&esp_id, sensor, sensor_id_u16, &mut saved_configs);
         router.push(Route::DeviceConfigView {
             esp_id: { esp_id.clone() },
         });
@@ -117,13 +108,4 @@ fn render_view(
             }
         }
     }
-}
-
-fn get_temp_sensor(temp_sensor_id: &str, device_config: &Devices) -> Option<DS18B20Master> {
-    let sensor_id_u16 = temp_sensor_id.parse::<u16>().ok()?;
-    device_config
-        .ds18b20
-        .iter()
-        .find(|sensor| sensor.id == sensor_id_u16)
-        .cloned()
 }

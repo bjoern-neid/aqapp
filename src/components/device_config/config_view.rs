@@ -258,6 +258,17 @@ fn TemperatureSensorsTable(
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::DS18B20NodesView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            temp_sensor_id: sensor.id.to_string(),
+                                        });
+                                },
+                                {t!("DeviceConfig_Ds18b20Nodes")}
+                            }
+                            button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
                                     let config = current_config();

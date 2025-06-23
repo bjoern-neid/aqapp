@@ -1,3 +1,4 @@
 pub mod aquarium;
 pub mod device_config;
+pub mod error_handling;
 pub mod esp;

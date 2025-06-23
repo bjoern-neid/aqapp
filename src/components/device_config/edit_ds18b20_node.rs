@@ -1,0 +1,147 @@
+use super::ADD_DEVICE_PATH;
+use crate::backend::persistency::aquarium::*;
+use crate::backend::persistency::device_config::{
+    get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
+    replace_ds18b20_master, save_device_config, DS18B20Builder, DS18B20NodeBuilder,
+};
+use crate::backend::persistency::error_handling::PersistencyError;
+use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
+use crate::components::input_validation::{
+    ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
+    ValidatedTextInputParameters,
+};
+use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
+use crate::Route;
+use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node};
+use aqlib::schemas::devices::Devices;
+use dioxus::prelude::*;
+use rust_i18n::t;
+
+#[component]
+pub fn EditDS18B20NodeView(esp_id: String, temp_sensor_id: String, node_name: String) -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    let saved_configs = get_device_configs_from_context();
+    match get_device_config(&esp_id, &saved_configs) {
+        Some(devices) => match get_ds18b20_master(&temp_sensor_id, &devices) {
+            Some(ds18b20_master) => {
+                if node_name == ADD_DEVICE_PATH {
+                    return render_view(esp_id, temp_sensor_id, DS18B20NodeBuilder::new());
+                }
+                match get_ds18b20_node(&node_name, &ds18b20_master) {
+                    Some(node) => {
+                        return render_view(
+                            esp_id,
+                            temp_sensor_id,
+                            DS18B20NodeBuilder::from(&node),
+                        );
+                    }
+                    None => {
+                        let error_msg = t!(
+                            "EditDs18b20Node_ErrorNodeWithNameDoesNotExist",
+                            node_name = node_name
+                        )
+                        .to_string();
+                        return render_error_view(error_msg);
+                    }
+                }
+            }
+            None => {
+                let error_msg = t!(
+                    "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                    device_type = t!("EditEspDevice_TemperatureSensor"),
+                    device_id = temp_sensor_id,
+                    esp_id = esp_id
+                )
+                .to_string();
+                return render_error_view(error_msg);
+            }
+        },
+        None => {
+            let error_msg =
+                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            return render_error_view(error_msg);
+        }
+    }
+}
+
+fn render_view(
+    esp_id: String,
+    temperature_sensor_id: String,
+    node_builder: DS18B20NodeBuilder,
+) -> Element {
+    let original_node_name = use_signal(|| node_builder.name.clone());
+
+    let new_name = use_signal(|| node_builder.name.clone());
+    let new_rom_code = use_signal(|| node_builder.rom_code);
+    let new_measure_resolution = use_signal(|| node_builder.measure_resolution.clone());
+    let builder_signal = use_signal(|| node_builder);
+
+    let name_input_params =
+        ValidatedTextInputParameters::new(t!("EditDs18b20Node_Name").to_string(), new_name);
+    let rom_code_input_params = ValidatedNumberInputParameters::new(
+        t!("EditDs18b20Node_RomCode").to_string(),
+        new_rom_code,
+    );
+
+    let router = router();
+    let mut custom_error: Signal<Option<String>> = use_signal(|| None);
+
+    let save = move |_| {
+        let mut builder = builder_signal();
+        builder.name(new_name().unwrap_or_default());
+        builder.rom_code(new_rom_code().unwrap_or_default());
+        builder.measure_resolution(new_measure_resolution());
+        let node = builder.build();
+
+        let mut saved_configs = get_device_configs_from_context();
+        let device_config = get_device_config(&esp_id, &saved_configs)
+            .ok_or(PersistencyError::GenericPersistencyError)?;
+        let mut ds18b20_master = get_ds18b20_master(&temperature_sensor_id, &device_config)
+            .ok_or(PersistencyError::GenericPersistencyError)?;
+
+        if let Some(name) = original_node_name() {
+            remove_ds18b20_node(&esp_id, ds18b20_master.clone(), name, &mut saved_configs);
+        }
+
+        ds18b20_master.nodes.push(node);
+        replace_ds18b20_master(
+            &esp_id,
+            ds18b20_master.clone(),
+            Some(ds18b20_master.id),
+            &mut saved_configs,
+        );
+        router.push(Route::DS18B20NodesView {
+            esp_id: esp_id.clone(),
+            temp_sensor_id: temperature_sensor_id.clone(),
+        });
+        Ok(())
+    };
+
+    rsx! {
+        div { class: "view-container",
+
+            form { class: "view-content form-content", onsubmit: save,
+
+                {render_error(custom_error())}
+
+                ValidatedTextInput { parameters: name_input_params }
+                ValidatedNumberInput { parameters: rom_code_input_params }
+
+                // TODO: Select for measure_resolution
+                // TODO: Validate unique node name (per ds18b20 master)
+
+                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+            }
+        }
+    }
+}
+
+fn get_ds18b20_node(node_name: &str, ds18b20_master: &DS18B20Master) -> Option<DS18B20Node> {
+    ds18b20_master
+        .nodes
+        .iter()
+        .find(|node| node.name == node_name)
+        .cloned()
+}

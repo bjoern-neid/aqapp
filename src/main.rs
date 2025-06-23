@@ -43,6 +43,17 @@ enum Route {
         esp_id: String,
         temp_sensor_id: String,
     },
+    #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes")]
+    DS18B20NodesView {
+        esp_id: String,
+        temp_sensor_id: String,
+    },
+    #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes/:node_name")]
+    EditDS18B20NodeView {
+        esp_id: String,
+        temp_sensor_id: String,
+        node_name: String,
+    },
     #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
     EditDemultiplexerView {
         esp_id: String,

@@ -4,7 +4,7 @@ use super::esp::Esp;
 use crate::components::PinType;
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
-use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node};
+use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
@@ -130,7 +130,7 @@ impl SimplePumpBuilder {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct DS18B20Builder {
     pub id: Option<u16>,
     pub name: Option<String>,
@@ -180,6 +180,54 @@ impl DS18B20Builder {
             nodes: self.nodes.clone(),
             preferred_notification_target_ids: Vec::new(),
             suppress_notifications: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct DS18B20NodeBuilder {
+    pub name: Option<String>,
+    pub rom_code: Option<u64>,
+    pub measure_resolution: MeasureResolution,
+}
+
+impl DS18B20NodeBuilder {
+    pub fn new() -> Self {
+        Self {
+            name: None,
+            rom_code: None,
+            measure_resolution: MeasureResolution::default(),
+        }
+    }
+
+    pub fn from(node: &DS18B20Node) -> Self {
+        Self {
+            name: Some(node.name.clone()),
+            rom_code: Some(node.rom_code),
+            measure_resolution: node.measure_resolution.clone(),
+        }
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn rom_code(&mut self, rom_code: u64) -> &mut Self {
+        self.rom_code = Some(rom_code);
+        self
+    }
+
+    pub fn measure_resolution(&mut self, measure_resolution: MeasureResolution) -> &mut Self {
+        self.measure_resolution = measure_resolution;
+        self
+    }
+
+    pub fn build(&mut self) -> DS18B20Node {
+        DS18B20Node {
+            name: self.name.clone().unwrap_or_default(),
+            rom_code: self.rom_code.unwrap_or_default(),
+            measure_resolution: self.measure_resolution.clone(),
         }
     }
 }
@@ -332,4 +380,63 @@ fn get_pins_occupied_by_demultiplexer(demultiplexer: &Demultiplexer) -> Vec<u8> 
     occupied_pins.push(demultiplexer.sig_pin_num);
     occupied_pins.extend(demultiplexer.select_pin_nums.iter());
     occupied_pins
+}
+
+pub fn get_ds18b20_master(temp_sensor_id: &str, device_config: &Devices) -> Option<DS18B20Master> {
+    let sensor_id_u16 = temp_sensor_id.parse::<u16>().ok()?;
+    device_config
+        .ds18b20
+        .iter()
+        .find(|sensor| sensor.id == sensor_id_u16)
+        .cloned()
+}
+
+pub fn replace_ds18b20_master(
+    esp_id: &str,
+    ds18b20_master: DS18B20Master,
+    old_id: Option<u16>,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let device_config_option = get_device_config(esp_id, signal);
+    if device_config_option.is_none() {
+        return;
+    }
+    let mut device_config = device_config_option.unwrap();
+
+    if let Some(id) = old_id {
+        let old_sensor_index = device_config
+            .ds18b20
+            .iter()
+            .position(|sensor| sensor.id == id);
+        if let Some(idx) = old_sensor_index {
+            device_config.ds18b20.remove(idx);
+        }
+    }
+
+    device_config.ds18b20.push(ds18b20_master);
+    save_device_config(esp_id, &device_config, signal);
+}
+
+// TODO: Updating node name adds additional node instead of replacing
+// TODO: Clicking remove on node removes it but does not update signal - change not visible until page reload
+pub fn remove_ds18b20_node(
+    esp_id: &str,
+    mut ds18b20_master: DS18B20Master,
+    node_name: String,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
+    let old_node_idx = ds18b20_master
+        .nodes
+        .iter()
+        .position(|node| node.name == node_name);
+    if let Some(idx) = old_node_idx {
+        ds18b20_master.nodes.remove(idx);
+        replace_ds18b20_master(
+            esp_id,
+            ds18b20_master.clone(),
+            Some(ds18b20_master.id),
+            signal,
+        );
+    }
 }
