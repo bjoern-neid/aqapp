@@ -128,6 +128,18 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                     },
                     {t!("Ds18b20View_AddNode")}
                 }
+
+                button {
+                    class: "button primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        router
+                            .push(Route::DeviceConfigView {
+                                esp_id: esp_id_signal(),
+                            });
+                    },
+                    {t!("Ds18b20View_Finish")}
+                }
             }
         }
     }
