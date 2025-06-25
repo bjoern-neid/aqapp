@@ -138,6 +138,13 @@ pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeVa
     let initial_value = create_initial_value_number(parameters.valid_value);
     let mut input_value = use_signal(|| initial_value);
 
+    // Update input field if valid_value changes
+    use_effect(move || {
+        (parameters.valid_value)();
+        let new_value = create_initial_value_number(parameters.valid_value);
+        input_value.set(new_value);
+    });
+
     rsx! {
         label { class: "input-label", {parameters.label} }
         input {
