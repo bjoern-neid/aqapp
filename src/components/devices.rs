@@ -9,10 +9,9 @@ use std::collections::HashMap;
 
 #[component]
 pub fn DevicesView() -> Element {
-    let existing_devices = get_existing_esps().esps;
     let router = router();
-    let existing_devices_signal = use_signal(|| existing_devices);
-    let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(|| HashMap::new());
+    let existing_devices = get_existing_esps().esps;
+    let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(HashMap::new);
 
     rsx! {
         div { class: "view-container",
@@ -28,7 +27,7 @@ pub fn DevicesView() -> Element {
                         th { {t!("Devices_Status")} }
                         th { {t!("Devices_Actions")} }
                     }
-                    for (_key , esp) in existing_devices_signal().into_iter() {
+                    for (_key , esp) in existing_devices.clone().into_iter() {
                         tr {
                             td { class: "table-cell-text", "{esp.ip}" }
                             td { class: "table-cell-text", "{esp.name.clone().unwrap_or_default()}" }
@@ -93,8 +92,9 @@ pub fn DevicesView() -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut id_to_status: HashMap<String, EspStatus> = HashMap::new();
+                        let existing_devices_clone = existing_devices.clone();
                         spawn(async move {
-                            for esp in existing_devices_signal().values() {
+                            for esp in existing_devices_clone.values() {
                                 let id = esp.id.clone();
                                 let status = get_esp_status(&esp.ip).await;
                                 id_to_status.insert(id, status);
