@@ -1,17 +1,18 @@
-use crate::backend::communication::connection::update_esp_status;
-use crate::backend::persistency::esp::{delete_esp, get_existing_esps, save_esp, Esp, EspStatus};
+use crate::backend::communication::connection::get_esp_status;
+use crate::backend::persistency::esp::{delete_esp, get_existing_esps, EspStatus};
 use crate::components::input_validation::render_esp_status;
 use crate::components::CONNECT_DEVICE_PATH;
 use crate::Route;
-use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 #[component]
 pub fn DevicesView() -> Element {
+    let existing_devices = get_existing_esps().esps;
     let router = router();
-    let mut existing_devices = get_existing_esps().esps;
-    let mut existing_devices_clone = existing_devices.clone();
+    let existing_devices_signal = use_signal(|| existing_devices);
+    let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(|| HashMap::new());
 
     rsx! {
         div { class: "view-container",
@@ -27,11 +28,15 @@ pub fn DevicesView() -> Element {
                         th { {t!("Devices_Status")} }
                         th { {t!("Devices_Actions")} }
                     }
-                    for (_key , esp) in existing_devices.into_iter() {
+                    for (_key , esp) in existing_devices_signal().into_iter() {
                         tr {
                             td { class: "table-cell-text", "{esp.ip}" }
                             td { class: "table-cell-text", "{esp.name.clone().unwrap_or_default()}" }
-                            {render_esp_status(esp.status)}
+                            {
+                                render_esp_status(
+                                    esp_id_to_status().get(&esp.id).cloned().unwrap_or(EspStatus::Unknown),
+                                )
+                            }
                             td {
                                 div { class: "table-cell-content",
                                     button {
@@ -87,12 +92,15 @@ pub fn DevicesView() -> Element {
                 button {
                     class: "button primary-button",
                     onclick: move |_| {
-                        for esp in existing_devices_clone.values() {
-                            let id = esp.id.clone();
-                            spawn(async move {
-                                update_esp_status(&id).await;
-                            });
-                        }
+                        let mut id_to_status: HashMap<String, EspStatus> = HashMap::new();
+                        spawn(async move {
+                            for esp in existing_devices_signal().values() {
+                                let id = esp.id.clone();
+                                let status = get_esp_status(&esp.ip).await;
+                                id_to_status.insert(id, status);
+                            }
+                            esp_id_to_status.set(id_to_status);
+                        });
                     },
                     {t!("Devices_CheckAvailability")}
                 }

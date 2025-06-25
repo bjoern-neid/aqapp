@@ -29,8 +29,6 @@ pub struct Esp {
     #[serde(skip_serializing, skip_deserializing)]
     // Use Option here to initialize on first access - serde can not create default value with given ip when deserializing
     instance: Option<Arc<Mutex<AQServer>>>,
-    #[serde(skip_serializing, skip_deserializing)]
-    pub status: EspStatus,
 }
 
 /// A builder used to create instances of [Esp].
@@ -63,10 +61,7 @@ impl EspStatus {
 impl PartialEq for Esp {
     fn eq(&self, other: &Self) -> bool {
         // Exclude instance since AQServer does not implement PartialEq
-        self.id == other.id
-            && self.ip == other.ip
-            && self.name == other.name
-            && self.status == other.status
+        self.id == other.id && self.ip == other.ip && self.name == other.name
     }
 }
 
@@ -86,7 +81,6 @@ impl Esp {
                 self.ip,
                 DEFAULT_SERVER_TIMEOUT_SECONDS,
             ))));
-            self.status = EspStatus::Unknown;
             save_esp(self);
         }
         // Update instance if ip has changed
@@ -125,7 +119,6 @@ impl Esp {
             .lock()
             .unwrap()
             .ip(current_ip);
-        self.status = EspStatus::Unknown;
         save_esp(self);
     }
 }
@@ -156,7 +149,6 @@ impl EspBuilder {
             ip: self.ip.unwrap_or(Ipv4Addr::new(127, 0, 0, 1)),
             name: self.name.clone(),
             instance: None,
-            status: EspStatus::Unknown,
         }
     }
 }

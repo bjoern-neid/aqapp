@@ -114,19 +114,6 @@ pub async fn connect_wifi(password: String, ssid: String, esp_id: &str) -> Resul
     }
 }
 
-/// Checks if the [Esp] with the given id can be reached in the network and updates its `status` accordingly.
-pub async fn update_esp_status(esp_id: &str) {
-    let esp_option = get_esp(esp_id);
-    if esp_option.is_none() {
-        return;
-    }
-    let mut esp = esp_option.unwrap();
-    let new_status = get_esp_status(&esp.ip).await;
-
-    esp.status = new_status;
-    save_esp(&mut esp);
-}
-
 /// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].
 pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
     let aq_server = AQServer::new(*esp_ip, 2);
