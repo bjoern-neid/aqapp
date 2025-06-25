@@ -1,3 +1,4 @@
+use crate::backend::calculations::device_config::get_max_output_num;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_existing_device_ids,
     get_pins_occupied_by_demultiplexers,
@@ -7,7 +8,7 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use aqlib::schemas::devices::demultiplexer::Demultiplexer;
+use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -147,7 +148,7 @@ impl PinParameters {
 pub struct DemultiplexerParameters {
     pub demultiplexer_id: Signal<Option<u16>>,
     pub output_num: Signal<Option<u16>>,
-    pub available_demultiplexers: Vec<Demultiplexer>,
+    pub available_demultiplexers: Signal<Vec<Demultiplexer>>,
     pub demultiplexer_used: Signal<bool>,
 }
 
@@ -160,7 +161,7 @@ impl DemultiplexerParameters {
         Self {
             demultiplexer_id: use_signal(|| demultiplexer_id),
             output_num: use_signal(|| output_num),
-            available_demultiplexers,
+            available_demultiplexers: use_signal(|| available_demultiplexers),
             demultiplexer_used: use_signal(|| demultiplexer_id.is_some()),
         }
     }
@@ -235,6 +236,31 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
         }
     });
 
+    let mut validate_demux_output_num = move || {
+        let demux_id = (parameters.demultiplexer_parameters.demultiplexer_id)();
+        let demux_output_num = (parameters.demultiplexer_parameters.output_num)();
+
+        if let (Some(id), Some(output_num)) = (demux_id, demux_output_num) {
+            let available_demultiplexers =
+                (parameters.demultiplexer_parameters.available_demultiplexers)();
+            let demultiplexer = available_demultiplexers.iter().find(|demux| demux.id == id);
+            if let Some(demux) = demultiplexer {
+                let max_output_num = get_max_output_num(demux);
+                if output_num > max_output_num {
+                    parameters.error.set(Some(
+                        t!(
+                            "EditEspDevice_ErrorDemultiplexerOutputNumTooHigh",
+                            max_output_num = max_output_num
+                        )
+                        .to_string(),
+                    ));
+                    return false;
+                }
+            }
+        }
+        true
+    };
+
     // Update error message
     use_effect(move || {
         if let Some(error) = (parameters.id_and_name.error)() {
@@ -262,6 +288,9 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
                     return;
                 }
             }
+        }
+        if !validate_demux_output_num() {
+            return;
         }
         parameters.error.set(None);
     });
