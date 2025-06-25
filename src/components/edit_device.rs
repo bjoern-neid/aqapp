@@ -98,25 +98,23 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         let mut esp_builder = esp_signal();
         save_esp(&mut esp_builder.build());
 
+        remove_esp_from_initially_mapped_aquarium();
         if let Some(mut aquarium) = assigned_aquarium() {
-            remove_esp_from_initially_mapped_aquarium();
             aquarium.esps.insert(esp_signal().id);
             save_aquarium(&aquarium);
-        } else {
-            remove_esp_from_initially_mapped_aquarium();
         }
 
         if let Some(name) = esp_builder.name {
             spawn(async move {
                 let _res = set_server_name(&esp_builder.id, &name).await;
-                match is_connect_new_device {
-                    true => router.push(Route::DeviceWifiSetupView {
-                        id: esp_signal().id,
-                    }),
-                    false => router.push(Route::DevicesView),
-                };
             });
         }
+        match is_connect_new_device {
+            true => router.push(Route::DeviceWifiSetupView {
+                id: esp_signal().id,
+            }),
+            false => router.push(Route::DevicesView),
+        };
     };
 
     // Reset esp status label when ip input changes
