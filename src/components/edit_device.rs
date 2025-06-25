@@ -6,6 +6,7 @@ use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
 };
+use crate::backend::utilities::is_app_compiled_for_wasm;
 use crate::components::error_handling::{render_errors, render_loading_indicator};
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
@@ -130,7 +131,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
-                if is_connect_new_device {
+                if is_connect_new_device && is_app_compiled_for_wasm() {
                     {render_device_discovery(new_ip, new_name)}
                 }
 
@@ -177,7 +178,6 @@ fn render_device_discovery(
     rsx! {}
 }
 
-// Known problem: Still rendered when reloading the browser page
 #[cfg(not(target_family = "wasm"))]
 fn render_device_discovery(
     mut new_ip: Signal<Option<String>>,
