@@ -347,6 +347,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
         parameters.output_num,
     )
     .step("1".to_string())
+    .min(0)
     .clone();
 
     rsx! {
