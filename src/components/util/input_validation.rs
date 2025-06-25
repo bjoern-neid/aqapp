@@ -1,6 +1,9 @@
 use crate::backend::persistency::esp::EspStatus;
 use dioxus::prelude::*;
+use num_traits::Num;
 use rust_i18n::t;
+use std::fmt::Display;
+use std::str::FromStr;
 use validator::ValidationErrors;
 
 #[derive(Clone, PartialEq)]
@@ -77,19 +80,25 @@ fn create_initial_value_string(initial_value: Signal<Option<String>>) -> String 
 }
 
 #[derive(Clone, PartialEq)]
-pub struct ValidatedFloatInputParameters {
+pub struct ValidatedNumberInputParameters<T>
+where
+    T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static,
+{
     label: String,
-    valid_value: Signal<Option<f32>>,
+    valid_value: Signal<Option<T>>,
     required: bool,
     placeholder: String,
-    min: Option<f32>,
-    max: Option<f32>,
+    min: Option<T>,
+    max: Option<T>,
     step: String,
 }
 
-impl ValidatedFloatInputParameters {
-    pub fn new(label: String, valid_value: Signal<Option<f32>>) -> ValidatedFloatInputParameters {
-        ValidatedFloatInputParameters {
+impl<T> ValidatedNumberInputParameters<T>
+where
+    T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static,
+{
+    pub fn new(label: String, valid_value: Signal<Option<T>>) -> ValidatedNumberInputParameters<T> {
+        ValidatedNumberInputParameters {
             label: label,
             valid_value: valid_value,
             required: true,
@@ -106,12 +115,12 @@ impl ValidatedFloatInputParameters {
         self
     }
 
-    pub fn min(&mut self, min: f32) -> &mut Self {
+    pub fn min(&mut self, min: T) -> &mut Self {
         self.min = Some(min);
         self
     }
 
-    pub fn max(&mut self, max: f32) -> &mut Self {
+    pub fn max(&mut self, max: T) -> &mut Self {
         self.max = Some(max);
         self
     }
@@ -123,8 +132,10 @@ impl ValidatedFloatInputParameters {
 }
 
 #[component]
-pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element {
-    let initial_value = create_initial_value_float(parameters.valid_value);
+pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static>(
+    parameters: ValidatedNumberInputParameters<T>,
+) -> Element {
+    let initial_value = create_initial_value_number(parameters.valid_value);
     let mut input_value = use_signal(|| initial_value);
 
     rsx! {
@@ -140,7 +151,7 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
             oninput: move |event| {
                 let input = event.value();
                 input_value.set(input.clone());
-                match event.parsed::<f32>() {
+                match event.parsed::<T>() {
                     Ok(number) => parameters.valid_value.set(Some(number)),
                     Err(_) => parameters.valid_value.set(None),
                 }
@@ -149,7 +160,11 @@ pub fn ValidatedFloatInput(parameters: ValidatedFloatInputParameters) -> Element
     }
 }
 
-fn create_initial_value_float(initial_value: Signal<Option<f32>>) -> String {
+fn create_initial_value_number<
+    T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static,
+>(
+    initial_value: Signal<Option<T>>,
+) -> String {
     initial_value().map(|v| v.to_string()).unwrap_or_default()
 }
 

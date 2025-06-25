@@ -2,6 +2,7 @@ mod backend;
 mod components;
 use aqlib::*;
 use backend::persistency::aquarium::init_aquariums_context;
+use backend::persistency::device_config::init_device_configs_context;
 use backend::persistency::esp::init_esps_context;
 use components::error_handling::render_error_view;
 use components::*;
@@ -25,10 +26,40 @@ enum Route {
     EditDeviceView { id: String },
     #[route("/wifi-setup/:id")]
     DeviceWifiSetupView { id: String },
-
+    #[end_nest]
     #[route("/loadcfg")]
     LoadConfig,
 
+    #[nest("/device-config")]
+    #[route("/:esp_id")]
+    DeviceConfigView { esp_id: String },
+    #[route("/:esp_id/simplepump/:simple_pump_id")]
+    EditSimplePumpView {
+        esp_id: String,
+        simple_pump_id: String,
+    },
+    #[route("/:esp_id/temp_sensor/:temp_sensor_id")]
+    EditTempSensorView {
+        esp_id: String,
+        temp_sensor_id: String,
+    },
+    #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes")]
+    DS18B20NodesView {
+        esp_id: String,
+        temp_sensor_id: String,
+    },
+    #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes/:node_name")]
+    EditDS18B20NodeView {
+        esp_id: String,
+        temp_sensor_id: String,
+        node_name: String,
+    },
+    #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
+    EditDemultiplexerView {
+        esp_id: String,
+        demultiplexer_id: String,
+    },
+    #[end_nest]
     #[route("/actions")]
     ActionsView,
 
@@ -36,7 +67,7 @@ enum Route {
     #[route("/")]
     AquariumsView,
     #[route("/edit/:id")]
-    EditAquariumView { id: String }, // #[end_nest] missing here?
+    EditAquariumView { id: String },
 }
 
 fn main() {
@@ -49,6 +80,7 @@ fn main() {
 fn App() -> Element {
     init_aquariums_context();
     init_esps_context();
+    init_device_configs_context();
 
     rsx! {
         document::Stylesheet { href: CSS }

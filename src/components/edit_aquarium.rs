@@ -2,9 +2,10 @@ use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{get_esps_not_mapped_to_other_aquariums, get_existing_esps};
+use crate::components::commons::Checkbox;
 use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
-    retrieve_validation_messages, ValidatedFloatInput, ValidatedFloatInputParameters,
+    retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
     ValidatedTextInput, ValidatedTextInputParameters,
 };
 use crate::Route;
@@ -48,30 +49,32 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             .clone();
 
     let new_volume: Signal<Option<f32>> = use_signal(|| aquarium_builder.volume_liters);
-    let volume_input_params =
-        ValidatedFloatInputParameters::new(t!("EditAquarium_VolumeLiters").to_string(), new_volume)
-            .min(AQUARIUM_VOLUME_MIN)
-            .clone();
+    let volume_input_params = ValidatedNumberInputParameters::new(
+        t!("EditAquarium_VolumeLiters").to_string(),
+        new_volume,
+    )
+    .min(AQUARIUM_VOLUME_MIN)
+    .clone();
 
     let mut enter_volume_as_dimensions = use_signal(|| false);
     let length: Signal<Option<f32>> = use_signal(|| None);
     let width: Signal<Option<f32>> = use_signal(|| None);
     let height: Signal<Option<f32>> = use_signal(|| None);
     let length_input_params =
-        ValidatedFloatInputParameters::new(t!("EditAquarium_Length").to_string(), length)
+        ValidatedNumberInputParameters::new(t!("EditAquarium_Length").to_string(), length)
             .min(0.0)
             .clone();
     let width_input_params =
-        ValidatedFloatInputParameters::new(t!("EditAquarium_Width").to_string(), width)
+        ValidatedNumberInputParameters::new(t!("EditAquarium_Width").to_string(), width)
             .min(0.0)
             .clone();
     let height_input_params =
-        ValidatedFloatInputParameters::new(t!("EditAquarium_Height").to_string(), height)
+        ValidatedNumberInputParameters::new(t!("EditAquarium_Height").to_string(), height)
             .min(0.0)
             .clone();
 
     let new_floor_height = use_signal(|| aquarium_builder.floor_height_cm);
-    let floor_height_input_params = ValidatedFloatInputParameters::new(
+    let floor_height_input_params = ValidatedNumberInputParameters::new(
         t!("EditAquarium_FloorHeight").to_string(),
         new_floor_height,
     )
@@ -80,18 +83,22 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     .clone();
 
     let min_temp: Signal<Option<f32>> = use_signal(|| aquarium_builder.min_temp_c);
-    let min_temp_input_params =
-        ValidatedFloatInputParameters::new(t!("EditAquarium_MinTemperature").to_string(), min_temp)
-            .min(AQUARIUM_TEMP_MIN)
-            .step(AQUARIUM_TEMP_STEP.to_string())
-            .clone();
+    let min_temp_input_params = ValidatedNumberInputParameters::new(
+        t!("EditAquarium_MinTemperature").to_string(),
+        min_temp,
+    )
+    .min(AQUARIUM_TEMP_MIN)
+    .step(AQUARIUM_TEMP_STEP.to_string())
+    .clone();
 
     let max_temp: Signal<Option<f32>> = use_signal(|| aquarium_builder.max_temp_c);
-    let max_temp_input_params =
-        ValidatedFloatInputParameters::new(t!("EditAquarium_MaxTemperature").to_string(), max_temp)
-            .min(AQUARIUM_TEMP_MIN)
-            .step(AQUARIUM_TEMP_STEP.to_string())
-            .clone();
+    let max_temp_input_params = ValidatedNumberInputParameters::new(
+        t!("EditAquarium_MaxTemperature").to_string(),
+        max_temp,
+    )
+    .min(AQUARIUM_TEMP_MIN)
+    .step(AQUARIUM_TEMP_STEP.to_string())
+    .clone();
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
@@ -179,33 +186,23 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 ValidatedTextInput { parameters: name_input_params }
 
                 if enter_volume_as_dimensions() {
-                    ValidatedFloatInput { parameters: length_input_params }
-                    ValidatedFloatInput { parameters: width_input_params }
-                    ValidatedFloatInput { parameters: height_input_params }
+                    ValidatedNumberInput { parameters: length_input_params }
+                    ValidatedNumberInput { parameters: width_input_params }
+                    ValidatedNumberInput { parameters: height_input_params }
                 } else {
-                    ValidatedFloatInput { parameters: volume_input_params }
+                    ValidatedNumberInput { parameters: volume_input_params }
                 }
 
-                div {
-                    label { r#for: "enter-as-dimensions-checkbox",
-                        {t!("EditAquarium_EnterVolumeAsDimensions")}
-                    }
-                    input {
-                        id: "enter-as-dimensions-checkbox",
-                        r#type: "checkbox",
-                        value: enter_volume_as_dimensions(),
-                        onchange: move |event| {
-                            let checked = event.parsed::<bool>().ok().unwrap();
-                            enter_volume_as_dimensions.set(checked);
-                        },
-                    }
+                Checkbox {
+                    checked: enter_volume_as_dimensions,
+                    label: t!("EditAquarium_EnterVolumeAsDimensions").to_string(),
                 }
 
-                ValidatedFloatInput { parameters: floor_height_input_params }
+                ValidatedNumberInput { parameters: floor_height_input_params }
 
-                ValidatedFloatInput { parameters: min_temp_input_params }
+                ValidatedNumberInput { parameters: min_temp_input_params }
 
-                ValidatedFloatInput { parameters: max_temp_input_params }
+                ValidatedNumberInput { parameters: max_temp_input_params }
 
                 label { class: "input-label", {t!("EditAquarium_AssignedDevices")} }
                 div { {t!("EditAquarium_NoteOnlyUnmappedDevicesShown")} }

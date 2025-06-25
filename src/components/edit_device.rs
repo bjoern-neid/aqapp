@@ -1,7 +1,7 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
-use crate::backend::communication::connection::{
-    get_esp_status, get_server_name, search_for_esps, set_server_name,
-};
+#[cfg(not(target_family = "wasm"))]
+use crate::backend::communication::connection::search_for_esps;
+use crate::backend::communication::connection::{get_esp_status, get_server_name, set_server_name};
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, save_esp, Esp, EspBuilder, EspStatus,
@@ -172,7 +172,10 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
 // Device discovery is not possible for web target since WASM does not support sending UDP broadcasts
 #[cfg(target_family = "wasm")]
-fn render_device_discovery(mut new_ip: Signal<Option<String>>) -> Element {
+fn render_device_discovery(
+    mut new_ip: Signal<Option<String>>,
+    mut new_name: Signal<Option<String>>,
+) -> Element {
     rsx! {}
 }
 
@@ -252,6 +255,7 @@ fn render_device_discovery(
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 async fn discover_esps_with_names() -> Result<BTreeMap<String, String>, String> {
     let discovered_esps = search_for_esps().await.map_err(|err| err.to_string())?;
     let mut esps_with_names: BTreeMap<String, String> = BTreeMap::new();

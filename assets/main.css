@@ -418,6 +418,10 @@ select option:hover {
     /* Hintergrundfarbe für Hover auf Optionen */
 }
 
+select option:disabled {
+    color: gray;
+}
+
 .table-cell-content {
     display: flex;
     justify-content: center;
@@ -427,6 +431,8 @@ select option:hover {
 
 .table-cell-text {
     text-align: center;
+    /* Avoid text overflowing the table cell */
+    word-break: break-all;
 }
 
 .msg {

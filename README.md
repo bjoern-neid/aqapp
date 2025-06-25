@@ -38,6 +38,16 @@ sudo apt install libwebkit2gtk-4.1-dev \
 1. Download [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/de/visual-cpp-build-tools/).
 2. During installation, select the **“Desktop development with C++”** option.
 
+### Install Npcap
+In order to build the pnet crate on Windows, Npcap must be installed:
+1. Download and install Npcap: https://npcap.com/#download
+2. Download and extract the Npcap SDK to a directory of your choice.
+3. Set the `NPCAP_LIB_PATH` environment variable to the directory containing the files `Packet.lib` and `wcap.lib` in the extracted SDK.
+
+E.g.
+```sh
+[System.Environment]::SetEnvironmentVariable("NPCAP_LIB_PATH", "C:\Libraries\npcap-sdk-1.15\Lib\x64", "User")
+```
 ---
 
 ## Install Rust

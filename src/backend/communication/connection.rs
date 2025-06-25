@@ -1,5 +1,5 @@
 use crate::backend::persistency::esp::{
-    get_esp, save_esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS,
+    get_esp, save_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS,
 };
 use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
@@ -13,7 +13,9 @@ use rust_i18n::t;
 use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr};
 use std::result::Result::Ok;
+use std::sync::MutexGuard;
 use std::thread;
+use std::time::Duration;
 
 const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 
@@ -32,26 +34,36 @@ pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     let aq_server = esp.get_instance().lock().unwrap();
 
     let mut result = Ok(Vec::new());
+    if let Err(err) = aq_server.post_wifi_scan().await {
+        drop(aq_server);
+        esp.reset_timeout();
+        return create_wifi_scan_error(&err);
+    }
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
                 .iter()
+                .flatten()
                 .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
                 .collect();
 
-            let result_string = ssids.join("\n");
             dioxus::logger::tracing::info!("Scan successful");
             result = Ok(ssids);
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
             dioxus::logger::tracing::info!("Connection failed {e}");
-            result = Err(format!("Scan failed: {}", e));
+            result = create_wifi_scan_error(&e);
         }
     }
     drop(aq_server);
     esp.reset_timeout();
     result
+}
+
+fn create_wifi_scan_error(error: &APIError) -> Result<Vec<String>, String> {
+    let error_msg = t!("Connection_ErrorWifiScanFailed", reason = error.to_string()).to_string();
+    Err(error_msg)
 }
 
 pub async fn connect_wifi(password: String, ssid: String, esp_id: &str) -> Result<(), String> {
@@ -118,13 +130,14 @@ pub async fn update_esp_status(esp_id: &str) {
 /// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].
 pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
     let aq_server = AQServer::new(*esp_ip, 2);
-    match aq_server.get_wifi().await {
-        Ok(_wifi_config) => EspStatus::Available,
+    match aq_server.post_server_hello().await {
+        Ok(()) => EspStatus::Available,
         Err(_e) => EspStatus::Unavailable,
     }
 }
 
 /// Tries to discover ESPs on the network and returns the set of IP addresses of the found devices.
+#[cfg(not(target_family = "wasm"))]
 pub async fn search_for_esps() -> Result<HashSet<IpAddr>, APIError> {
     // Spawn task to avoid blocking the UI since AQServer::find_servers itself is not async
     tokio::task::spawn_blocking(AQServer::find_servers)

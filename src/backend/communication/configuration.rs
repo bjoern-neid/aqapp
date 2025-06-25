@@ -1,18 +1,18 @@
 use crate::backend::persistency::esp::{get_esp, Esp};
+use aqlib::schemas::devices::Devices;
 use aqlib::*;
 use dioxus::logger::tracing;
 use rust_i18n::t;
 
-pub async fn load_config(config_input: String, mut esp: Esp) {
+pub async fn load_config(config_input: String, esp: Esp) {
     dioxus::logger::tracing::info!("load_config function entered");
     dioxus::logger::tracing::info!("{config_input}");
     match serde_json::from_str::<aqlib::schemas::devices::Devices>(&config_input) {
         Ok(device_config) => {
             tracing::info!("Ok");
             dioxus::logger::tracing::info!("Device Config Parsed: {:?}", device_config);
-            let aq_server: std::sync::MutexGuard<'_, AQServer> = esp.get_instance().lock().unwrap();
 
-            match aq_server.post_config_devices(&device_config).await {
+            match upload_device_config(&device_config, &esp.id).await {
                 Ok(_) => tracing::info!("Post config dev ok{:?}", device_config),
                 Err(e) => eprintln!("Failed dev conf: {}", e),
             }
@@ -24,7 +24,21 @@ pub async fn load_config(config_input: String, mut esp: Esp) {
     }
 }
 
-pub async fn get_config_devices(esp_id: String) -> Result<String, String> {
+pub async fn upload_device_config(config: &Devices, esp_id: &str) -> Result<(), String> {
+    if let Some(mut esp) = get_esp(&esp_id) {
+        return esp
+            .get_instance()
+            .lock()
+            .unwrap()
+            .post_config_devices(&config)
+            .await
+            .map_err(|err| err.to_string());
+    }
+    let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+    return Err(error_msg);
+}
+
+pub async fn get_config_devices(esp_id: String) -> Result<Devices, String> {
     dioxus::logger::tracing::info!("get_config_devices function entered");
 
     let esp_option = get_esp(&esp_id);
@@ -35,19 +49,7 @@ pub async fn get_config_devices(esp_id: String) -> Result<String, String> {
     let aq_server = esp.get_instance().lock().unwrap();
 
     match aq_server.get_config_devices().await {
-        Ok(device_config) => {
-            let ids_as_strings: Vec<String> = device_config
-                .simple_pumps
-                .iter()
-                .map(|pump| pump.id.to_string()) // Umwandlung von u16 zu String
-                .collect();
-            let result_string = ids_as_strings.join("\n");
-            dioxus::logger::tracing::info!(
-                "Get device Config successful, Simple Pump ID's: {:?}",
-                result_string
-            );
-            Ok(result_string)
-        }
+        Ok(device_config) => Ok(device_config),
         Err(e) => {
             tracing::info!("Get device Config failed");
             Err(format!("Get device Config failed {:?}", e))

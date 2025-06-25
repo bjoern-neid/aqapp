@@ -1,0 +1,464 @@
+//! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
+
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
+use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
+use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
+use aqlib::schemas::devices::simple_pump::SimplePump;
+use aqlib::schemas::devices::Devices;
+use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use std::collections::HashMap;
+
+/// Initializes a persistent signal containing a map from [Esp::id] to the locally edited [Devices].
+/// To ensure the signal is available anywhere in the app using [use_context_provider], the function must be called in the root Dioxus component.
+/// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
+/// The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
+pub fn init_device_configs_context() {
+    let empty_device_configs: HashMap<String, Devices> = HashMap::new();
+    let device_configs = use_synced_storage::<LocalStorage, HashMap<String, Devices>>(
+        "edited_device_configs".to_string(),
+        || empty_device_configs,
+    );
+    use_context_provider(|| device_configs);
+}
+
+pub fn get_device_configs_from_context() -> Signal<HashMap<String, Devices>> {
+    use_context::<Signal<HashMap<String, Devices>>>()
+}
+
+fn get_existing_device_configs() -> HashMap<String, Devices> {
+    let device_configs = get_device_configs_from_context();
+    device_configs()
+}
+
+/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
+pub fn get_device_config(
+    esp_id: &str,
+    signal: &Signal<HashMap<String, Devices>>,
+) -> Option<Devices> {
+    signal().get(esp_id).cloned()
+}
+
+/// Persist the given device config for the given ESP.
+pub fn save_device_config(
+    esp_id: &str,
+    config: &Devices,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let mut configs = signal();
+    configs.insert(esp_id.to_string(), config.clone());
+    signal.set(configs);
+}
+
+/// Delete the locally saved device config of the [Esp] with the given id if it exists.
+pub fn delete_device_config(esp_id: &str, signal: &mut Signal<HashMap<String, Devices>>) {
+    let mut configs = signal();
+    configs.remove(esp_id);
+    signal.set(configs);
+}
+
+/// A builder used to convert a [SimplePump] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct SimplePumpBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub throughput: Option<f32>,
+    pub pin_num: Option<u8>,
+    pub demultiplexer_data: Option<DemultiplexerData>,
+}
+
+impl SimplePumpBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            throughput: None,
+            pin_num: None,
+            demultiplexer_data: None,
+        }
+    }
+
+    pub fn from(simple_pump: &SimplePump) -> Self {
+        Self {
+            id: Some(simple_pump.id),
+            name: Some(simple_pump.name.clone()),
+            throughput: Some(simple_pump.throughput),
+            pin_num: simple_pump.pin_num,
+            demultiplexer_data: simple_pump.demultiplexer_data.clone(),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn throughout(&mut self, throughput: f32) -> &mut Self {
+        self.throughput = Some(throughput);
+        self
+    }
+
+    pub fn pin_num(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.pin_num = pin_num;
+        self
+    }
+
+    pub fn demultiplexer_data(
+        &mut self,
+        demultiplexer_data: Option<DemultiplexerData>,
+    ) -> &mut Self {
+        self.demultiplexer_data = demultiplexer_data;
+        self
+    }
+
+    pub fn build(&mut self) -> SimplePump {
+        SimplePump {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            throughput: self.throughput.unwrap_or_default(),
+            pin_num: self.pin_num,
+            demultiplexer_data: self.demultiplexer_data.clone(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+}
+
+/// A builder used to convert a [DS18B20Master] to a format to display its attributes in a view and vice versa.
+#[derive(Clone, Debug)]
+pub struct DS18B20Builder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub pin_num: Option<u8>,
+    pub nodes: Vec<DS18B20Node>,
+}
+
+impl DS18B20Builder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            pin_num: None,
+            nodes: Vec::new(),
+        }
+    }
+
+    pub fn from(sensor: &DS18B20Master) -> Self {
+        Self {
+            id: Some(sensor.id),
+            name: Some(sensor.name.clone()),
+            pin_num: Some(sensor.pin_num),
+            nodes: sensor.nodes.clone(),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn pin_num(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.pin_num = pin_num;
+        self
+    }
+
+    pub fn build(&mut self) -> DS18B20Master {
+        DS18B20Master {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            pin_num: self.pin_num.unwrap_or_default(),
+            nodes: self.nodes.clone(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct DS18B20NodeBuilder {
+    pub name: Option<String>,
+    pub rom_code: Option<u64>,
+    pub measure_resolution: MeasureResolution,
+}
+
+/// A builder used to convert a [DS18B20Node] to a format to display its attributes in a view and vice versa.
+impl DS18B20NodeBuilder {
+    pub fn new() -> Self {
+        Self {
+            name: None,
+            rom_code: None,
+            measure_resolution: MeasureResolution::default(),
+        }
+    }
+
+    pub fn from(node: &DS18B20Node) -> Self {
+        Self {
+            name: Some(node.name.clone()),
+            rom_code: Some(node.rom_code),
+            measure_resolution: node.measure_resolution.clone(),
+        }
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn rom_code(&mut self, rom_code: u64) -> &mut Self {
+        self.rom_code = Some(rom_code);
+        self
+    }
+
+    pub fn measure_resolution(&mut self, measure_resolution: MeasureResolution) -> &mut Self {
+        self.measure_resolution = measure_resolution;
+        self
+    }
+
+    pub fn build(&mut self) -> DS18B20Node {
+        DS18B20Node {
+            name: self.name.clone().unwrap_or_default(),
+            rom_code: self.rom_code.unwrap_or_default(),
+            measure_resolution: self.measure_resolution.clone(),
+        }
+    }
+}
+
+/// A builder used to convert a [Demultiplexer] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct DemultiplexerBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub select_pin_nums: Vec<u8>,
+    pub en_pin_num: Option<u8>,
+    pub sig_pin_num: Option<u8>,
+}
+
+impl DemultiplexerBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            select_pin_nums: Vec::new(),
+            en_pin_num: None,
+            sig_pin_num: None,
+        }
+    }
+
+    pub fn from(demultiplexer: &Demultiplexer) -> Self {
+        Self {
+            id: Some(demultiplexer.id),
+            name: Some(demultiplexer.name.clone()),
+            select_pin_nums: demultiplexer.select_pin_nums.clone(),
+            en_pin_num: demultiplexer.en_pin_num,
+            sig_pin_num: Some(demultiplexer.sig_pin_num),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn select_pin_nums(&mut self, select_pin_nums: Vec<u8>) -> &mut Self {
+        self.select_pin_nums = select_pin_nums;
+        self
+    }
+
+    pub fn en_pin_num(&mut self, en_pin_num: Option<u8>) -> &mut Self {
+        self.en_pin_num = en_pin_num;
+        self
+    }
+
+    pub fn sig_pin_num(&mut self, sig_pin_num: u8) -> &mut Self {
+        self.sig_pin_num = Some(sig_pin_num);
+        self
+    }
+
+    pub fn build(&mut self) -> Demultiplexer {
+        Demultiplexer {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            select_pin_nums: self.select_pin_nums.clone(),
+            en_pin_num: self.en_pin_num,
+            sig_pin_num: self.sig_pin_num.unwrap_or_default(),
+        }
+    }
+}
+
+/// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
+/// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
+/// * `en_pin_num` The enable pin of the [Demultipelxer].
+/// * `sig_pin_num` The signal pin of the [Demultipelxer].
+/// * `select_pins` The select pins of the [Demultipelxer].
+/// * `additional_select_pin` The currently selected select pin which might not yet have been added to the list of select pins.
+pub struct DemultiplexerPinConfig {
+    pub demux_id: Option<u16>,
+    pub en_pin_num: Signal<Option<u8>>,
+    pub sig_pin_num: Signal<Option<u8>>,
+    pub select_pins: Signal<Vec<u8>>,
+    pub additional_select_pin: Signal<Option<u8>>,
+}
+
+/// Returns all GPIO pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
+pub fn get_pins_occupied_by_any_device(
+    device_config: &Devices,
+    current_demultiplexer: &DemultiplexerPinConfig,
+) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+
+    device_config
+        .simple_pumps
+        .iter()
+        .filter_map(|pump| pump.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .ds18b20
+        .iter()
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    for demux in device_config.demultiplexers.iter() {
+        if let Some(current_id) = current_demultiplexer.demux_id {
+            // Pins of current demultiplexer are handled below
+            if demux.id == current_id {
+                continue;
+            }
+        }
+        let pins_of_demux = get_pins_occupied_by_demultiplexer(demux);
+        occupied_pins.extend(pins_of_demux.iter());
+    }
+
+    if let Some(pin) = (current_demultiplexer.en_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    if let Some(pin) = (current_demultiplexer.sig_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    if let Some(pin) = (current_demultiplexer.additional_select_pin)() {
+        occupied_pins.push(pin)
+    }
+    occupied_pins.extend((current_demultiplexer.select_pins)().iter());
+
+    occupied_pins
+}
+
+/// Returns all GPIO pins occupied by any [Demultiplexer]. Those pins shall not be re-used for another device or demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
+pub fn get_pins_occupied_by_demultiplexers(demultiplexers: Vec<Demultiplexer>) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+
+    demultiplexers
+        .iter()
+        .map(get_pins_occupied_by_demultiplexer)
+        .for_each(|pins| occupied_pins.extend(pins.iter()));
+
+    occupied_pins
+}
+
+/// Returns all GPIO pin numbers occupied by the given [Demultiplexer].
+fn get_pins_occupied_by_demultiplexer(demultiplexer: &Demultiplexer) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+    if let Some(pin) = demultiplexer.en_pin_num {
+        occupied_pins.push(pin);
+    }
+    occupied_pins.push(demultiplexer.sig_pin_num);
+    occupied_pins.extend(demultiplexer.select_pin_nums.iter());
+    occupied_pins
+}
+
+/// Returns the [DS18B20Master] with the given id from the `device_config`. If no such master exists, [None] is returned.
+pub fn get_ds18b20_master(temp_sensor_id: &str, device_config: &Devices) -> Option<DS18B20Master> {
+    let sensor_id_u16 = temp_sensor_id.parse::<u16>().ok()?;
+    device_config
+        .ds18b20
+        .iter()
+        .find(|sensor| sensor.id == sensor_id_u16)
+        .cloned()
+}
+
+/// Adds the given [DS18B20Master] to the given ESP. If `old_id` is provided, the master with this id is replaced by the new one.
+pub fn replace_ds18b20_master(
+    esp_id: &str,
+    ds18b20_master: DS18B20Master,
+    old_id: Option<u16>,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let device_config_option = get_device_config(esp_id, signal);
+    if device_config_option.is_none() {
+        return;
+    }
+    let mut device_config = device_config_option.unwrap();
+
+    if let Some(id) = old_id {
+        let old_sensor_index = device_config
+            .ds18b20
+            .iter()
+            .position(|sensor| sensor.id == id);
+        if let Some(idx) = old_sensor_index {
+            device_config.ds18b20.remove(idx);
+        }
+    }
+
+    device_config.ds18b20.push(ds18b20_master);
+    save_device_config(esp_id, &device_config, signal);
+}
+
+/// Remove the DS18B20 node with the given name from the master in the configuration of the given ESP.
+/// Returns the updated [DS18B20Master].
+pub fn remove_ds18b20_node(
+    esp_id: &str,
+    mut ds18b20_master: DS18B20Master,
+    node_name: String,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) -> DS18B20Master {
+    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
+    let old_node_idx = ds18b20_master
+        .nodes
+        .iter()
+        .position(|node| node.name == node_name);
+    if let Some(idx) = old_node_idx {
+        ds18b20_master.nodes.remove(idx);
+        replace_ds18b20_master(
+            esp_id,
+            ds18b20_master.clone(),
+            Some(ds18b20_master.id),
+            signal,
+        );
+    }
+    ds18b20_master
+}
+
+/// Returns a [Vec] containing all ids assigned to devices in the given configuration.
+pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
+    let mut existing_ids: Vec<u16> = Vec::new();
+    devices
+        .simple_pumps
+        .iter()
+        .for_each(|pump| existing_ids.push(pump.id));
+    devices
+        .ds18b20
+        .iter()
+        .for_each(|sensor| existing_ids.push(sensor.id));
+    devices
+        .demultiplexers
+        .iter()
+        .for_each(|demux| existing_ids.push(demux.id));
+    existing_ids
+}

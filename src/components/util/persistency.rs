@@ -9,6 +9,9 @@ use rust_i18n::t;
 #[component]
 pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
     let esps = get_existing_esps().esps;
+    let initially_selected_id = selected_esp()
+        .map(|esp| esp.id)
+        .unwrap_or("default".to_string());
     rsx! {
         label { class: "input-label", {t!("Persistency_LabelDevice")} }
         select {
@@ -19,7 +22,12 @@ pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
             },
             option { value: "", {t!("Persistency_LabelSelectDevice")} }
             {esps.iter().map(|(id, esp)| rsx! {
-                option { key: "{id}", value: "{id}", "{esp.ip}" }
+                option {
+                    key: "{id}",
+                    value: "{id}",
+                    initial_selected: "{initially_selected_id == *id}",
+                    "{esp.ip}"
+                }
             })}
         }
     }
