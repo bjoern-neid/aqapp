@@ -1,9 +1,9 @@
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
-use crate::backend::persistency::aquarium::is_storage_loaded;
 use crate::backend::persistency::device_config::{
     delete_device_config, get_device_config, get_device_configs_from_context, save_device_config,
 };
 use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator,
 };
