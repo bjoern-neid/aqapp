@@ -97,31 +97,31 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     };
 
     let save = move |_evt| {
-        is_saving.set(true);
-        if !validate_input() {
-            is_saving.set(false);
-            return;
-        }
-        let mut esp_builder = esp_signal();
-        save_esp(&mut esp_builder.build());
+        spawn(async move {
+            is_saving.set(true);
+            if !validate_input() {
+                is_saving.set(false);
+                return;
+            }
+            let mut esp_builder = esp_signal();
+            save_esp(&mut esp_builder.build());
 
-        remove_esp_from_initially_mapped_aquarium();
-        if let Some(mut aquarium) = assigned_aquarium() {
-            aquarium.esps.insert(esp_signal().id);
-            save_aquarium(&aquarium);
-        }
+            remove_esp_from_initially_mapped_aquarium();
+            if let Some(mut aquarium) = assigned_aquarium() {
+                aquarium.esps.insert(esp_signal().id);
+                save_aquarium(&aquarium);
+            }
 
-        if let Some(name) = esp_builder.name {
-            spawn(async move {
+            if let Some(name) = esp_builder.name {
                 let _res = set_server_name(&esp_builder.id, &name).await;
-            });
-        }
-        match is_connect_new_device {
-            true => router.push(Route::DeviceWifiSetupView {
-                id: esp_signal().id,
-            }),
-            false => router.push(Route::DevicesView),
-        };
+            }
+            match is_connect_new_device {
+                true => router.push(Route::DeviceWifiSetupView {
+                    id: esp_signal().id,
+                }),
+                false => router.push(Route::DevicesView),
+            };
+        });
     };
 
     // Reset esp status label when ip input changes
