@@ -113,7 +113,14 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             }
 
             if let Some(name) = esp_builder.name {
-                let _res = set_server_name(&esp_builder.id, &name).await;
+                let set_name_result = set_server_name(&esp_builder.id, &name).await;
+                if let Err(message) = set_name_result {
+                    let mut errors: Vec<String> = Vec::new();
+                    errors.push(t!("EditDevice_ErrorSettingEspName", error = message).to_string());
+                    custom_errors_signal.set(errors);
+                    is_saving.set(false);
+                    return;
+                }
             }
             match is_connect_new_device {
                 true => router.push(Route::DeviceWifiSetupView {
