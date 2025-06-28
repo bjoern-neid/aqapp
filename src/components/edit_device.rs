@@ -144,7 +144,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
-                if is_connect_new_device && is_app_compiled_for_wasm() {
+                if is_connect_new_device && !is_app_compiled_for_wasm() {
                     {render_device_discovery(new_ip, new_name)}
                 }
 
