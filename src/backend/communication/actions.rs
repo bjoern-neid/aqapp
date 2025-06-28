@@ -13,8 +13,13 @@ pub async fn run_actions(esp_id: String, pump_id: u16, ml: u16) {
     }
     let action = Action {
         action_type: ActionType::SimplePumpAmountAction,
-        action_target_id: pump_id,
+        action_target_id: Some(pump_id),
         simple_pump_amount_action_amount: Some(ml as f32),
+        ds18b20_notify_temperature_action_node_name: None,
+        notification_target_ids: Vec::new(),
+        notify_action_message: None,
+        notify_action_severity_level: None,
+        notify_action_source: None,
     };
 
     dioxus::logger::tracing::info!("run_actions function entered");
