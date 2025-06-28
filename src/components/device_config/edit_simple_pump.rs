@@ -1,3 +1,5 @@
+//! This module contains the edit simple pump view component and helper functions needed only by the view.
+
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, save_device_config, SimplePumpBuilder,

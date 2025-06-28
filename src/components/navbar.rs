@@ -1,3 +1,5 @@
+//! This module contains the navbar view component and helper functions needed only by the view.
+
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -9,6 +11,8 @@ static ICON_BARS: Asset = asset!("/assets/bars-solid.svg");
  * This allows us to wrap the rendered page with additional structural elements—in this case, the NavBar.
  * This enables flexible placement and customization of the rendered content.
  */
+
+/// Renders the navbar present in each view of the app.
 #[component]
 pub fn NavBar() -> Element {
     let router = router();

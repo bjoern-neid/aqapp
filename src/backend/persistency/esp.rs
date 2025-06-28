@@ -165,6 +165,7 @@ pub fn init_esps_context() {
     use_context_provider(|| esps);
 }
 
+/// Returns the [Signal] containing all stored [Esp]s from the context.
 fn get_esps_from_context() -> Signal<Esps> {
     use_context::<Signal<Esps>>()
 }

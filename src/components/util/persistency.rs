@@ -1,3 +1,5 @@
+//! This module contains functions used to render reusable UI components which allow interaction with the persistent storage signals.
+
 use crate::backend::persistency::aquarium::{get_aquarium, get_existing_aquariums, Aquarium};
 use crate::backend::persistency::esp::{get_esp, get_existing_esps, Esp};
 use dioxus::prelude::*;

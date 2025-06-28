@@ -1,3 +1,5 @@
+//! This module contains functions used to send requests to the ESP in order to handle the device configuration.
+
 use crate::backend::persistency::esp::{get_esp, Esp};
 use aqlib::schemas::devices::Devices;
 use aqlib::*;
@@ -24,6 +26,8 @@ pub async fn load_config(config_input: String, esp: Esp) {
     }
 }
 
+/// Uploads the given device configuration to the ESP with the given id.
+/// Returns an [Err] if an ESP with the given id does not exist or the upload was not successful.
 pub async fn upload_device_config(config: &Devices, esp_id: &str) -> Result<(), String> {
     if let Some(mut esp) = get_esp(&esp_id) {
         return esp
@@ -38,6 +42,8 @@ pub async fn upload_device_config(config: &Devices, esp_id: &str) -> Result<(), 
     return Err(error_msg);
 }
 
+/// Retrieves the [Devices] saved on the ESP with the given id.
+/// Returns an [Err] if an ESP with the given id does not exist or the device config could not be retrieved.
 pub async fn get_config_devices(esp_id: String) -> Result<Devices, String> {
     dioxus::logger::tracing::info!("get_config_devices function entered");
 

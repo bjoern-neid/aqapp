@@ -1,3 +1,5 @@
+//! This module contains the edit aquarium view component and helper functions needed only by the view.
+
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
@@ -17,6 +19,8 @@ use validator::ValidateArgs;
 
 pub const ADD_AQUARIUM_PATH: &str = "add";
 
+/// Renders a view containing input fields to edit an [Aquarium].
+/// * `id` The id of the [Aquarium] to be edited. If a new [Aquarium] is to be created, [ADD_AQUARIUM_PATH] is to be passed.
 #[component]
 pub fn EditAquariumView(id: String) -> Element {
     if id.eq(ADD_AQUARIUM_PATH) {

@@ -1,3 +1,5 @@
+//! This module contains functions used to send requests to the ESP in order to connect to ESPs.
+
 use crate::backend::persistency::esp::{
     get_esp, save_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS,
 };

@@ -1,3 +1,5 @@
+//! This module contains the ESP WiFi configuration view component and helper functions needed only by the view.
+
 use crate::backend::communication::connection::{connect_wifi, scan_wifi};
 use crate::backend::persistency::esp::{get_esp, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -6,6 +8,7 @@ use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+/// Renders a view containing input fields to edit the WiFi configuration of an [Esp].
 #[component]
 pub fn DeviceWifiSetupView(id: String) -> Element {
     if !is_storage_loaded() {

@@ -1,8 +1,11 @@
+//! This module contains functions used to send requests to the ESP in order to run actions.
+
 use crate::backend::persistency::esp::get_esp;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use dioxus::logger::tracing;
 
+/// Attempts to run a simple pump action with the given parameters on the esp with the id `esp_id`.
 pub async fn run_actions(esp_id: String, pump_id: u16, ml: u16) {
     let esp_option = get_esp(&esp_id);
     if esp_option.is_none() {

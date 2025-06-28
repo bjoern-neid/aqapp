@@ -1,3 +1,5 @@
+//! This module contains functions used to perform calculations related to device configurations.
+
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 
 /// Returns the maximum allowed output num for the given [Demultiplexer].

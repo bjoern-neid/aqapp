@@ -1,9 +1,12 @@
+//! This module contains the home view component and helper functions needed only by the view.
+
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
 static ICON: Asset = asset!("/assets/AQ_Logo.png", ImageAssetOptions::new().with_avif());
 
+/// Renders the home view shown when opening the app.
 #[component]
 pub fn MenuView() -> Element {
     let router = router();

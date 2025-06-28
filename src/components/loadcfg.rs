@@ -1,3 +1,5 @@
+//! This module contains the load config view component and helper functions needed only by the view.
+
 use crate::backend::communication::configuration::load_config;
 use crate::backend::persistency::esp::Esp;
 use crate::components::error_handling::render_errors;
@@ -5,6 +7,7 @@ use crate::components::persistency::EspSelect;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+/// Renders a view which allows uploading a device configuration to an [Esp] via a JSON file.
 #[component]
 pub fn LoadConfig() -> Element {
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
