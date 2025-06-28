@@ -13,11 +13,12 @@ use rust_i18n::t;
 use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr};
 use std::result::Result::Ok;
-use std::sync::MutexGuard;
-use std::thread;
 use std::time::Duration;
+// Use tokio_with_wasm instead of tokio on WASM target
+use tokio_with_wasm::alias as tokio;
 
 const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
+const WIFI_SCAN_POST_GET_WAIT_TIME_SECONDS: u64 = 3;
 
 pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
@@ -39,6 +40,9 @@ pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
         esp.reset_timeout();
         return create_wifi_scan_error(&err);
     }
+
+    // Scan thread must be started on server before GET request is sent. Otherwise GET will timeout.
+    tokio::time::sleep(Duration::from_secs(WIFI_SCAN_POST_GET_WAIT_TIME_SECONDS)).await;
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
