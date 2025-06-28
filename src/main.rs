@@ -1,5 +1,6 @@
 mod backend;
 mod components;
+use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
 use aqlib::*;
 use backend::persistency::aquarium::init_aquariums_context;
 use backend::persistency::device_config::init_device_configs_context;
@@ -81,6 +82,7 @@ fn App() -> Element {
     init_aquariums_context();
     init_esps_context();
     init_device_configs_context();
+    initialize_storage_loaded_signal();
 
     rsx! {
         document::Stylesheet { href: CSS }

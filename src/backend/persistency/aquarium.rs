@@ -132,8 +132,8 @@ impl AquariumBuilder {
 
 /// Initializes a persistent signal containing the JSON string describing all saved aquariums.
 /// To ensure the signal is available anywhere in the app using [use_context_provider], the function must be called in the root Dioxus component.
-// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
-// The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
+/// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
+/// The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
 pub fn init_aquariums_context() {
     let empty_aquariums = Aquariums {
         aquariums: HashMap::new(),
@@ -141,16 +141,6 @@ pub fn init_aquariums_context() {
     let aquariums =
         use_synced_storage::<LocalStorage, Aquariums>("aquariums".to_string(), || empty_aquariums);
     use_context_provider(|| aquariums);
-
-    let mut storage_loaded =
-        use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
-    storage_loaded.set(true);
-}
-
-pub fn is_storage_loaded() -> bool {
-    let storage_loaded =
-        use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
-    storage_loaded()
 }
 
 fn get_aquariums_from_context() -> Signal<Aquariums> {

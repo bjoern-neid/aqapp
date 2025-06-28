@@ -1,6 +1,6 @@
 use crate::backend::communication::connection::{connect_wifi, scan_wifi};
-use crate::backend::persistency::aquarium::is_storage_loaded;
 use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{render_error_view, render_load_screen};
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
