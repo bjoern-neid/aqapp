@@ -1,8 +1,12 @@
+use dioxus::hooks::use_signal;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
+use std::time::Duration;
+// Use tokio_with_wasm instead of tokio on WASM target
+use tokio_with_wasm::alias as tokio;
 use uuid::Uuid;
 use validator::{Validate, ValidationError};
 
@@ -13,6 +17,12 @@ pub const AQUARIUM_FLOOR_HEIGHT_MIN: f32 = 0.0;
 pub const AQUARIUM_TEMP_MIN: f32 = 0.0;
 pub const AQUARIUM_TEMP_STEP: &str = "0.5";
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+struct StorageLoaded {
+    is_loaded: bool,
+}
+
+// TODO: Move is_storage_loaded logic to separate module
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
     pub aquariums: HashMap<String, Aquarium>,
@@ -142,15 +152,20 @@ pub fn init_aquariums_context() {
         use_synced_storage::<LocalStorage, Aquariums>("aquariums".to_string(), || empty_aquariums);
     use_context_provider(|| aquariums);
 
-    let mut storage_loaded =
-        use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
-    storage_loaded.set(true);
+    let storage_loaded = use_signal(|| StorageLoaded { is_loaded: false });
+    use_context_provider(|| storage_loaded);
+
+    // Spawn task to avoid blocking the UI since AQServer::find_servers itself is not async
+    dioxus::prelude::spawn(async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let mut storage_loaded = use_context::<Signal<StorageLoaded>>();
+        storage_loaded.set(StorageLoaded { is_loaded: true });
+    });
 }
 
 pub fn is_storage_loaded() -> bool {
-    let storage_loaded =
-        use_synced_storage::<LocalStorage, bool>("storage-loaded".to_string(), || false);
-    storage_loaded()
+    let storage_loaded = use_context::<Signal<StorageLoaded>>();
+    storage_loaded().is_loaded
 }
 
 fn get_aquariums_from_context() -> Signal<Aquariums> {
