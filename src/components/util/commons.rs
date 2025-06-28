@@ -1,3 +1,5 @@
+//! This module contains common reusable UI components.
+
 use dioxus::prelude::*;
 
 /// A component showing a simple checkbox.

@@ -1,3 +1,5 @@
+//! This module contains the ESPs view component and helper functions needed only by the view.
+
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::esp::{delete_esp, get_existing_esps, EspStatus};
 use crate::components::input_validation::render_esp_status;
@@ -7,6 +9,7 @@ use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::HashMap;
 
+/// Renders a view showing all persisted [Esp]s.
 #[component]
 pub fn DevicesView() -> Element {
     let router = router();

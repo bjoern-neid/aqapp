@@ -1,7 +1,8 @@
+//! This module contains the entry point for the app. Initialization necessary on startup is performed here.
+
 mod backend;
 mod components;
 use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
-use aqlib::*;
 use backend::persistency::aquarium::init_aquariums_context;
 use backend::persistency::device_config::init_device_configs_context;
 use backend::persistency::esp::init_esps_context;
@@ -10,7 +11,6 @@ use components::*;
 use dioxus::prelude::*;
 use dioxus_sdk::set_dir;
 use rust_i18n::t;
-use std::sync::{Arc, Mutex};
 
 static CSS: Asset = asset!("/assets/main.css");
 

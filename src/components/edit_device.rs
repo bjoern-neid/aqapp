@@ -1,3 +1,5 @@
+//! This module contains the edit ESP view component and helper functions needed only by the view.
+
 use super::util::error_handling::{render_error_view, render_load_screen};
 #[cfg(not(target_family = "wasm"))]
 use crate::backend::communication::connection::search_for_esps;
@@ -20,6 +22,9 @@ use std::net::Ipv4Addr;
 use std::vec;
 
 pub const CONNECT_DEVICE_PATH: &str = "connect";
+
+/// Renders a view containing input fields to edit an [Esp].
+/// * `id` The id of the [Esp] to be edited. To add a new [Esp], [ADD_DEVICE_PATH] is to be passed.
 
 #[component]
 pub fn EditDeviceView(id: String) -> Element {

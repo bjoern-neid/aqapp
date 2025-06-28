@@ -1,11 +1,13 @@
+//! This module contains structs and functions to render reusable UI components used for input validation.
+
 use crate::backend::persistency::esp::EspStatus;
 use dioxus::prelude::*;
 use num_traits::Num;
 use rust_i18n::t;
-use std::fmt::Display;
 use std::str::FromStr;
 use validator::ValidationErrors;
 
+/// Parameters passed to the [ValidatedTextInput] component.
 #[derive(Clone, PartialEq)]
 pub struct ValidatedTextInputParameters {
     label: String,
@@ -17,6 +19,8 @@ pub struct ValidatedTextInputParameters {
 }
 
 impl ValidatedTextInputParameters {
+    /// * `label` The label used for the input field.
+    /// * `valid_value` A signal which contains the initial value when the input field is initialized. Contains [Some] if the input field contains a valid value or [None] if it is invalid.
     pub fn new(label: String, valid_value: Signal<Option<String>>) -> ValidatedTextInputParameters {
         ValidatedTextInputParameters {
             label: label,
@@ -28,6 +32,8 @@ impl ValidatedTextInputParameters {
         }
     }
 
+    /// If [false] is passed the input field allows an empty value. In this case [`ValidatedTextInputParameters::valid_value`] contains [None].
+    /// By default the input field is required to be filled out.
     pub fn required(&mut self, required: bool) -> &mut Self {
         self.required = required;
         self.placeholder = t!("EditAquarium_Optional").to_string();
@@ -45,6 +51,7 @@ impl ValidatedTextInputParameters {
     }
 }
 
+/// A text input field which validates the input according to the given `parameters`.
 #[component]
 pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
     let initial_value = create_initial_value_string(parameters.valid_value);
@@ -79,6 +86,7 @@ fn create_initial_value_string(initial_value: Signal<Option<String>>) -> String 
     initial_value().unwrap_or_default()
 }
 
+/// Parameters passed to the [ValidatedNumberInput] component.
 #[derive(Clone, PartialEq)]
 pub struct ValidatedNumberInputParameters<T>
 where
@@ -97,6 +105,8 @@ impl<T> ValidatedNumberInputParameters<T>
 where
     T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static,
 {
+    /// * `label` The label used for the input field.
+    /// * `valid_value` A signal which contains the initial value when the input field is initialized. Contains [Some] if the input field contains a valid value or [None] if it is invalid.
     pub fn new(label: String, valid_value: Signal<Option<T>>) -> ValidatedNumberInputParameters<T> {
         ValidatedNumberInputParameters {
             label: label,
@@ -109,6 +119,8 @@ where
         }
     }
 
+    /// If [false] is passed the input field allows an empty value. In this case [`ValidatedNumberInputParameters::valid_value`] contains [None].
+    /// By default the input field is required to be filled out.
     pub fn required(&mut self, required: bool) -> &mut Self {
         self.required = required;
         self.placeholder = t!("EditAquarium_Optional").to_string();
@@ -125,12 +137,14 @@ where
         self
     }
 
+    /// The step of which the input field value must be a multiple of. E.g. pass "1" to only allow whole numbers.
     pub fn step(&mut self, step: String) -> &mut Self {
         self.step = step;
         self
     }
 }
 
+/// Render an input field which validates the numeric input according to the given `parameters`.
 #[component]
 pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static>(
     parameters: ValidatedNumberInputParameters<T>,
@@ -175,6 +189,7 @@ fn create_initial_value_number<
     initial_value().map(|v| v.to_string()).unwrap_or_default()
 }
 
+/// Returns a [Vec<String>] containing all validation messages present in the given `errors`.
 pub fn retrieve_validation_messages(errors: &ValidationErrors) -> Vec<String> {
     let mut messages: Vec<String> = Vec::new();
     errors
@@ -188,6 +203,7 @@ pub fn retrieve_validation_messages(errors: &ValidationErrors) -> Vec<String> {
     messages
 }
 
+/// Renders an indicator showing the availability status of an [Esp].
 pub fn render_esp_status(status: EspStatus) -> Element {
     let status_text = status.as_string();
     let color_class = match status {

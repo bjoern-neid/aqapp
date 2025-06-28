@@ -1,3 +1,5 @@
+//! This module contains the device configuration view component and helper functions needed only by the view.
+
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::device_config::{
     delete_device_config, get_device_config, get_device_configs_from_context, save_device_config,

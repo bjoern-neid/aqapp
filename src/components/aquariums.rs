@@ -1,3 +1,5 @@
+//! This module contains the aquariums view component and helper functions needed only by the view.
+
 use crate::backend::persistency::aquarium::*;
 use crate::components::ADD_AQUARIUM_PATH;
 use crate::Route;
@@ -6,6 +8,7 @@ use rust_i18n::t;
 
 rust_i18n::i18n!("locales");
 
+/// Renders a view showing all existing [Aquarium] instances.
 #[component]
 pub fn AquariumsView() -> Element {
     let router = router();

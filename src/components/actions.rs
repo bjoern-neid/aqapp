@@ -1,14 +1,16 @@
+//! This module contains the actions view component and helper functions needed only by the view.
+
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::configuration::get_config_devices;
 use crate::backend::persistency::esp::Esp;
 use crate::components::error_handling::render_errors;
 use crate::persistency::EspSelect;
-use aqlib::*;
 use dioxus::hooks::*;
 use dioxus::prelude::*;
 use dioxus::Ok;
 use rust_i18n::t;
 
+/// Renders a view allowing to manually start actions.
 #[component]
 pub fn ActionsView() -> Element {
     let mut ml_input = use_signal(|| "".to_string());

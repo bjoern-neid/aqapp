@@ -22,13 +22,9 @@ pub fn init_device_configs_context() {
     use_context_provider(|| device_configs);
 }
 
+/// Returns the [Signal] containing all stored device configs from the context.
 pub fn get_device_configs_from_context() -> Signal<HashMap<String, Devices>> {
     use_context::<Signal<HashMap<String, Devices>>>()
-}
-
-fn get_existing_device_configs() -> HashMap<String, Devices> {
-    let device_configs = get_device_configs_from_context();
-    device_configs()
 }
 
 /// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.

@@ -1,3 +1,5 @@
+//! This module contains structs and reusable UI components used by edit views for multiple device types.
+
 use crate::backend::calculations::device_config::get_max_output_num;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_existing_device_ids,
@@ -167,6 +169,7 @@ impl DemultiplexerParameters {
     }
 }
 
+/// Renders a component with input fields to set the id and name of a device.
 #[component]
 pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Element {
     let device_configs_signal = get_device_configs_from_context();

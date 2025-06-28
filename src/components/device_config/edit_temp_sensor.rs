@@ -1,3 +1,5 @@
+//! This module contains the edit DS18B20 master view component and helper functions needed only by the view.
+
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_ds18b20_master, replace_ds18b20_master,

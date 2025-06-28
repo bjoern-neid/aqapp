@@ -1,3 +1,5 @@
+//! This module contains structs and functions used to store aquarium instances on the user's device.
+
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
@@ -13,8 +15,10 @@ pub const AQUARIUM_FLOOR_HEIGHT_MIN: f32 = 0.0;
 pub const AQUARIUM_TEMP_MIN: f32 = 0.0;
 pub const AQUARIUM_TEMP_STEP: &str = "0.5";
 
+/// Struct used to store all [Aquarium] instances in a persistent signal with a distinct type.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Aquariums {
+    /// Map from [`Aquarium::id`] to the [Aquarium] instance
     pub aquariums: HashMap<String, Aquarium>,
 }
 
@@ -38,18 +42,6 @@ pub struct Aquarium {
     pub esps: BTreeSet<String>,
 }
 
-#[derive(Clone, Debug)]
-pub struct AquariumBuilder {
-    pub id: String,
-    pub name: String,
-    pub volume_liters: Option<f32>,
-    pub floor_height_cm: Option<f32>,
-    pub min_temp_c: Option<f32>,
-    pub max_temp_c: Option<f32>,
-    /// The ids of the [Esp] instances mapped to the aquarium.
-    pub esps: BTreeSet<String>,
-}
-
 impl Aquarium {
     pub fn new() -> AquariumBuilder {
         AquariumBuilder {
@@ -62,6 +54,19 @@ impl Aquarium {
             esps: BTreeSet::new(),
         }
     }
+}
+
+/// A builder used to convert an [Aquarium] to a format to display its attributes in a view and vice versa.
+#[derive(Clone, Debug)]
+pub struct AquariumBuilder {
+    pub id: String,
+    pub name: String,
+    pub volume_liters: Option<f32>,
+    pub floor_height_cm: Option<f32>,
+    pub min_temp_c: Option<f32>,
+    pub max_temp_c: Option<f32>,
+    /// The ids of the [Esp] instances mapped to the aquarium.
+    pub esps: BTreeSet<String>,
 }
 
 impl AquariumBuilder {
@@ -143,15 +148,18 @@ pub fn init_aquariums_context() {
     use_context_provider(|| aquariums);
 }
 
+/// Returns the [Signal] containing all stored [Aquarium]s from the context.
 fn get_aquariums_from_context() -> Signal<Aquariums> {
     return use_context::<Signal<Aquariums>>();
 }
 
+/// Returns all existing [Aquarium]s.
 pub fn get_existing_aquariums() -> Aquariums {
     let aquariums = get_aquariums_from_context();
     aquariums()
 }
 
+/// Returns all existing [Aquarium]s sorted by their name in ascending order.
 pub fn get_aquariums_sorted() -> Vec<(String, Aquarium)> {
     let aquariums = get_existing_aquariums();
     let mut key_value_pairs: Vec<(String, Aquarium)> = aquariums.aquariums.into_iter().collect();
@@ -159,11 +167,13 @@ pub fn get_aquariums_sorted() -> Vec<(String, Aquarium)> {
     key_value_pairs
 }
 
+/// Returns the [Aquarium] with the given id or [None] if it does not exist.
 pub fn get_aquarium(id: &str) -> Option<Aquarium> {
     let aquariums = get_existing_aquariums();
     return aquariums.aquariums.get(id).cloned();
 }
 
+/// Save the given [Aquarium] in a persistent signal on the user's device.
 pub fn save_aquarium(aquarium: &Aquarium) {
     let mut aquariums_signal = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums();
@@ -173,6 +183,8 @@ pub fn save_aquarium(aquarium: &Aquarium) {
     aquariums_signal.set(aquariums);
 }
 
+/// Delete the [Aquarium] with the given id from the user's device.
+/// Returns if an [Aquarium] with this id does not exist.
 pub fn delete_aquarium(id: &str) {
     let mut aquariums_signal = get_aquariums_from_context();
     let mut aquariums = get_existing_aquariums();
@@ -180,6 +192,7 @@ pub fn delete_aquarium(id: &str) {
     aquariums_signal.set(aquariums);
 }
 
+/// Returns a [ValidationError] if another [Aquarium] than `context` with the given name already exists.
 fn validate_unique_name(new_name: &str, context: &Aquarium) -> Result<(), ValidationError> {
     let existing_aquariums = get_existing_aquariums().aquariums;
     let already_exists = existing_aquariums
