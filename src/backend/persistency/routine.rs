@@ -1,5 +1,8 @@
 //! This module contains structs and functions used to persist locally edited [Routine]s on the user's device.
 
+use crate::backend::persistency::esp::get_esp;
+use aqlib::schemas::action::Action;
+use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
@@ -44,4 +47,68 @@ pub fn delete_routines(esp_id: &str, signal: &mut Signal<HashMap<String, Vec<Rou
     let mut all_routines = signal();
     all_routines.remove(esp_id);
     signal.set(all_routines);
+}
+
+/// Returns the [Routine] on the given [Esp] with the given name or [None] if no such routine exists.
+pub fn get_routine(
+    esp_id: String,
+    routine_name: String,
+    signal: &Signal<HashMap<String, Vec<Routine>>>,
+) -> Option<Routine> {
+    signal().get(&esp_id).and_then(|routines| {
+        routines
+            .iter()
+            .find(|routine| routine.name == routine_name)
+            .cloned()
+    })
+}
+
+/// A builder used to convert a [Routine] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct RoutineBuilder {
+    pub name: Option<String>,
+    pub event: Option<Event>,
+    pub actions: Vec<Vec<Action>>,
+}
+
+impl RoutineBuilder {
+    pub fn new() -> Self {
+        Self {
+            name: None,
+            event: None,
+            actions: Vec::new(),
+        }
+    }
+
+    pub fn from(routine: &Routine) -> Self {
+        Self {
+            name: Some(routine.name.clone()),
+            event: Some(routine.event.clone()),
+            actions: routine.actions.clone(),
+        }
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn event(&mut self, event: Event) -> &mut Self {
+        self.event = Some(event);
+        self
+    }
+
+    pub fn actions(&mut self, actions: Vec<Vec<Action>>) -> &mut Self {
+        self.actions = actions;
+        self
+    }
+
+    pub fn build(&mut self) -> Routine {
+        Routine {
+            name: self.name.clone().unwrap_or_default(),
+            event: self.event.clone().unwrap_or_default(),
+            actions: self.actions.clone(),
+            error_notification_target_ids: Vec::new(),
+        }
+    }
 }

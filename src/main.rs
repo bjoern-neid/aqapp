@@ -68,6 +68,11 @@ enum Route {
     #[nest("/routines")]
     #[route("/:esp_id")]
     RoutinesView { esp_id: String },
+    #[route("/:esp_id/:routine_name")]
+    EditRoutineView {
+        esp_id: String,
+        routine_name: String,
+    },
     #[end_nest]
     #[nest("/aquariums")]
     #[route("/")]

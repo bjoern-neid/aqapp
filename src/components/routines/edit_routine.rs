@@ -1,0 +1,295 @@
+use crate::backend::persistency::error_handling::PersistencyError;
+use crate::backend::persistency::esp::get_esp;
+use crate::backend::persistency::initialization::is_storage_loaded;
+use crate::backend::persistency::routine::{
+    get_routine, get_routines_from_context, RoutineBuilder,
+};
+use crate::components::error_handling::{render_error_view, render_load_screen};
+use crate::components::input_validation::{
+    ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
+    ValidatedTextInputParameters,
+};
+use crate::components::{MenuView, ADD_DEVICE_PATH};
+use aqlib::schemas::action::action_type::ActionType;
+use aqlib::schemas::action::Action;
+use dioxus::prelude::*;
+use rust_i18n::t;
+use strum::IntoEnumIterator;
+use strum_macros::{Display, EnumIter, EnumString};
+
+const ADD_ACTION_INDEX: usize = usize::MAX;
+
+/// Renders a view allowing to edit the given [Routine].
+/// * `esp_id` The id of the [Esp] to which the [Routine] belongs.
+/// * `routine_name` The name of the routine to be edited. If a new routine shall be added, [ADD_DEVICE_PATH] shall be passed.
+#[component]
+pub fn EditRoutineView(esp_id: String, routine_name: String) -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    if get_esp(&esp_id).is_none() {
+        let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+        return render_error_view(error_msg);
+    }
+
+    if routine_name == ADD_DEVICE_PATH {
+        return render_view(esp_id, RoutineBuilder::new());
+    }
+    let routines_signal = get_routines_from_context();
+    match get_routine(esp_id.clone(), routine_name.clone(), &routines_signal) {
+        Some(routine) => {
+            return render_view(esp_id, RoutineBuilder::from(&routine));
+        }
+        None => {
+            let error_msg = t!(
+                "EditRoutine_ErrorRoutineNotFound",
+                routine_name = routine_name
+            )
+            .to_string();
+            return render_error_view(error_msg);
+        }
+    }
+}
+
+fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
+    let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut routines_signal = get_routines_from_context();
+
+    let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
+    let name_input_params =
+        ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
+    let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
+    let mut currently_edited_action = use_signal(create_empty_action);
+    // The index of the currently edited action in the outer Vec of the new_actions signal
+    let mut currently_edited_action_sequential_index: Signal<usize> =
+        use_signal(|| ADD_ACTION_INDEX);
+    // The index of the currently edited action in the inner Vec of the new_actions signal
+    let mut currently_edited_action_parallel_index: Signal<usize> = use_signal(|| ADD_ACTION_INDEX);
+    let mut show_edit_action = use_signal(|| false);
+
+    rsx! {
+        div { class: "view-container",
+
+            form { class: "view-content form-content",
+                ValidatedTextInput { parameters: name_input_params }
+                label { class: "input-label", {t!("EditRoutine_Actions")} }
+                div { class: "routine-container routine-container-sequential",
+                    if show_edit_action() {
+
+                        EditActionInput {
+                            action: currently_edited_action(),
+                            is_sequential: true,
+                            actions_signal: new_actions,
+                            sequential_index: currently_edited_action_sequential_index(),
+                            parallel_index: currently_edited_action_parallel_index(),
+                            show_edit_action_signal: show_edit_action,
+                        }
+                    } else {
+                        for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
+                            div { class: "routine-container routine-container-parallel",
+                                for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
+                                    ActionContainer { action }
+                                }
+                                button {
+                                    class: "button button-small primary-button",
+                                    r#type: "button",
+                                    onclick: move |_| {
+                                        currently_edited_action_sequential_index.set(sequential_index);
+                                        currently_edited_action_parallel_index.set(ADD_ACTION_INDEX);
+                                        currently_edited_action.set(create_empty_action());
+                                        show_edit_action.set(true);
+                                    },
+                                    {t!("EditRoutine_AddParallelAction")}
+                                }
+                            }
+                        }
+                        button {
+                            class: "button button-small primary-button",
+                            r#type: "button",
+                            onclick: move |_| {
+                                currently_edited_action_sequential_index.set(ADD_ACTION_INDEX);
+                                currently_edited_action_parallel_index.set(ADD_ACTION_INDEX);
+                                currently_edited_action.set(create_empty_action());
+                                show_edit_action.set(true)
+                            },
+                            {t!("EditRoutine_AddSequentialAction")}
+                        }
+                    }
+                }
+                button {
+                    class: "button button-small primary-button",
+                    r#type: "button",
+                    // TODO: If action is currently edited, show validation error
+                    onclick: move |_| {},
+                    {t!("EditRoutine_Save")}
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn EditActionInput(
+    action: Action,
+    is_sequential: bool,
+    actions_signal: Signal<Vec<Vec<Action>>>,
+    sequential_index: usize,
+    parallel_index: usize,
+    show_edit_action_signal: Signal<bool>,
+) -> Element {
+    // TODO: choose action_target_id via select showing available device names
+    let new_action_type = use_signal(|| action.action_type.clone());
+    let new_action_target = use_signal(|| action.action_target_id.clone());
+    let action_target_input_params = ValidatedNumberInputParameters::new(
+        t!("EditRoutine_ActionTarget").to_string(),
+        new_action_target,
+    );
+
+    // Option 1: Use form tag for nested form but move it outside the outer form.
+    // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
+    rsx! {
+        div { class: "routine-container routine-container-parallel",
+            div { class: "nested-form",
+                ActionTypeSelect { action_type_signal: new_action_type }
+                ValidatedNumberInput { parameters: action_target_input_params }
+                button {
+                    class: "button button-small primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        let action = Action {
+                            action_type: new_action_type(),
+                            action_target_id: new_action_target(),
+                            simple_pump_amount_action_amount: None,
+                            ds18b20_notify_temperature_action_node_name: None,
+                            notification_target_ids: Vec::new(),
+                            notify_action_message: None,
+                            notify_action_severity_level: None,
+                            notify_action_source: None,
+                        };
+                        let mut actions = actions_signal();
+                        if sequential_index == ADD_ACTION_INDEX {
+                            let new_parallel_actions_container: Vec<Action> = vec![action];
+                            actions.push(new_parallel_actions_container);
+                        } else {
+                            let parallel_actions_container = actions
+                                .get_mut(sequential_index)
+                                .ok_or(PersistencyError::GenericPersistencyError)?;
+                            if parallel_index == ADD_ACTION_INDEX {
+                                parallel_actions_container.push(action);
+                            } else {
+                                let existing_action = parallel_actions_container
+                                    .get_mut(parallel_index)
+                                    .ok_or(PersistencyError::GenericPersistencyError)?;
+                                *existing_action = action;
+                            }
+                        }
+                        dioxus::logger::tracing::info!("new actions: {:?}", actions.clone());
+                        actions_signal.set(actions);
+                        show_edit_action_signal.set(false);
+                        Ok(())
+                    },
+                    {t!("EditRoutine_Submit")}
+                }
+            }
+        }
+    }
+}
+
+fn create_empty_action() -> Action {
+    Action {
+        action_type: ActionType::default(),
+        action_target_id: None,
+        simple_pump_amount_action_amount: None,
+        ds18b20_notify_temperature_action_node_name: None,
+        notification_target_ids: Vec::new(),
+        notify_action_message: None,
+        notify_action_severity_level: None,
+        notify_action_source: None,
+    }
+}
+
+/// Render a select which allows selecting an [ActionType].
+#[component]
+fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
+    let initially_selected_type = action_type_signal();
+
+    rsx! {
+        label { class: "input-label", {t!("EditRoutine_ActionType")} }
+        select {
+            onchange: move |event| {
+                let selected_type = event.parsed::<ActionTypeWrapper>().unwrap_or_default();
+                action_type_signal.set(selected_type.to_action_type());
+            },
+            {
+                ActionTypeWrapper::iter()
+                    .map(|type_wrapper| {
+                        let type_label = type_wrapper.to_string();
+                        let action_type = type_wrapper.to_action_type();
+                        rsx! {
+                            option {
+                                key: "{type_wrapper}",
+                                value: "{type_wrapper}",
+                                initial_selected: "{initially_selected_type == action_type}",
+                                "{type_label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Render a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
+#[component]
+fn ActionContainer(action: Action) -> Element {
+    rsx! {
+        div { class: "action-container", {ActionTypeWrapper::from(action.action_type).to_string()} }
+    }
+}
+
+/*
+#[component]
+fn ActionDiv(action: Action) -> Element {
+    match action.action_type {
+        aqlib::schemas::action::action_type::ActionType::SimplePumpAmountAction => todo!(),
+        aqlib::schemas::action::action_type::ActionType::DS18B20NotifyTemperatureAction => todo!(),
+        aqlib::schemas::action::action_type::ActionType::DS18B20SearchNodesAction => todo!(),
+        aqlib::schemas::action::action_type::ActionType::NotifyAction => todo!(),
+    }
+}*/
+
+/// Wrapper for [ActionType] which supports iterating over variants and creating the type from a string.
+#[derive(Debug, EnumIter, EnumString, Default, Display)]
+enum ActionTypeWrapper {
+    #[default]
+    SimplePumpAmountAction,
+    DS18B20NotifyTemperatureAction,
+    DS18B20SearchNodesAction,
+    NotifyAction,
+}
+
+impl ActionTypeWrapper {
+    /// Converts to [ActionType].
+    pub fn to_action_type(&self) -> ActionType {
+        match self {
+            ActionTypeWrapper::SimplePumpAmountAction => ActionType::SimplePumpAmountAction,
+            ActionTypeWrapper::DS18B20NotifyTemperatureAction => {
+                ActionType::DS18B20NotifyTemperatureAction
+            }
+            ActionTypeWrapper::DS18B20SearchNodesAction => ActionType::DS18B20SearchNodesAction,
+            ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
+        }
+    }
+
+    /// Converts from [ActionType].
+    pub fn from(action_type: ActionType) -> Self {
+        match action_type {
+            ActionType::SimplePumpAmountAction => ActionTypeWrapper::SimplePumpAmountAction,
+            ActionType::DS18B20NotifyTemperatureAction => {
+                ActionTypeWrapper::DS18B20NotifyTemperatureAction
+            }
+            ActionType::DS18B20SearchNodesAction => ActionTypeWrapper::DS18B20SearchNodesAction,
+            ActionType::NotifyAction => ActionTypeWrapper::NotifyAction,
+        }
+    }
+}

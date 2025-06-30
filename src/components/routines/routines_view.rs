@@ -1,7 +1,7 @@
 //! This module contains the routines view component and helper functions needed only by the view.
 
 use crate::backend::communication::routines::get_routines_from_esp;
-use crate::backend::persistency::esp::get_esp;
+use crate::backend::persistency::esp::{self, get_esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routines, get_routines_from_context, save_routines,
@@ -9,6 +9,8 @@ use crate::backend::persistency::routine::{
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
 };
+use crate::components::{EditRoutineView, ADD_DEVICE_PATH};
+use crate::Route;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -87,7 +89,7 @@ fn render_view(esp_id: String) -> Element {
                     {t!("Routines_LoadRoutinesFromEsp")}
                 }
 
-                RoutinesTable { routines }
+                RoutinesTable { esp_id: esp_id.clone(), routines }
                 {render_loading_indicator(is_uploading(), t!("Routines_UploadingToEsp").as_ref())}
                 button {
                     class: "button primary-button",
@@ -100,14 +102,22 @@ fn render_view(esp_id: String) -> Element {
 }
 
 #[component]
-fn RoutinesTable(routines: Signal<Vec<Routine>>) -> Element {
+fn RoutinesTable(esp_id: String, routines: Signal<Vec<Routine>>) -> Element {
     let router = router();
     let mut routines_signal = get_routines_from_context();
 
     rsx! {
         label { class: "input-label", {t!("Routines_Routines")} }
 
-        button { class: "button primary-button button-small", onclick: move |_| {},
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router
+                    .push(Route::EditRoutineView {
+                        esp_id: esp_id.clone(),
+                        routine_name: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
             {t!("Routines_AddRoutine")}
         }
 
@@ -123,7 +133,16 @@ fn RoutinesTable(routines: Signal<Vec<Routine>>) -> Element {
                         div { class: "table-cell-content",
                             button {
                                 class: "button button-small primary-button",
-                                onclick: move |_| {},
+                                onclick: {
+                                    let esp_id_clone = esp_id.clone();
+                                    move |_| {
+                                        router
+                                            .push(Route::EditRoutineView {
+                                                esp_id: esp_id_clone.clone(),
+                                                routine_name: routine.name.clone(),
+                                            });
+                                    }
+                                },
                                 {t!("Routines_Edit")}
                             }
                             button {

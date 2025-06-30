@@ -476,6 +476,36 @@ select option:disabled {
     gap: 0.3rem;
 }
 
+.routine-container {
+    border-radius: 8px;
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.routine-container-sequential {
+    border: #5e81f4 2px solid;
+    gap: 1rem;
+
+}
+
+.routine-container-parallel {
+    border: #ff0048 2px dashed;
+    gap: 0.5rem;
+}
+
+.nested-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.action-container {
+    min-height: 1rem;
+    background-color: blue;
+}
+
+
 
 
 
