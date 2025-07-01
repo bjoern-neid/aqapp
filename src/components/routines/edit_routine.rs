@@ -88,7 +88,13 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                         for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
                             div { class: "routine-container routine-container-parallel",
                                 for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
-                                    ActionContainer { action }
+                                    ActionContainer {
+                                        action,
+                                        sequential_index,
+                                        parallel_index,
+                                        actions_signal: new_actions,
+                                        show_edit_action_signal: show_edit_action,
+                                    }
                                 }
                                 button {
                                     class: "button button-small primary-button",
@@ -241,9 +247,45 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
 
 /// Render a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
 #[component]
-fn ActionContainer(action: Action) -> Element {
+fn ActionContainer(
+    action: Action,
+    sequential_index: usize,
+    parallel_index: usize,
+    actions_signal: Signal<Vec<Vec<Action>>>,
+    show_edit_action_signal: Signal<bool>,
+) -> Element {
+    let delete_action = move |_| {
+        let mut actions = actions_signal();
+        let parallel_container = actions
+            .get_mut(sequential_index)
+            .ok_or(PersistencyError::GenericPersistencyError)?;
+        parallel_container.remove(parallel_index);
+        // Remove parallel container if last action in it was removed
+        if parallel_container.is_empty() {
+            actions.remove(sequential_index);
+        }
+        actions_signal.set(actions);
+        Ok(())
+    };
+
     rsx! {
-        div { class: "action-container", {ActionTypeWrapper::from(action.action_type).to_string()} }
+        div { class: "action-container",
+            div { {ActionTypeWrapper::from(action.action_type).to_string()} }
+            button {
+                class: "button button-small primary-button",
+                r#type: "button",
+                onclick: move |_| {},
+                {t!("EditRoutine_Edit")}
+
+            }
+            button {
+                class: "button button-small button-red",
+                r#type: "button",
+                onclick: delete_action,
+                {t!("EditRoutine_Delete")}
+            }
+
+        }
     }
 }
 

@@ -501,8 +501,9 @@ select option:disabled {
 }
 
 .action-container {
-    min-height: 1rem;
-    background-color: blue;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
 }
 
 
