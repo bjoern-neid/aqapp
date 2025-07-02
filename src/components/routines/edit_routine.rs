@@ -124,7 +124,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     rsx! {
         div { class: "view-container",
 
-            form { class: "view-content form-content",
+            form { class: "view-content form-content", onsubmit: save,
                 {render_errors(custom_errors())}
 
                 ValidatedTextInput { parameters: name_input_params }
@@ -174,12 +174,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                         }
                     }
                 }
-                button {
-                    class: "button primary-button",
-                    r#type: "submit",
-                    onclick: save,
-                    {t!("EditRoutine_Save")}
-                }
+                button { class: "button primary-button", r#type: "submit", {t!("EditRoutine_Save")} }
             }
         }
     }
