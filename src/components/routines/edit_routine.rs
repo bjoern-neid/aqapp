@@ -1,3 +1,6 @@
+use crate::backend::persistency::device_config::{
+    get_device_config, get_device_configs_from_context,
+};
 use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::esp::get_esp;
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -5,14 +8,12 @@ use crate::backend::persistency::routine::{
     get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
 };
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
-use crate::components::input_validation::{
-    ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
-    ValidatedTextInputParameters,
-};
-use crate::components::{MenuView, RoutinesView, ADD_DEVICE_PATH};
+use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
+use crate::components::ADD_DEVICE_PATH;
 use crate::Route;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::devices::Devices;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -21,6 +22,7 @@ use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter, EnumString};
 
 const ADD_ACTION_INDEX: usize = usize::MAX;
+const NO_ACTION_TARGET_SELECTED_ID: u16 = u16::MAX;
 
 /// Parameters describing the [Action] that is currently being edited.
 /// Must be stored in a [Signal] via [`use_context_provider`] so it is available to child components.
@@ -126,24 +128,27 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
         }
     };
 
-    let save = move |_| {
-        if !validate() {
-            return;
-        }
-        let new_routine = routine_builder_signal().build();
-
-        let mut all_routines = get_routines(&esp_id, &routines_signal);
-        if let Some(old_name) = initial_name() {
-            if let Some(old_index) = get_position_of_routine(&all_routines, &old_name) {
-                all_routines.remove(old_index);
+    let save = {
+        let esp_id_clone = esp_id.clone();
+        move |_| {
+            if !validate() {
+                return;
             }
-        }
+            let new_routine = routine_builder_signal().build();
 
-        all_routines.push(new_routine);
-        save_routines(&esp_id, &all_routines, &mut routines_signal);
-        router().push(Route::RoutinesView {
-            esp_id: esp_id.clone(),
-        });
+            let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
+            if let Some(old_name) = initial_name() {
+                if let Some(old_index) = get_position_of_routine(&all_routines, &old_name) {
+                    all_routines.remove(old_index);
+                }
+            }
+
+            all_routines.push(new_routine);
+            save_routines(&esp_id_clone, &all_routines, &mut routines_signal);
+            router().push(Route::RoutinesView {
+                esp_id: esp_id_clone.clone(),
+            });
+        }
     };
 
     rsx! {
@@ -157,7 +162,11 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                 div { class: "routine-container routine-container-sequential",
                     if edit_action_params_signal().show_edit_action {
 
-                        EditActionInput { actions_signal: new_actions }
+                        EditActionInput {
+                            actions_signal: new_actions,
+                            esp_id: esp_id.clone(),
+                            errors_signal: custom_errors,
+                        }
                     } else {
                         for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
                             div { class: "routine-container routine-container-parallel",
@@ -226,10 +235,15 @@ fn get_position_of_routine(routines: &Vec<Routine>, routine_name: &str) -> Optio
 }
 
 #[component]
-fn EditActionInput(actions_signal: Signal<Vec<Vec<Action>>>) -> Element {
+fn EditActionInput(
+    actions_signal: Signal<Vec<Vec<Action>>>,
+    esp_id: String,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
     let mut edit_action_parameters_signal = use_context::<Signal<EditActionParameters>>();
     let edit_action_parameters = edit_action_parameters_signal();
-    // TODO: choose action_target_id via select showing available device names
+    let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+
     let new_action_type = use_signal(|| {
         edit_action_parameters
             .currently_edited_action
@@ -241,21 +255,25 @@ fn EditActionInput(actions_signal: Signal<Vec<Vec<Action>>>) -> Element {
             .currently_edited_action
             .action_target_id
     });
-    let action_target_input_params = ValidatedNumberInputParameters::new(
-        t!("EditRoutine_ActionTarget").to_string(),
-        new_action_target,
-    );
 
+    // TODO: render inputs depending on selected action type
     // Option 1: Use form tag for nested form but move it outside the outer form.
     // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
     rsx! {
         div { class: "routine-container routine-container-parallel",
             div { class: "nested-form",
+                {render_errors(custom_errors())}
                 ActionTypeSelect { action_type_signal: new_action_type }
-                ValidatedNumberInput { parameters: action_target_input_params }
+                ActionTargetSelect {
+                    esp_id: esp_id.clone(),
+                    action_type: new_action_type(),
+                    selected_action_target_id: new_action_target,
+                    errors_signal,
+                }
                 button {
                     class: "button button-small primary-button",
                     r#type: "button",
+                    // TODO: Validate input depending on action type selected
                     onclick: move |_| {
                         let mut edit_action_parameters_clone = edit_action_parameters.clone();
                         let action = Action {
@@ -342,6 +360,98 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
     }
 }
 
+/// Renders a select which allows selecting a device as action target.
+/// * `esp_id` The id of the ESP whose devices shall be considered
+/// * `action_type` The [ActionType] for which to list compatible devices
+/// * `selected_action_target_id` [Signal] which contains the initial action target id. It is also used to retrieve the newly selected one.
+/// * `errors_signal` [Signal] used to show errors in the parent view
+#[component]
+fn ActionTargetSelect(
+    esp_id: String,
+    action_type: ActionType,
+    selected_action_target_id: Signal<Option<u16>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    // TODO: Handle case where initial target id does not exist for esp anymore - default to None selection
+    let initially_selected_target_id =
+        selected_action_target_id().unwrap_or(NO_ACTION_TARGET_SELECTED_ID);
+
+    let device_configs_signal = get_device_configs_from_context();
+    let device_config = get_device_config(&esp_id, &device_configs_signal);
+    let allowed_devices = match device_config {
+        Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
+        None => {
+            let mut errors: Vec<String> = Vec::new();
+            errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
+            errors_signal.set(errors);
+            Vec::new()
+        }
+    };
+
+    rsx! {
+        label { class: "input-label", {t!("EditRoutine_ActionTarget")} }
+        select {
+            onchange: move |event| {
+                let selected_id = event.parsed::<u16>().ok();
+                selected_action_target_id.set(selected_id);
+            },
+            option {
+                key: "{NO_ACTION_TARGET_SELECTED_ID}",
+                value: "{NO_ACTION_TARGET_SELECTED_ID}",
+                {t!("EditRoutine_SelectActionTarget")}
+            }
+            {
+                allowed_devices
+                    .iter()
+                    .map(|(name, id)| {
+                        let device_label = format!("{name} ({id})");
+                        rsx! {
+                            option {
+                                key: "{id}",
+                                value: "{id}",
+                                initial_selected: "{initially_selected_target_id == *id}",
+                                "{device_label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all devices which can be selected as [ActionTarget] for the given [ActionType].
+/// Only devices from the given [Devices] are considered.
+fn get_allowed_device_identifiers(
+    action_type: &ActionType,
+    devices: &Devices,
+) -> Vec<(String, u16)> {
+    match action_type {
+        ActionType::SimplePumpAmountAction => get_identifiers_of_simple_pumps(devices),
+        ActionType::DS18B20NotifyTemperatureAction => get_identifiers_of_ds18b20_masters(devices),
+        _ => Vec::new(),
+    }
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all SimplePumps available in the given [Devices].
+fn get_identifiers_of_simple_pumps(devices: &Devices) -> Vec<(String, u16)> {
+    let mut pump_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .simple_pumps
+        .iter()
+        .for_each(|pump| pump_names_and_ids.push((pump.name.clone(), pump.id)));
+    pump_names_and_ids
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all DS18B20 masters available in the given [Devices].
+fn get_identifiers_of_ds18b20_masters(devices: &Devices) -> Vec<(String, u16)> {
+    let mut master_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .ds18b20
+        .iter()
+        .for_each(|master| master_names_and_ids.push((master.name.clone(), master.id)));
+    master_names_and_ids
+}
+
 /// Render a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
 #[component]
 fn ActionContainer(
@@ -410,6 +520,7 @@ fn ActionDiv(action: Action) -> Element {
     }
 }*/
 
+// TODO: Only use action types which shall be usable in routine builder. Remove DS18B20SearchNodesAction.
 /// Wrapper for [ActionType] which supports iterating over variants and creating the type from a string.
 #[derive(Debug, EnumIter, EnumString, Default, Display)]
 enum ActionTypeWrapper {
