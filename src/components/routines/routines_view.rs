@@ -34,8 +34,6 @@ fn render_view(esp_id: String) -> Element {
     let mut is_loading = use_signal(|| false);
     let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut routines_signal = get_routines_from_context();
-    let existing_routines = get_routines(&esp_id, &routines_signal);
-    let mut routines: Signal<Vec<Routine>> = use_signal(|| existing_routines);
     let mut is_uploading = use_signal(|| false);
 
     let load_routines_from_esp = move |_| {
@@ -43,12 +41,10 @@ fn render_view(esp_id: String) -> Element {
         spawn(async move {
             match get_routines_from_esp(&esp_id_signal()).await {
                 Ok(routines_on_esp) => {
-                    routines.set(routines_on_esp.clone());
                     errors.set(Vec::new());
                     save_routines(&esp_id_signal(), &routines_on_esp, &mut routines_signal);
                 }
                 Err(err) => {
-                    routines.set(Vec::new());
                     errors.set(vec![err]);
                 }
             }
@@ -57,8 +53,8 @@ fn render_view(esp_id: String) -> Element {
     };
 
     let mut validate_config = move || {
+        // TODO: Do we even need validation here?
         let mut validation_errors: Vec<String> = Vec::new();
-        let edited_routines = routines();
 
         errors.set(validation_errors.clone());
         validation_errors.is_empty()
@@ -89,7 +85,7 @@ fn render_view(esp_id: String) -> Element {
                     {t!("Routines_LoadRoutinesFromEsp")}
                 }
 
-                RoutinesTable { esp_id: esp_id.clone(), routines }
+                RoutinesTable { esp_id: esp_id.clone() }
                 {render_loading_indicator(is_uploading(), t!("Routines_UploadingToEsp").as_ref())}
                 button {
                     class: "button primary-button",
@@ -102,9 +98,10 @@ fn render_view(esp_id: String) -> Element {
 }
 
 #[component]
-fn RoutinesTable(esp_id: String, routines: Signal<Vec<Routine>>) -> Element {
+fn RoutinesTable(esp_id: String) -> Element {
     let router = router();
     let mut routines_signal = get_routines_from_context();
+    let existing_routines = get_routines(&esp_id, &routines_signal);
 
     rsx! {
         label { class: "input-label", {t!("Routines_Routines")} }
@@ -126,7 +123,7 @@ fn RoutinesTable(esp_id: String, routines: Signal<Vec<Routine>>) -> Element {
                 th { {t!("Routines_Name")} }
                 th { {t!("Routines_Actions")} }
             }
-            for routine in routines().into_iter() {
+            for routine in existing_routines.into_iter() {
                 tr {
                     td { class: "table-cell-text", "{routine.name}" }
                     td {
