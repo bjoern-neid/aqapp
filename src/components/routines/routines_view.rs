@@ -151,7 +151,6 @@ fn RoutinesTable(esp_id: String) -> Element {
                                     move |_| {
                                         let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
                                         all_routines.retain(|other_routine| other_routine.name != routine_name);
-                                        dioxus::logger::tracing::info!("{:?}", all_routines.clone());
                                         save_routines(&esp_id_clone, &all_routines, &mut routines_signal);
                                     }
                                 },

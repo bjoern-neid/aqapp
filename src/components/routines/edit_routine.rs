@@ -13,8 +13,10 @@ use crate::components::{MenuView, RoutinesView, ADD_DEVICE_PATH};
 use crate::Route;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::HashMap;
 use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter, EnumString};
 
@@ -82,7 +84,8 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut routines_signal = get_routines_from_context();
     let mut routine_builder_signal = use_signal(|| routine_builder.clone());
 
-    let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
+    let initial_name = routine_builder.name;
+    let mut new_name: Signal<Option<String>> = use_signal(|| initial_name.clone());
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
     let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
@@ -90,22 +93,37 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut edit_action_params_signal = use_signal(|| edit_action_params);
     edit_action_params_signal = use_context_provider(|| edit_action_params_signal);
 
-    let mut validate = move || {
-        let mut errors: Vec<String> = Vec::new();
-        if edit_action_params_signal().show_edit_action {
-            errors.push(t!("EditRoutine_ErrorSaveCurrentlyEditedActionFirst").to_string());
-        }
+    let mut validate = {
+        let esp_id_clone = esp_id.clone();
+        move || {
+            let mut errors: Vec<String> = Vec::new();
+            if edit_action_params_signal().show_edit_action {
+                errors.push(t!("EditRoutine_ErrorSaveCurrentlyEditedActionFirst").to_string());
+            }
 
-        let mut builder = routine_builder_signal();
-        builder.name(new_name().unwrap_or_default());
-        builder.actions(new_actions());
+            if new_name().unwrap_or_default() == ADD_DEVICE_PATH {
+                errors.push(t!("EditRoutine_ErrorNameNotAllowed").to_string());
+            }
+            if !validate_unique_routine_name(
+                &esp_id_clone,
+                &new_name(),
+                &initial_name,
+                &routines_signal,
+            ) {
+                errors.push(t!("EditRoutine_ErrorNameAlreadyExists").to_string());
+            }
 
-        custom_errors.set(errors.clone());
-        if !errors.is_empty() {
-            return false;
+            let mut builder = routine_builder_signal();
+            builder.name(new_name().unwrap_or_default());
+            builder.actions(new_actions());
+
+            custom_errors.set(errors.clone());
+            if !errors.is_empty() {
+                return false;
+            }
+            routine_builder_signal.set(builder);
+            true
         }
-        routine_builder_signal.set(builder);
-        true
     };
 
     let save = move |_| {
@@ -178,6 +196,26 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             }
         }
     }
+}
+
+fn validate_unique_routine_name(
+    esp_id: &str,
+    new_name: &Option<String>,
+    initial_name: &Option<String>,
+    routines_signal: &Signal<HashMap<String, Vec<Routine>>>,
+) -> bool {
+    if new_name == initial_name {
+        return true;
+    }
+    let routines = get_routines(&esp_id, &routines_signal);
+    get_position_of_routine(&routines, &new_name.clone().unwrap_or_default()).is_none()
+}
+
+/// Returns the index of the [Routine] with the given name in the given [Vec] or [None] if it does not exist.
+fn get_position_of_routine(routines: &Vec<Routine>, routine_name: &str) -> Option<usize> {
+    routines
+        .iter()
+        .position(|routine| routine.name == routine_name)
 }
 
 #[component]
