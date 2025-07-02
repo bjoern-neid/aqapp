@@ -135,11 +135,12 @@ fn RoutinesTable(esp_id: String, routines: Signal<Vec<Routine>>) -> Element {
                                 class: "button button-small primary-button",
                                 onclick: {
                                     let esp_id_clone = esp_id.clone();
+                                    let routine_name = routine.name.clone();
                                     move |_| {
                                         router
                                             .push(Route::EditRoutineView {
                                                 esp_id: esp_id_clone.clone(),
-                                                routine_name: routine.name.clone(),
+                                                routine_name: routine_name.clone(),
                                             });
                                     }
                                 },
@@ -147,7 +148,16 @@ fn RoutinesTable(esp_id: String, routines: Signal<Vec<Routine>>) -> Element {
                             }
                             button {
                                 class: "button button-small button-red",
-                                onclick: move |_| {},
+                                onclick: {
+                                    let esp_id_clone = esp_id.clone();
+                                    let routine_name = routine.name.clone();
+                                    move |_| {
+                                        let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
+                                        all_routines.retain(|other_routine| other_routine.name != routine_name);
+                                        dioxus::logger::tracing::info!("{:?}", all_routines.clone());
+                                        save_routines(&esp_id_clone, &all_routines, &mut routines_signal);
+                                    }
+                                },
                                 {t!("Routines_Remove")}
                             }
                         }
