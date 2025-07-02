@@ -19,6 +19,31 @@ use strum_macros::{Display, EnumIter, EnumString};
 
 const ADD_ACTION_INDEX: usize = usize::MAX;
 
+/// Parameters describing the [Action] that is currently being edited.
+/// Must be stored in a [Signal] via [`use_context_provider`] so it is available to child components.
+#[derive(Clone)]
+struct EditActionParameters {
+    /// The [Action] to be edited
+    currently_edited_action: Action,
+    /// The index of the currently edited action in the outer Vec of [`Routine::actions`]
+    sequential_index: usize,
+    /// The index of the currently edited action in the inner Vec of [`Routine::actions`]
+    parallel_index: usize,
+    /// If set to true the [EditActionInput] will be shown with the [`Self::currently_edited_action`] as input
+    show_edit_action: bool,
+}
+
+impl Default for EditActionParameters {
+    fn default() -> Self {
+        Self {
+            currently_edited_action: create_empty_action(),
+            sequential_index: ADD_ACTION_INDEX,
+            parallel_index: ADD_ACTION_INDEX,
+            show_edit_action: false,
+        }
+    }
+}
+
 /// Renders a view allowing to edit the given [Routine].
 /// * `esp_id` The id of the [Esp] to which the [Routine] belongs.
 /// * `routine_name` The name of the routine to be edited. If a new routine shall be added, [ADD_DEVICE_PATH] shall be passed.
@@ -59,13 +84,9 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
     let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
-    let mut currently_edited_action = use_signal(create_empty_action);
-    // The index of the currently edited action in the outer Vec of the new_actions signal
-    let mut currently_edited_action_sequential_index: Signal<usize> =
-        use_signal(|| ADD_ACTION_INDEX);
-    // The index of the currently edited action in the inner Vec of the new_actions signal
-    let mut currently_edited_action_parallel_index: Signal<usize> = use_signal(|| ADD_ACTION_INDEX);
-    let mut show_edit_action = use_signal(|| false);
+    let edit_action_params = EditActionParameters::default();
+    let mut edit_action_params_signal = use_signal(|| edit_action_params);
+    edit_action_params_signal = use_context_provider(|| edit_action_params_signal);
 
     rsx! {
         div { class: "view-container",
@@ -74,16 +95,9 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                 ValidatedTextInput { parameters: name_input_params }
                 label { class: "input-label", {t!("EditRoutine_Actions")} }
                 div { class: "routine-container routine-container-sequential",
-                    if show_edit_action() {
+                    if edit_action_params_signal().show_edit_action {
 
-                        EditActionInput {
-                            action: currently_edited_action(),
-                            is_sequential: true,
-                            actions_signal: new_actions,
-                            sequential_index: currently_edited_action_sequential_index(),
-                            parallel_index: currently_edited_action_parallel_index(),
-                            show_edit_action_signal: show_edit_action,
-                        }
+                        EditActionInput { actions_signal: new_actions }
                     } else {
                         for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
                             div { class: "routine-container routine-container-parallel",
@@ -93,17 +107,16 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                         sequential_index,
                                         parallel_index,
                                         actions_signal: new_actions,
-                                        show_edit_action_signal: show_edit_action,
                                     }
                                 }
                                 button {
                                     class: "button button-small primary-button",
                                     r#type: "button",
                                     onclick: move |_| {
-                                        currently_edited_action_sequential_index.set(sequential_index);
-                                        currently_edited_action_parallel_index.set(ADD_ACTION_INDEX);
-                                        currently_edited_action.set(create_empty_action());
-                                        show_edit_action.set(true);
+                                        let mut edit_action_params = EditActionParameters::default();
+                                        edit_action_params.sequential_index = sequential_index;
+                                        edit_action_params.show_edit_action = true;
+                                        edit_action_params_signal.set(edit_action_params);
                                     },
                                     {t!("EditRoutine_AddParallelAction")}
                                 }
@@ -113,10 +126,9 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             class: "button button-small primary-button",
                             r#type: "button",
                             onclick: move |_| {
-                                currently_edited_action_sequential_index.set(ADD_ACTION_INDEX);
-                                currently_edited_action_parallel_index.set(ADD_ACTION_INDEX);
-                                currently_edited_action.set(create_empty_action());
-                                show_edit_action.set(true)
+                                let mut edit_action_params = EditActionParameters::default();
+                                edit_action_params.show_edit_action = true;
+                                edit_action_params_signal.set(edit_action_params);
                             },
                             {t!("EditRoutine_AddSequentialAction")}
                         }
@@ -135,17 +147,22 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
 }
 
 #[component]
-fn EditActionInput(
-    action: Action,
-    is_sequential: bool,
-    actions_signal: Signal<Vec<Vec<Action>>>,
-    sequential_index: usize,
-    parallel_index: usize,
-    show_edit_action_signal: Signal<bool>,
-) -> Element {
+fn EditActionInput(actions_signal: Signal<Vec<Vec<Action>>>) -> Element {
+    let mut edit_action_parameters_signal = use_context::<Signal<EditActionParameters>>();
+    let edit_action_parameters = edit_action_parameters_signal();
     // TODO: choose action_target_id via select showing available device names
-    let new_action_type = use_signal(|| action.action_type.clone());
-    let new_action_target = use_signal(|| action.action_target_id.clone());
+    let new_action_type = use_signal(|| {
+        edit_action_parameters
+            .currently_edited_action
+            .action_type
+            .clone()
+    });
+    let new_action_target = use_signal(|| {
+        edit_action_parameters
+            .currently_edited_action
+            .action_target_id
+            .clone()
+    });
     let action_target_input_params = ValidatedNumberInputParameters::new(
         t!("EditRoutine_ActionTarget").to_string(),
         new_action_target,
@@ -162,6 +179,7 @@ fn EditActionInput(
                     class: "button button-small primary-button",
                     r#type: "button",
                     onclick: move |_| {
+                        let mut edit_action_parameters_clone = edit_action_parameters.clone();
                         let action = Action {
                             action_type: new_action_type(),
                             action_target_id: new_action_target(),
@@ -173,25 +191,26 @@ fn EditActionInput(
                             notify_action_source: None,
                         };
                         let mut actions = actions_signal();
-                        if sequential_index == ADD_ACTION_INDEX {
+                        if edit_action_parameters_clone.sequential_index == ADD_ACTION_INDEX {
                             let new_parallel_actions_container: Vec<Action> = vec![action];
                             actions.push(new_parallel_actions_container);
                         } else {
                             let parallel_actions_container = actions
-                                .get_mut(sequential_index)
+                                .get_mut(edit_action_parameters_clone.sequential_index)
                                 .ok_or(PersistencyError::GenericPersistencyError)?;
-                            if parallel_index == ADD_ACTION_INDEX {
+                            if edit_action_parameters_clone.parallel_index == ADD_ACTION_INDEX {
                                 parallel_actions_container.push(action);
                             } else {
                                 let existing_action = parallel_actions_container
-                                    .get_mut(parallel_index)
+                                    .get_mut(edit_action_parameters_clone.parallel_index)
                                     .ok_or(PersistencyError::GenericPersistencyError)?;
                                 *existing_action = action;
                             }
                         }
                         dioxus::logger::tracing::info!("new actions: {:?}", actions.clone());
                         actions_signal.set(actions);
-                        show_edit_action_signal.set(false);
+                        edit_action_parameters_clone.show_edit_action = false;
+                        edit_action_parameters_signal.set(edit_action_parameters_clone);
                         Ok(())
                     },
                     {t!("EditRoutine_Submit")}
@@ -252,8 +271,9 @@ fn ActionContainer(
     sequential_index: usize,
     parallel_index: usize,
     actions_signal: Signal<Vec<Vec<Action>>>,
-    show_edit_action_signal: Signal<bool>,
 ) -> Element {
+    let mut edit_action_params_signal = use_context::<Signal<EditActionParameters>>();
+
     let delete_action = move |_| {
         let mut actions = actions_signal();
         let parallel_container = actions
