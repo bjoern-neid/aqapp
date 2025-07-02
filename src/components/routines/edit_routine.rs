@@ -84,8 +84,8 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut routines_signal = get_routines_from_context();
     let mut routine_builder_signal = use_signal(|| routine_builder.clone());
 
-    let initial_name = routine_builder.name;
-    let mut new_name: Signal<Option<String>> = use_signal(|| initial_name.clone());
+    let initial_name = use_signal(|| routine_builder.name.clone());
+    let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
     let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
@@ -107,7 +107,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             if !validate_unique_routine_name(
                 &esp_id_clone,
                 &new_name(),
-                &initial_name,
+                &initial_name(),
                 &routines_signal,
             ) {
                 errors.push(t!("EditRoutine_ErrorNameAlreadyExists").to_string());
@@ -131,7 +131,14 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             return;
         }
         let new_routine = routine_builder_signal().build();
+
         let mut all_routines = get_routines(&esp_id, &routines_signal);
+        if let Some(old_name) = initial_name() {
+            if let Some(old_index) = get_position_of_routine(&all_routines, &old_name) {
+                all_routines.remove(old_index);
+            }
+        }
+
         all_routines.push(new_routine);
         save_routines(&esp_id, &all_routines, &mut routines_signal);
         router().push(Route::RoutinesView {
@@ -207,7 +214,7 @@ fn validate_unique_routine_name(
     if new_name == initial_name {
         return true;
     }
-    let routines = get_routines(&esp_id, &routines_signal);
+    let routines = get_routines(esp_id, routines_signal);
     get_position_of_routine(&routines, &new_name.clone().unwrap_or_default()).is_none()
 }
 
