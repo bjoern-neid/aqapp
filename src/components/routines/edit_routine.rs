@@ -2,14 +2,15 @@ use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::esp::get_esp;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
-    get_routine, get_routines_from_context, RoutineBuilder,
+    get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
 };
-use crate::components::error_handling::{render_error_view, render_load_screen};
+use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use crate::components::{MenuView, ADD_DEVICE_PATH};
+use crate::components::{MenuView, RoutinesView, ADD_DEVICE_PATH};
+use crate::Route;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use dioxus::prelude::*;
@@ -77,8 +78,9 @@ pub fn EditRoutineView(esp_id: String, routine_name: String) -> Element {
 }
 
 fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
-    let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut routines_signal = get_routines_from_context();
+    let mut routine_builder_signal = use_signal(|| routine_builder.clone());
 
     let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
     let name_input_params =
@@ -88,10 +90,43 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut edit_action_params_signal = use_signal(|| edit_action_params);
     edit_action_params_signal = use_context_provider(|| edit_action_params_signal);
 
+    let mut validate = move || {
+        let mut errors: Vec<String> = Vec::new();
+        if edit_action_params_signal().show_edit_action {
+            errors.push(t!("EditRoutine_ErrorSaveCurrentlyEditedActionFirst").to_string());
+        }
+
+        let mut builder = routine_builder_signal();
+        builder.name(new_name().unwrap_or_default());
+        builder.actions(new_actions());
+
+        custom_errors.set(errors.clone());
+        if !errors.is_empty() {
+            return false;
+        }
+        routine_builder_signal.set(builder);
+        true
+    };
+
+    let save = move |_| {
+        if !validate() {
+            return;
+        }
+        let new_routine = routine_builder_signal().build();
+        let mut all_routines = get_routines(&esp_id, &routines_signal);
+        all_routines.push(new_routine);
+        save_routines(&esp_id, &all_routines, &mut routines_signal);
+        router().push(Route::RoutinesView {
+            esp_id: esp_id.clone(),
+        });
+    };
+
     rsx! {
         div { class: "view-container",
 
             form { class: "view-content form-content",
+                {render_errors(custom_errors())}
+
                 ValidatedTextInput { parameters: name_input_params }
                 label { class: "input-label", {t!("EditRoutine_Actions")} }
                 div { class: "routine-container routine-container-sequential",
@@ -113,9 +148,11 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                     class: "button button-small primary-button",
                                     r#type: "button",
                                     onclick: move |_| {
-                                        let mut edit_action_params = EditActionParameters::default();
-                                        edit_action_params.sequential_index = sequential_index;
-                                        edit_action_params.show_edit_action = true;
+                                        let edit_action_params = EditActionParameters {
+                                            sequential_index,
+                                            show_edit_action: true,
+                                            ..Default::default()
+                                        };
                                         edit_action_params_signal.set(edit_action_params);
                                     },
                                     {t!("EditRoutine_AddParallelAction")}
@@ -126,7 +163,10 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             class: "button button-small primary-button",
                             r#type: "button",
                             onclick: move |_| {
-                                let mut edit_action_params = EditActionParameters::default();
+                                let mut edit_action_params = EditActionParameters {
+                                    show_edit_action: true,
+                                    ..Default::default()
+                                };
                                 edit_action_params.show_edit_action = true;
                                 edit_action_params_signal.set(edit_action_params);
                             },
@@ -135,10 +175,9 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                     }
                 }
                 button {
-                    class: "button button-small primary-button",
-                    r#type: "button",
-                    // TODO: If action is currently edited, show validation error
-                    onclick: move |_| {},
+                    class: "button primary-button",
+                    r#type: "submit",
+                    onclick: save,
                     {t!("EditRoutine_Save")}
                 }
             }
@@ -161,7 +200,6 @@ fn EditActionInput(actions_signal: Signal<Vec<Vec<Action>>>) -> Element {
         edit_action_parameters
             .currently_edited_action
             .action_target_id
-            .clone()
     });
     let action_target_input_params = ValidatedNumberInputParameters::new(
         t!("EditRoutine_ActionTarget").to_string(),
