@@ -274,6 +274,18 @@ fn ActionContainer(
 ) -> Element {
     let mut edit_action_params_signal = use_context::<Signal<EditActionParameters>>();
 
+    let edit_action = {
+        let action_clone = action.clone();
+        move |_| {
+            let mut edit_action_params = edit_action_params_signal();
+            edit_action_params.currently_edited_action = action_clone.clone();
+            edit_action_params.sequential_index = sequential_index;
+            edit_action_params.parallel_index = parallel_index;
+            edit_action_params.show_edit_action = true;
+            edit_action_params_signal.set(edit_action_params);
+        }
+    };
+
     let delete_action = move |_| {
         let mut actions = actions_signal();
         let parallel_container = actions
@@ -294,7 +306,7 @@ fn ActionContainer(
             button {
                 class: "button button-small primary-button",
                 r#type: "button",
-                onclick: move |_| {},
+                onclick: edit_action,
                 {t!("EditRoutine_Edit")}
 
             }
