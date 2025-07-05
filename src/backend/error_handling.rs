@@ -4,6 +4,7 @@ use std::fmt::{Display, Formatter};
 #[derive(Debug, Clone)]
 pub enum InternalError {
     ConversionError { what: String, why: String },
+    MissingValueError { variable_name: String },
 }
 
 impl Display for InternalError {
@@ -11,6 +12,9 @@ impl Display for InternalError {
         match self {
             InternalError::ConversionError { what, why } => {
                 write!(f, "Unable to convert '{what}': {why}")
+            }
+            InternalError::MissingValueError { variable_name } => {
+                write!(f, "'{variable_name}' must not be None")
             }
         }
     }
