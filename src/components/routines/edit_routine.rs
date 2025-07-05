@@ -1,3 +1,4 @@
+use crate::backend::error_handling::InternalError;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context,
 };
@@ -332,25 +333,25 @@ fn create_empty_action() -> Action {
 /// Render a select which allows selecting an [ActionType].
 #[component]
 fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
-    let initially_selected_type = action_type_signal();
+    let initially_selected_type: ActionTypeWrapper =
+        action_type_signal().try_into().unwrap_or_default();
 
     rsx! {
         label { class: "input-label", {t!("EditRoutine_ActionType")} }
         select {
             onchange: move |event| {
                 let selected_type = event.parsed::<ActionTypeWrapper>().unwrap_or_default();
-                action_type_signal.set(selected_type.to_action_type());
+                action_type_signal.set(selected_type.into());
             },
             {
                 ActionTypeWrapper::iter()
                     .map(|type_wrapper| {
                         let type_label = type_wrapper.to_string();
-                        let action_type = type_wrapper.to_action_type();
                         rsx! {
                             option {
                                 key: "{type_wrapper}",
                                 value: "{type_wrapper}",
-                                initial_selected: "{initially_selected_type == action_type}",
+                                initial_selected: "{initially_selected_type == type_wrapper}",
                                 "{type_label}"
                             }
                         }
@@ -461,6 +462,9 @@ fn ActionContainer(
     actions_signal: Signal<Vec<Vec<Action>>>,
 ) -> Element {
     let mut edit_action_params_signal = use_context::<Signal<EditActionParameters>>();
+    let action_label = ActionTypeWrapper::try_from(action.action_type.clone())
+        .map(|action_type| action_type.to_string())
+        .unwrap_or(t!("EditRoutine_UnsupportedActionType").to_string());
 
     let edit_action = {
         let action_clone = action.clone();
@@ -490,7 +494,7 @@ fn ActionContainer(
 
     rsx! {
         div { class: "action-container",
-            div { {ActionTypeWrapper::from(action.action_type).to_string()} }
+            div { {action_label} }
             button {
                 class: "button button-small primary-button",
                 r#type: "button",
@@ -520,39 +524,43 @@ fn ActionDiv(action: Action) -> Element {
     }
 }*/
 
-// TODO: Only use action types which shall be usable in routine builder. Remove DS18B20SearchNodesAction.
 /// Wrapper for [ActionType] which supports iterating over variants and creating the type from a string.
-#[derive(Debug, EnumIter, EnumString, Default, Display)]
+#[derive(Debug, EnumIter, EnumString, Default, Display, PartialEq)]
 enum ActionTypeWrapper {
     #[default]
     SimplePumpAmountAction,
     DS18B20NotifyTemperatureAction,
-    DS18B20SearchNodesAction,
     NotifyAction,
 }
 
-impl ActionTypeWrapper {
-    /// Converts to [ActionType].
-    pub fn to_action_type(&self) -> ActionType {
-        match self {
+impl From<ActionTypeWrapper> for ActionType {
+    fn from(value: ActionTypeWrapper) -> Self {
+        match value {
             ActionTypeWrapper::SimplePumpAmountAction => ActionType::SimplePumpAmountAction,
             ActionTypeWrapper::DS18B20NotifyTemperatureAction => {
                 ActionType::DS18B20NotifyTemperatureAction
             }
-            ActionTypeWrapper::DS18B20SearchNodesAction => ActionType::DS18B20SearchNodesAction,
             ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
         }
     }
+}
 
-    /// Converts from [ActionType].
-    pub fn from(action_type: ActionType) -> Self {
-        match action_type {
-            ActionType::SimplePumpAmountAction => ActionTypeWrapper::SimplePumpAmountAction,
+impl TryFrom<ActionType> for ActionTypeWrapper {
+    type Error = InternalError;
+
+    fn try_from(value: ActionType) -> Result<Self, Self::Error> {
+        match value {
+            ActionType::SimplePumpAmountAction => Ok(ActionTypeWrapper::SimplePumpAmountAction),
             ActionType::DS18B20NotifyTemperatureAction => {
-                ActionTypeWrapper::DS18B20NotifyTemperatureAction
+                Ok(ActionTypeWrapper::DS18B20NotifyTemperatureAction)
             }
-            ActionType::DS18B20SearchNodesAction => ActionTypeWrapper::DS18B20SearchNodesAction,
-            ActionType::NotifyAction => ActionTypeWrapper::NotifyAction,
+
+            ActionType::DS18B20SearchNodesAction => Err(InternalError::ConversionError {
+                what: "ActionType to ActionTypeWrapper".to_string(),
+                why: "ActionType::DS18B20SearchNodesAction is not supported for use in routines"
+                    .to_string(),
+            }),
+            ActionType::NotifyAction => Ok(ActionTypeWrapper::NotifyAction),
         }
     }
 }

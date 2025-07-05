@@ -120,6 +120,7 @@ EditRoutine_ErrorNameAlreadyExists: "A routine with the given name already exist
 EditRoutine_ErrorNameNotAllowed: "The chosen routine name is not allowed"
 EditRoutine_SelectActionTarget: "-- Select action target --"
 EditRoutine_ErrorDeviceConfigNotRetrievedForEsp: "No device config has been retrieved from the given ESP. Please load the device configuration in the device configuration view and then return to select an action target."
+EditRoutine_UnsupportedActionType: "Unsupported action type"
 ErrorHandling_MsgLoading: "Loading..."
 Esp_StatusUnknown: "Unknown"
 Esp_StatusAvailable: "Available"
