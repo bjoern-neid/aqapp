@@ -200,7 +200,10 @@ fn ActionTargetSelect(
         select {
             onchange: move |event| {
                 let selected_id = event.parsed::<u16>().ok();
-                selected_action_target_id.set(selected_id);
+                match selected_id {
+                    Some(NO_ACTION_TARGET_SELECTED_ID) => selected_action_target_id.set(None),
+                    valid_value => selected_action_target_id.set(valid_value),
+                }
             },
             option {
                 key: "{NO_ACTION_TARGET_SELECTED_ID}",

@@ -122,7 +122,7 @@ pub fn validate_action(action: &Action) -> Vec<String> {
         errors.push(
             t!(
                 "Validation_ErrorOptionMustBeSome",
-                label = t!("EditRoutine_ActionType")
+                label = t!("EditRoutine_ActionTarget")
             )
             .to_string(),
         );
