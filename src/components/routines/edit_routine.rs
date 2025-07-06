@@ -187,7 +187,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
 
                 ValidatedTextInput { parameters: name_input_params }
                 label { class: "input-label", {t!("EditRoutine_Actions")} }
-                div { class: "routine-container routine-container-sequential",
+                div { class: "action-container action-container-sequential",
                     if edit_action_params_signal().show_edit_action {
 
                         EditActionInput {
@@ -195,10 +195,12 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             valid_action_signal: valid_edited_action,
                             esp_id: esp_id.clone(),
                             errors_signal: custom_errors,
+                            submit_label: t!("EditRoutine_Submit").to_string(),
+                            is_parallel_action: edit_action_params_signal().sequential_index != ADD_ACTION_INDEX,
                         }
                     } else {
                         for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
-                            div { class: "routine-container routine-container-parallel",
+                            div { class: "action-container action-container-parallel",
                                 for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
                                     ActionContainer {
                                         action,
@@ -303,7 +305,7 @@ fn ActionContainer(
     };
 
     rsx! {
-        div { class: "action-container",
+        div { class: "action-list-entry",
             div { {action_label} }
             button {
                 class: "button button-small primary-button",

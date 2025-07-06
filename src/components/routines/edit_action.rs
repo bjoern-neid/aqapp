@@ -21,15 +21,22 @@ use strum_macros::{Display, EnumIter, EnumString};
 
 const NO_ACTION_TARGET_SELECTED_ID: u16 = u16::MAX;
 
-// On submit validate and set the action signal value. Read action signal in effect in EditRoutineView and perform view specific save logic with indices there.
+/// On submit validate and set the action signal value. Read action signal in effect in EditRoutineView and perform view specific save logic with indices there.
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
-/// * `action_signal` [Signal] containing the action to be edited when the component is rendered. It
+/// * `action_to_edit` The action which shall be edited.
+/// * `valid_action_signal` [Signal] containing the edited [Action] if it is valid. Shall be set to [None] before being used as input here.
+/// * `esp_id` The id of the [Esp] on which the action will be run.
+/// * `errors_signal` Signal which is used by parent view to display error messages.
+/// * `submit_label` Label to use for the submit button which validates the input fields and sets `valid_action_signal` accordingly.
+/// * `is_parallel_action` Visualizes a parallel action container if set to [true].
 #[component]
 pub fn EditActionInput(
     action_to_edit: Action,
     valid_action_signal: Signal<Option<Action>>,
     esp_id: String,
     errors_signal: Signal<Vec<String>>,
+    submit_label: String,
+    is_parallel_action: bool,
 ) -> Element {
     let new_action_type = use_signal(|| action_to_edit.action_type);
     let new_action_target = use_signal(|| action_to_edit.action_target_id);
@@ -83,7 +90,13 @@ pub fn EditActionInput(
     // Option 1: Use form tag for nested form but move it outside the outer form.
     // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
     rsx! {
-        div { class: "routine-container routine-container-parallel",
+        div {
+            class: {
+                match is_parallel_action {
+                    true => "",
+                    false => "action-container action-container-sequential",
+                }
+            },
             div { class: "nested-form",
                 ActionTypeSelect { action_type_signal: new_action_type }
                 if new_action_type() != ActionType::NotifyAction {
@@ -129,7 +142,7 @@ pub fn EditActionInput(
                             false => valid_action_signal.set(None),
                         }
                     },
-                    {t!("EditRoutine_Submit")}
+                    {submit_label}
                 }
             }
         }

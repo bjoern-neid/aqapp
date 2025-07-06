@@ -54,3 +54,12 @@ where
         }
     }
 }
+
+/// Render the given success message if it is [Some].
+pub fn render_success_message(message: Option<String>) -> Element {
+    rsx! {
+        if message.is_some() {
+            div { class: "msg success-msg", {message} }
+        }
+    }
+}
