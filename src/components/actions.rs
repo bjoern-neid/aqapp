@@ -40,6 +40,7 @@ pub fn ActionsView() -> Element {
         match valid_action_to_run() {
             Some(action) => {
                 valid_action_to_run.set(None);
+                is_action_running.set(true);
                 spawn(async move {
                     match run_actions(&selected_esp().unwrap().id, &action).await {
                         Ok(_) => {
@@ -50,6 +51,7 @@ pub fn ActionsView() -> Element {
                             custom_errors.set(errors)
                         }
                     }
+                    is_action_running.set(false);
                 });
                 Ok(())
             }

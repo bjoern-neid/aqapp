@@ -39,7 +39,7 @@ impl Display for UserError {
             }
             UserError::RequestExecutionFailedError { what, why } => {
                 let execution_failed_text = t!("ErrorHandling_RequestExecutionFailed");
-                write!(f, "'{execution_failed_text}' '{what}': {why}")
+                write!(f, "{execution_failed_text} '{what}': {why}")
             }
         }
     }
