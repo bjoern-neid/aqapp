@@ -1,0 +1,479 @@
+//! This module contains components used to edit an [Action].
+
+use crate::backend::error_handling::InternalError;
+use crate::backend::persistency::device_config::{
+    get_device_config, get_device_configs_from_context, get_ds18b20_master,
+};
+use crate::backend::persistency::routine::validate_action;
+use crate::components::input_validation::{
+    ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
+    ValidatedTextInputParameters,
+};
+use aqlib::schemas::action::action_type::ActionType;
+use aqlib::schemas::action::Action;
+use aqlib::schemas::devices::Devices;
+use aqlib::schemas::notification::severity_level::SeverityLevel;
+use aqlib::units::Milliliter;
+use dioxus::prelude::*;
+use rust_i18n::t;
+use strum::IntoEnumIterator;
+use strum_macros::{Display, EnumIter, EnumString};
+
+const NO_ACTION_TARGET_SELECTED_ID: u16 = u16::MAX;
+
+// On submit validate and set the action signal value. Read action signal in effect in EditRoutineView and perform view specific save logic with indices there.
+/// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
+/// * `action_signal` [Signal] containing the action to be edited when the component is rendered. It
+#[component]
+pub fn EditActionInput(
+    action_to_edit: Action,
+    valid_action_signal: Signal<Option<Action>>,
+    esp_id: String,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    let new_action_type = use_signal(|| action_to_edit.action_type);
+    let new_action_target = use_signal(|| action_to_edit.action_target_id);
+    let new_simple_pump_amount_action_amount =
+        use_signal(|| action_to_edit.simple_pump_amount_action_amount);
+    let new_ds18b20_notify_temperature_action_node_name =
+        use_signal(|| action_to_edit.ds18b20_notify_temperature_action_node_name);
+    let new_notification_target_ids = use_signal(|| action_to_edit.notification_target_ids);
+    let new_notify_action_message = use_signal(|| action_to_edit.notify_action_message);
+    let new_notify_action_severity_level = use_signal(|| {
+        action_to_edit
+            .notify_action_severity_level
+            .unwrap_or_default()
+    });
+    let new_notify_action_source = use_signal(|| action_to_edit.notify_action_source);
+
+    let create_action = move || {
+        let mut action = Action::default();
+        action.action_type = new_action_type();
+        if new_action_type() != ActionType::NotifyAction {
+            action.action_target_id = new_action_target();
+        }
+
+        match new_action_type() {
+            ActionType::SimplePumpAmountAction => {
+                action.simple_pump_amount_action_amount = new_simple_pump_amount_action_amount();
+            }
+            ActionType::DS18B20NotifyTemperatureAction => {
+                action.ds18b20_notify_temperature_action_node_name =
+                    new_ds18b20_notify_temperature_action_node_name();
+                action.notification_target_ids = new_notification_target_ids();
+            }
+            ActionType::NotifyAction => {
+                action.notify_action_message = new_notify_action_message();
+                action.notify_action_severity_level = Some(new_notify_action_severity_level());
+                action.notify_action_source = new_notify_action_source();
+                action.notification_target_ids = new_notification_target_ids();
+            }
+            // Has only action target id already set above
+            ActionType::DS18B20SearchNodesAction => {}
+        }
+        action
+    };
+
+    let mut validate_action = move |action: &Action| {
+        let validation_errors = validate_action(action);
+        errors_signal.set(validation_errors.clone());
+        validation_errors.is_empty()
+    };
+
+    // Option 1: Use form tag for nested form but move it outside the outer form.
+    // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
+    rsx! {
+        div { class: "routine-container routine-container-parallel",
+            div { class: "nested-form",
+                ActionTypeSelect { action_type_signal: new_action_type }
+                if new_action_type() != ActionType::NotifyAction {
+                    ActionTargetSelect {
+                        esp_id: esp_id.clone(),
+                        action_type: new_action_type(),
+                        selected_action_target_id: new_action_target,
+                        errors_signal,
+                    }
+                }
+                match new_action_type() {
+                    ActionType::SimplePumpAmountAction => {
+                        rsx! {
+                            SimplePumpAmountActionInput { amount_milliliters: new_simple_pump_amount_action_amount }
+                        }
+                    }
+                    ActionType::DS18B20NotifyTemperatureAction => {
+                        rsx! {
+                            DS18B20NotifyTemperatureActionInput {
+                                esp_id: esp_id.clone(),
+                                action_target_id: new_action_target(),
+                                ds18b20_node: new_ds18b20_notify_temperature_action_node_name,
+                            }
+                        }
+                    }
+                    ActionType::DS18B20SearchNodesAction => rsx! {},
+                    ActionType::NotifyAction => rsx! {
+                        NotifyActionInput {
+                            message: new_notify_action_message,
+                            severity_level: new_notify_action_severity_level,
+                            source: new_notify_action_source,
+                            notification_target_ids: new_notification_target_ids,
+                        }
+                    },
+                }
+                button {
+                    class: "button button-small primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        let action = create_action();
+                        match validate_action(&action) {
+                            true => valid_action_signal.set(Some(action)),
+                            false => valid_action_signal.set(None),
+                        }
+                    },
+                    {t!("EditRoutine_Submit")}
+                }
+            }
+        }
+    }
+}
+
+/// Render a select which allows selecting an [ActionType].
+#[component]
+fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
+    let initially_selected_type: ActionTypeWrapper =
+        action_type_signal().try_into().unwrap_or_default();
+
+    rsx! {
+        label { class: "input-label", {t!("EditRoutine_ActionType")} }
+        select {
+            onchange: move |event| {
+                let selected_type = event.parsed::<ActionTypeWrapper>().unwrap_or_default();
+                action_type_signal.set(selected_type.into());
+            },
+            {
+                ActionTypeWrapper::iter()
+                    .map(|type_wrapper| {
+                        let type_label = type_wrapper.to_string();
+                        rsx! {
+                            option {
+                                key: "{type_wrapper}",
+                                value: "{type_wrapper}",
+                                initial_selected: "{initially_selected_type == type_wrapper}",
+                                "{type_label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Renders a select which allows selecting a device as action target.
+/// * `esp_id` The id of the ESP whose devices shall be considered
+/// * `action_type` The [ActionType] for which to list compatible devices
+/// * `selected_action_target_id` [Signal] which contains the initial action target id. It is also used to retrieve the newly selected one.
+/// * `errors_signal` [Signal] used to show errors in the parent view
+#[component]
+fn ActionTargetSelect(
+    esp_id: String,
+    action_type: ActionType,
+    selected_action_target_id: Signal<Option<u16>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    // TODO: Handle case where initial target id does not exist for esp anymore - default to None selection
+    let initially_selected_target_id =
+        selected_action_target_id().unwrap_or(NO_ACTION_TARGET_SELECTED_ID);
+
+    let device_configs_signal = get_device_configs_from_context();
+    let device_config = get_device_config(&esp_id, &device_configs_signal);
+    let allowed_devices = match device_config {
+        Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
+        None => {
+            let mut errors: Vec<String> = Vec::new();
+            errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
+            errors_signal.set(errors);
+            Vec::new()
+        }
+    };
+
+    rsx! {
+        label { class: "input-label", {t!("EditRoutine_ActionTarget")} }
+        select {
+            onchange: move |event| {
+                let selected_id = event.parsed::<u16>().ok();
+                selected_action_target_id.set(selected_id);
+            },
+            option {
+                key: "{NO_ACTION_TARGET_SELECTED_ID}",
+                value: "{NO_ACTION_TARGET_SELECTED_ID}",
+                {t!("EditRoutine_SelectActionTarget")}
+            }
+            {
+                allowed_devices
+                    .iter()
+                    .map(|(name, id)| {
+                        let device_label = format!("{name} ({id})");
+                        rsx! {
+                            option {
+                                key: "{id}",
+                                value: "{id}",
+                                initial_selected: "{initially_selected_target_id == *id}",
+                                "{device_label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all devices which can be selected as [ActionTarget] for the given [ActionType].
+/// Only devices from the given [Devices] are considered.
+fn get_allowed_device_identifiers(
+    action_type: &ActionType,
+    devices: &Devices,
+) -> Vec<(String, u16)> {
+    match action_type {
+        ActionType::SimplePumpAmountAction => get_identifiers_of_simple_pumps(devices),
+        ActionType::DS18B20NotifyTemperatureAction => get_identifiers_of_ds18b20_masters(devices),
+        _ => Vec::new(),
+    }
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all SimplePumps available in the given [Devices].
+fn get_identifiers_of_simple_pumps(devices: &Devices) -> Vec<(String, u16)> {
+    let mut pump_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .simple_pumps
+        .iter()
+        .for_each(|pump| pump_names_and_ids.push((pump.name.clone(), pump.id)));
+    pump_names_and_ids
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all DS18B20 masters available in the given [Devices].
+fn get_identifiers_of_ds18b20_masters(devices: &Devices) -> Vec<(String, u16)> {
+    let mut master_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .ds18b20
+        .iter()
+        .for_each(|master| master_names_and_ids.push((master.name.clone(), master.id)));
+    master_names_and_ids
+}
+
+/// Render input fields specific to [ActionType::SimplePumpAmountAction].
+#[component]
+fn SimplePumpAmountActionInput(amount_milliliters: Signal<Option<Milliliter>>) -> Element {
+    let amount_input_params = ValidatedNumberInputParameters::new(
+        t!("EditRoutine_AmountToPumpMilliliters").to_string(),
+        amount_milliliters,
+    );
+
+    rsx! {
+        ValidatedNumberInput { parameters: amount_input_params }
+    }
+}
+
+/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
+/// * `esp_id` The id of the ESP DS18B20 master belongs to.
+/// * `action_target_id` The id of the [DS18B20Master] which shall be used.
+/// * `selected_node` [Signal] which contains the initial DS18B20 node name. It is also used to retrieve the newly selected one.
+#[component]
+fn DS18B20NotifyTemperatureActionInput(
+    esp_id: String,
+    action_target_id: Option<u16>,
+    ds18b20_node: Signal<Option<String>>,
+) -> Element {
+    rsx! {
+        DS18B20NodeSelect { esp_id, action_target_id, selected_node: ds18b20_node }
+    }
+}
+
+/// Renders a select which allows selecting a node of a [DS18B20Master].
+/// * `esp_id` The id of the ESP the node belongs to.
+/// * `action_target_id` The id of the [DS18B20Master] whose nodes shall be selectable.
+/// * `selected_node` [Signal] which contains the initial node name. It is also used to retrieve the newly selected one.
+#[component]
+fn DS18B20NodeSelect(
+    esp_id: String,
+    action_target_id: Option<u16>,
+    selected_node: Signal<Option<String>>,
+) -> Element {
+    let initially_selected_node = selected_node().unwrap_or_default();
+    let ds18b20_master_id = action_target_id.unwrap_or(NO_ACTION_TARGET_SELECTED_ID);
+
+    let device_configs_signal = get_device_configs_from_context();
+    let device_config = get_device_config(&esp_id, &device_configs_signal);
+    let nodes = match device_config {
+        Some(devices) => get_ds18b20_master(&ds18b20_master_id.to_string(), &devices)
+            .map(|master| master.nodes.clone())
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+
+    rsx! {
+        label { class: "input-label", {t!("EditRoutine_DS18B20Node")} }
+        select {
+            onchange: move |event| {
+                let selected_node_name = event.value();
+                if selected_node_name.is_empty() {
+                    selected_node.set(None);
+                } else {
+                    selected_node.set(Some(selected_node_name));
+                }
+            },
+            option { key: "", value: "", {t!("EditRoutine_SelectDS18B20Node")} }
+            {
+                nodes
+                    .iter()
+                    .map(|node| {
+                        let name = node.name.clone();
+                        rsx! {
+                            option {
+                                key: "{name}",
+                                value: "{name}",
+                                initial_selected: "{initially_selected_node == *name}",
+                                "{name}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Render input fields specific to [ActionType::NotifyAction].#
+/// * `message` [Signal] which contains the initial message. It is also used to retrieve the newly selected one.
+/// * `severity_level` [Signal] which contains the initial severity level. It is also used to retrieve the newly selected one.
+/// * `source` [Signal] which contains the initial source. It is also used to retrieve the newly selected one.
+/// * `notification_target_ids` [Signal] which contains the initial notification target ids. It is also used to retrieve the newly selected ones.
+#[component]
+fn NotifyActionInput(
+    message: Signal<Option<String>>,
+    severity_level: Signal<SeverityLevel>,
+    source: Signal<Option<String>>,
+    notification_target_ids: Signal<Vec<u8>>,
+) -> Element {
+    let message_input_params =
+        ValidatedTextInputParameters::new(t!("EditRoutine_NotifyMessage").to_string(), message);
+    let sourceinput_params =
+        ValidatedTextInputParameters::new(t!("EditRoutine_NotifySource").to_string(), source);
+    rsx! {
+        ValidatedTextInput { parameters: message_input_params }
+        SeverityLevelSelect { selected_severity_level: severity_level }
+        ValidatedTextInput { parameters: sourceinput_params }
+    }
+}
+
+/// Renders a select which allows selecting the [SeverityLevel] for a [NotifyAction].
+/// * `selected_severity_level` [Signal] which contains the initial severity level. It is also used to retrieve the newly selected one.
+#[component]
+fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Element {
+    let initially_selected_level: SeverityLevelWrapper =
+        selected_severity_level().try_into().unwrap_or_default();
+
+    rsx! {
+        label { class: "input-label", {t!("EditRoutine_SeverityLevel")} }
+        select {
+            onchange: move |event| {
+                let selected_level = event.parsed::<SeverityLevelWrapper>().unwrap_or_default();
+                selected_severity_level.set(SeverityLevel::from(selected_level));
+            },
+            {
+                SeverityLevelWrapper::iter()
+                    .map(|level| {
+                        let level_label = level.to_string();
+                        rsx! {
+                            option {
+                                key: "{level_label}",
+                                value: "{level_label}",
+                                initial_selected: "{initially_selected_level.to_string() == *level_label}",
+                                "{level_label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Wrapper for [ActionType] which supports iterating over variants and creating the type from a string.
+#[derive(Debug, EnumIter, EnumString, Default, Display, PartialEq)]
+pub enum ActionTypeWrapper {
+    #[default]
+    SimplePumpAmountAction,
+    DS18B20NotifyTemperatureAction,
+    NotifyAction,
+}
+
+impl From<ActionTypeWrapper> for ActionType {
+    fn from(value: ActionTypeWrapper) -> Self {
+        match value {
+            ActionTypeWrapper::SimplePumpAmountAction => ActionType::SimplePumpAmountAction,
+            ActionTypeWrapper::DS18B20NotifyTemperatureAction => {
+                ActionType::DS18B20NotifyTemperatureAction
+            }
+            ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
+        }
+    }
+}
+
+impl TryFrom<ActionType> for ActionTypeWrapper {
+    type Error = InternalError;
+
+    fn try_from(value: ActionType) -> Result<Self, Self::Error> {
+        match value {
+            ActionType::SimplePumpAmountAction => Ok(ActionTypeWrapper::SimplePumpAmountAction),
+            ActionType::DS18B20NotifyTemperatureAction => {
+                Ok(ActionTypeWrapper::DS18B20NotifyTemperatureAction)
+            }
+
+            ActionType::DS18B20SearchNodesAction => Err(InternalError::ConversionError {
+                what: "ActionType to ActionTypeWrapper".to_string(),
+                why: "ActionType::DS18B20SearchNodesAction is not supported for use in routines"
+                    .to_string(),
+            }),
+            ActionType::NotifyAction => Ok(ActionTypeWrapper::NotifyAction),
+        }
+    }
+}
+
+/// Wrapper for [SeverityLevel] which supports iterating over variants and creating the type from a string.
+/// Only the variants which shall be usable in the routine builder are available.
+#[derive(Debug, EnumIter, EnumString, Default, Display, PartialEq)]
+enum SeverityLevelWrapper {
+    #[default]
+    Info,
+    Warning,
+}
+
+impl From<SeverityLevelWrapper> for SeverityLevel {
+    fn from(value: SeverityLevelWrapper) -> Self {
+        match value {
+            SeverityLevelWrapper::Warning => SeverityLevel::Warning,
+            SeverityLevelWrapper::Info => SeverityLevel::Info,
+        }
+    }
+}
+
+impl TryFrom<SeverityLevel> for SeverityLevelWrapper {
+    type Error = InternalError;
+
+    fn try_from(value: SeverityLevel) -> Result<Self, Self::Error> {
+        let error_what = "SeverityLevel to SeverityLevelWrapper".to_string();
+        match value {
+            SeverityLevel::Error => Err(InternalError::ConversionError {
+                what: error_what,
+                why: "SeverityLevel::Error is not supported for use in routines".to_string(),
+            }),
+            SeverityLevel::Warning => Ok(SeverityLevelWrapper::Warning),
+            SeverityLevel::Info => Ok(SeverityLevelWrapper::Info),
+            SeverityLevel::Debug => Err(InternalError::ConversionError {
+                what: error_what,
+                why: "SeverityLevel::Debug is not supported for use in routines".to_string(),
+            }),
+            SeverityLevel::Trace => Err(InternalError::ConversionError {
+                what: error_what,
+                why: "SeverityLevel::Trace is not supported for use in routines".to_string(),
+            }),
+        }
+    }
+}
