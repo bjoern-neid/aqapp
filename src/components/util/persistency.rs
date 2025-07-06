@@ -23,14 +23,22 @@ pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
                 selected_esp.set(esp);
             },
             option { value: "", {t!("Persistency_LabelSelectDevice")} }
-            {esps.iter().map(|(id, esp)| rsx! {
-                option {
-                    key: "{id}",
-                    value: "{id}",
-                    initial_selected: "{initially_selected_id == *id}",
-                    "{esp.ip}"
-                }
-            })}
+            {
+                esps.iter()
+                    .map(|(id, esp)| {
+                        let name = esp.name.clone().unwrap_or_default();
+                        let ip = esp.ip;
+                        let esp_label = format!("{name} ({ip})");
+                        rsx! {
+                            option {
+                                key: "{id}",
+                                value: "{id}",
+                                initial_selected: "{initially_selected_id == *id}",
+                                "{esp_label}"
+                            }
+                        }
+                    })
+            }
         }
     }
 }
