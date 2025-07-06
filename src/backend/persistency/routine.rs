@@ -1,11 +1,13 @@
 //! This module contains structs and functions used to persist locally edited [Routine]s on the user's device.
 
 use crate::backend::persistency::esp::get_esp;
+use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use rust_i18n::t;
 use std::collections::HashMap;
 
 /// Initializes a persistent signal containing a map from [`Esp::id`] to the locally edited [Routine]s.
@@ -111,4 +113,74 @@ impl RoutineBuilder {
             error_notification_target_ids: Vec::new(),
         }
     }
+}
+/// Checks if the given [Action] has valid values for all fields required by the [`Action::action_type`].
+/// Returns a [Vec] containing all validation errors. If the action is valid, an empty [Vec] is returned.
+pub fn validate_action(action: &Action) -> Vec<String> {
+    let mut errors: Vec<String> = Vec::new();
+    if action.action_type != ActionType::NotifyAction && action.action_target_id.is_none() {
+        errors.push(
+            t!(
+                "Validation_ErrorOptionMustBeSome",
+                label = t!("EditRoutine_ActionType")
+            )
+            .to_string(),
+        );
+    }
+    match action.action_type {
+        ActionType::SimplePumpAmountAction => {
+            if action.simple_pump_amount_action_amount.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_AmountToPumpMilliliters")
+                    )
+                    .to_string(),
+                );
+            }
+        }
+        ActionType::DS18B20NotifyTemperatureAction => {
+            if action.ds18b20_notify_temperature_action_node_name.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_DS18B20Node")
+                    )
+                    .to_string(),
+                );
+            }
+        }
+        ActionType::NotifyAction => {
+            if action.notify_action_message.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_NotifyMessage")
+                    )
+                    .to_string(),
+                );
+            }
+            if action.notify_action_severity_level.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_NotifySeverityLevel")
+                    )
+                    .to_string(),
+                );
+            }
+            if action.notify_action_source.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_NotifySource")
+                    )
+                    .to_string(),
+                );
+            }
+        }
+        // Only has action target id validated above
+        ActionType::DS18B20SearchNodesAction => {}
+    }
+    errors
 }

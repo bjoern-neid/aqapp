@@ -6,7 +6,8 @@ use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::esp::get_esp;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
-    get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
+    get_routine, get_routines, get_routines_from_context, save_routines, validate_action,
+    RoutineBuilder,
 };
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{
@@ -266,7 +267,40 @@ fn EditActionInput(
         use_signal(|| action.notify_action_severity_level.unwrap_or_default());
     let new_notify_action_source = use_signal(|| action.notify_action_source);
 
-    // TODO: render inputs depending on selected action type
+    let create_action = move || {
+        let mut action = Action::default();
+        action.action_type = new_action_type();
+        if new_action_type() != ActionType::NotifyAction {
+            action.action_target_id = new_action_target();
+        }
+
+        match new_action_type() {
+            ActionType::SimplePumpAmountAction => {
+                action.simple_pump_amount_action_amount = new_simple_pump_amount_action_amount();
+            }
+            ActionType::DS18B20NotifyTemperatureAction => {
+                action.ds18b20_notify_temperature_action_node_name =
+                    new_ds18b20_notify_temperature_action_node_name();
+                action.notification_target_ids = new_notification_target_ids();
+            }
+            ActionType::NotifyAction => {
+                action.notify_action_message = new_notify_action_message();
+                action.notify_action_severity_level = Some(new_notify_action_severity_level());
+                action.notify_action_source = new_notify_action_source();
+                action.notification_target_ids = new_notification_target_ids();
+            }
+            // Has only action target id already set above
+            ActionType::DS18B20SearchNodesAction => {}
+        }
+        action
+    };
+
+    let mut validate_action = move |action: &Action| {
+        let validation_errors = validate_action(action);
+        errors_signal.set(validation_errors.clone());
+        validation_errors.is_empty()
+    };
+
     // Option 1: Use form tag for nested form but move it outside the outer form.
     // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
     rsx! {
@@ -310,19 +344,12 @@ fn EditActionInput(
                 button {
                     class: "button button-small primary-button",
                     r#type: "button",
-                    // TODO: Validate input depending on action type selected
                     onclick: move |_| {
                         let mut edit_action_parameters_clone = edit_action_parameters.clone();
-                        let action = Action {
-                            action_type: new_action_type(),
-                            action_target_id: new_action_target(),
-                            simple_pump_amount_action_amount: None,
-                            ds18b20_notify_temperature_action_node_name: None,
-                            notification_target_ids: Vec::new(),
-                            notify_action_message: None,
-                            notify_action_severity_level: None,
-                            notify_action_source: None,
-                        };
+                        let action = create_action();
+                        if !validate_action(&action) {
+                            return Ok(());
+                        }
                         let mut actions = actions_signal();
                         if edit_action_parameters_clone.sequential_index == ADD_ACTION_INDEX {
                             let new_parallel_actions_container: Vec<Action> = vec![action];
