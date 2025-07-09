@@ -198,26 +198,27 @@ fn ActionTargetSelect(
 
     let device_configs_signal = get_device_configs_from_context();
     let device_config = get_device_config(&esp_id, &device_configs_signal);
-    let mut allowed_devices_signal: Signal<Vec<(String, u16)>> = use_signal(Vec::new);
+
+    let allowed_devices = match device_config.clone() {
+        Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
+        None => Vec::new(),
+    };
+    let allowed_devices_clone = allowed_devices.clone();
+    dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
 
     // Write error signal in effect to avoid writing signal while component is running
     use_effect(move || {
-        let allowed_devices = match device_config.clone() {
-            Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
-            None => {
-                let mut errors: Vec<String> = Vec::new();
-                errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
-                errors_signal.set(errors);
-                Vec::new()
-            }
-        };
-        allowed_devices_signal.set(allowed_devices);
+        if device_config.is_none() {
+            let mut errors: Vec<String> = Vec::new();
+            errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
+            errors_signal.set(errors);
+        }
     });
 
     // Unset action target if it no longer exists
     use_effect(move || {
         let allowed_device_ids: Vec<u16> =
-            allowed_devices_signal().iter().map(|(_, id)| *id).collect();
+            allowed_devices_clone.iter().map(|(_, id)| *id).collect();
         let current_action_target = *selected_action_target_id.peek();
         if let Some(action_target) = current_action_target {
             if !allowed_device_ids.contains(&action_target) {
@@ -242,7 +243,7 @@ fn ActionTargetSelect(
                 {t!("EditRoutine_SelectActionTarget")}
             }
             {
-                allowed_devices_signal()
+                allowed_devices
                     .iter()
                     .map(|(name, id)| {
                         let device_label = format!("{name} ({id})");
@@ -338,10 +339,23 @@ fn DS18B20NodeSelect(
     let device_config = get_device_config(&esp_id, &device_configs_signal);
     let nodes = match device_config {
         Some(devices) => get_ds18b20_master(&ds18b20_master_id.to_string(), &devices)
-            .map(|master| master.nodes.clone())
-            .unwrap_or_default(),
+            .iter()
+            .flat_map(|master| master.nodes.clone())
+            .map(|node| node.name)
+            .collect(),
         None => Vec::new(),
     };
+
+    // Unset node if the selected node no longer exists
+    let nodes_clone = nodes.clone();
+    use_effect(move || {
+        let current_node = selected_node.peek().clone();
+        if let Some(node_name) = current_node {
+            if !nodes_clone.contains(&node_name) {
+                selected_node.set(None);
+            }
+        }
+    });
 
     rsx! {
         label { class: "input-label", {t!("EditRoutine_DS18B20Node")} }
@@ -358,14 +372,13 @@ fn DS18B20NodeSelect(
             {
                 nodes
                     .iter()
-                    .map(|node| {
-                        let name = node.name.clone();
+                    .map(|node_name| {
                         rsx! {
                             option {
-                                key: "{name}",
-                                value: "{name}",
-                                initial_selected: "{initially_selected_node == *name}",
-                                "{name}"
+                                key: "{node_name}",
+                                value: "{node_name}",
+                                initial_selected: "{initially_selected_node == *node_name}",
+                                "{node_name}"
                             }
                         }
                     })
