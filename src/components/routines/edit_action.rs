@@ -214,6 +214,18 @@ fn ActionTargetSelect(
         allowed_devices_signal.set(allowed_devices);
     });
 
+    // Unset action target if it no longer exists
+    use_effect(move || {
+        let allowed_device_ids: Vec<u16> =
+            allowed_devices_signal().iter().map(|(_, id)| *id).collect();
+        let current_action_target = *selected_action_target_id.peek();
+        if let Some(action_target) = current_action_target {
+            if !allowed_device_ids.contains(&action_target) {
+                selected_action_target_id.set(None);
+            }
+        }
+    });
+
     rsx! {
         label { class: "input-label", {t!("EditRoutine_ActionTarget")} }
         select {
