@@ -1,3 +1,9 @@
+/* Global variables */
+:root {
+    --color-primary-blue: #5e81f4;
+    --color-success: #2fa833;
+}
+
 body {
     justify-content: center;
     align-items: center;
@@ -288,7 +294,7 @@ input {
 
 /* Fokus-Effekt */
 input:focus {
-    border-color: #5e81f4;
+    border-color: var(--color-primary-blue);
     /* Blaue Farbe, die sich bei Fokussierung ändert */
     box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
     /* Sanfte Blaue Schatten für Fokus */
@@ -318,7 +324,7 @@ input:focus {
 }
 
 .primary-button {
-    background-color: #5e81f4;
+    background-color: var(--color-primary-blue);
     padding: 1rem;
     border-radius: 8px;
 }
@@ -367,7 +373,7 @@ input:focus {
 }
 
 .start-button {
-    background-color: #2fa833;
+    background-color: var(--color-success);
     padding: 1rem;
     font-weight: bold;
 }
@@ -450,11 +456,11 @@ select option:disabled {
 }
 
 .info-msg {
-    background-color: #5e81f4;
+    background-color: var(--color-primary-blue);
 }
 
 .success-msg {
-    background-color: #2fa833;
+    background-color: var(--color-success);
 }
 
 .input-validation-error {
@@ -467,7 +473,7 @@ select option:disabled {
 }
 
 .background-green {
-    background-color: #2fa833;
+    background-color: var(--color-success);
 }
 
 .background-red {
@@ -475,7 +481,7 @@ select option:disabled {
 }
 
 .background-blue {
-    background-color: #5e81f4;
+    background-color: var(--color-primary-blue);
 }
 
 .checkbox-list {
@@ -492,7 +498,7 @@ select option:disabled {
 }
 
 .action-container-sequential {
-    border: #5e81f4 2px solid;
+    border: var(--color-primary-blue) 2px solid;
     gap: 1rem;
 
 }
