@@ -198,15 +198,21 @@ fn ActionTargetSelect(
 
     let device_configs_signal = get_device_configs_from_context();
     let device_config = get_device_config(&esp_id, &device_configs_signal);
-    let allowed_devices = match device_config {
-        Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
-        None => {
-            let mut errors: Vec<String> = Vec::new();
-            errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
-            errors_signal.set(errors);
-            Vec::new()
-        }
-    };
+    let mut allowed_devices_signal: Signal<Vec<(String, u16)>> = use_signal(Vec::new);
+
+    // Write error signal in effect to avoid writing signal while component is running
+    use_effect(move || {
+        let allowed_devices = match device_config.clone() {
+            Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
+            None => {
+                let mut errors: Vec<String> = Vec::new();
+                errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
+                errors_signal.set(errors);
+                Vec::new()
+            }
+        };
+        allowed_devices_signal.set(allowed_devices);
+    });
 
     rsx! {
         label { class: "input-label", {t!("EditRoutine_ActionTarget")} }
@@ -224,7 +230,7 @@ fn ActionTargetSelect(
                 {t!("EditRoutine_SelectActionTarget")}
             }
             {
-                allowed_devices
+                allowed_devices_signal()
                     .iter()
                     .map(|(name, id)| {
                         let device_label = format!("{name} ({id})");
