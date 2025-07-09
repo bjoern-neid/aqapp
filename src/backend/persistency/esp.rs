@@ -44,6 +44,7 @@ pub struct EspBuilder {
 pub enum EspStatus {
     #[default]
     Unknown,
+    Checking,
     Available,
     Unavailable,
 }
@@ -52,6 +53,7 @@ impl EspStatus {
     pub fn as_string(&self) -> String {
         match self {
             EspStatus::Unknown => t!("Esp_StatusUnknown").to_string(),
+            EspStatus::Checking => t!("Esp_StatusChecking").to_string(),
             EspStatus::Available => t!("Esp_StatusAvailable").to_string(),
             EspStatus::Unavailable => t!("Esp_StatusUnavailable").to_string(),
         }

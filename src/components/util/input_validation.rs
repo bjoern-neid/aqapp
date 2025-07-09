@@ -208,6 +208,7 @@ pub fn render_esp_status(status: EspStatus) -> Element {
     let status_text = status.as_string();
     let color_class = match status {
         EspStatus::Unknown => "background-gray",
+        EspStatus::Checking => "background-blue",
         EspStatus::Available => "background-green",
         EspStatus::Unavailable => "background-red",
     };

@@ -108,14 +108,20 @@ pub fn DevicesView() -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut id_to_status: HashMap<String, EspStatus> = HashMap::new();
+                        existing_devices
+                            .values()
+                            .for_each(|esp| {
+                                id_to_status.insert(esp.id.clone(), EspStatus::Checking);
+                            });
+                        esp_id_to_status.set(id_to_status.clone());
                         let existing_devices_clone = existing_devices.clone();
                         spawn(async move {
                             for esp in existing_devices_clone.values() {
                                 let id = esp.id.clone();
                                 let status = get_esp_status(&esp.ip).await;
                                 id_to_status.insert(id, status);
+                                esp_id_to_status.set(id_to_status.clone());
                             }
-                            esp_id_to_status.set(id_to_status);
                         });
                     },
                     {t!("Devices_CheckAvailability")}

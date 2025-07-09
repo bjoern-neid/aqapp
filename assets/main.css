@@ -474,6 +474,10 @@ select option:disabled {
     background-color: red;
 }
 
+.background-blue {
+    background-color: #5e81f4;
+}
+
 .checkbox-list {
     display: flex;
     flex-direction: column;

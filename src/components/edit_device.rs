@@ -158,6 +158,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                     r#type: "button",
                     class: "button primary-button",
                     onclick: move |_| {
+                        esp_status.set(EspStatus::Checking);
                         if !validate_input() {
                             esp_status.set(EspStatus::Unavailable);
                             return;
