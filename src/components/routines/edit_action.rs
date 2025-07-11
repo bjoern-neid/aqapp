@@ -418,7 +418,7 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
         selected_severity_level().try_into().unwrap_or_default();
 
     rsx! {
-        label { class: "input-label", {t!("EditRoutine_SeverityLevel")} }
+        label { class: "input-label", {t!("EditRoutine_NotifySeverityLevel")} }
         select {
             onchange: move |event| {
                 let selected_level = event.parsed::<SeverityLevelWrapper>().unwrap_or_default();
