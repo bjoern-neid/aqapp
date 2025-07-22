@@ -279,6 +279,7 @@ fn get_allowed_device_identifiers(
     match action_type {
         ActionType::SimplePumpAmountAction => get_identifiers_of_simple_pumps(devices),
         ActionType::DS18B20NotifyTemperatureAction => get_identifiers_of_ds18b20_masters(devices),
+        ActionType::TDSSensorNotifyValueAction => get_identifiers_of_tds_sensors(devices),
         _ => Vec::new(),
     }
 }
@@ -300,6 +301,16 @@ fn get_identifiers_of_ds18b20_masters(devices: &Devices) -> Vec<(String, u16)> {
         .ds18b20
         .iter()
         .for_each(|master| master_names_and_ids.push((master.name.clone(), master.id)));
+    master_names_and_ids
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all TDS sensors available in the given [Devices].
+fn get_identifiers_of_tds_sensors(devices: &Devices) -> Vec<(String, u16)> {
+    let mut master_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .tds_sensors
+        .iter()
+        .for_each(|sensor| master_names_and_ids.push((sensor.name.clone(), sensor.id)));
     master_names_and_ids
 }
 
@@ -396,7 +407,7 @@ fn DS18B20NodeSelect(
     }
 }
 
-/// Render input fields specific to [ActionType::NotifyAction].#
+/// Render input fields specific to [ActionType::NotifyAction].
 /// * `message` [Signal] which contains the initial message. It is also used to retrieve the newly selected one.
 /// * `severity_level` [Signal] which contains the initial severity level. It is also used to retrieve the newly selected one.
 /// * `source` [Signal] which contains the initial source. It is also used to retrieve the newly selected one.
@@ -417,6 +428,14 @@ fn NotifyActionInput(
         SeverityLevelSelect { selected_severity_level: severity_level }
         ValidatedTextInput { parameters: sourceinput_params }
     }
+}
+
+/// Render input fields specific to [ActionType::TDSSensorNotifyValueAction].
+/// * `notification_target_ids` [Signal] which contains the initial notification target ids. It is also used to retrieve the newly selected ones.
+#[component]
+fn TDSSensorNotifyValueActionInput(notification_target_ids: Signal<Vec<u8>>) -> Element {
+    // TODO: Implement when notification support is implemented
+    rsx! {}
 }
 
 /// Renders a select which allows selecting the [SeverityLevel] for a [NotifyAction].
