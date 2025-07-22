@@ -179,8 +179,14 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
-        // Only has action target id validated above
+        // Not to be used in routine view
         ActionType::DS18B20SearchNodesAction => {}
+        // TODO: Implement
+        ActionType::SimplePumpUntilEventAction => {}
+        // TODO: Implement
+        ActionType::TDSSensorNotifyValueAction => {}
+        // Not to be used in routine view
+        ActionType::TDSSensorCalibrationAction => {}
     }
     errors
 }

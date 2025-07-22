@@ -75,8 +75,14 @@ pub fn EditActionInput(
                 action.notify_action_source = new_notify_action_source();
                 action.notification_target_ids = new_notification_target_ids();
             }
-            // Has only action target id already set above
+            // Not to be used in actions / routines view, only for triggering node search when editing device config
             ActionType::DS18B20SearchNodesAction => {}
+            // TODO: Implement
+            ActionType::SimplePumpUntilEventAction => {}
+            // TODO: Implement
+            ActionType::TDSSensorNotifyValueAction => {}
+            // Not to be used in actions / routines view, only for triggering sensor calibration
+            ActionType::TDSSensorCalibrationAction => {}
         }
         action
     };
@@ -131,6 +137,9 @@ pub fn EditActionInput(
                             notification_target_ids: new_notification_target_ids,
                         }
                     },
+                    ActionType::SimplePumpUntilEventAction => rsx! {},
+                    ActionType::TDSSensorNotifyValueAction => rsx! {},
+                    ActionType::TDSSensorCalibrationAction => rsx! {},
                 }
                 button {
                     class: "button button-small primary-button",
@@ -449,6 +458,8 @@ pub enum ActionTypeWrapper {
     SimplePumpAmountAction,
     DS18B20NotifyTemperatureAction,
     NotifyAction,
+    SimplePumpUntilEventAction,
+    TDSSensorNotifyValueAction,
 }
 
 impl From<ActionTypeWrapper> for ActionType {
@@ -459,6 +470,8 @@ impl From<ActionTypeWrapper> for ActionType {
                 ActionType::DS18B20NotifyTemperatureAction
             }
             ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
+            ActionTypeWrapper::SimplePumpUntilEventAction => ActionType::SimplePumpUntilEventAction,
+            ActionTypeWrapper::TDSSensorNotifyValueAction => ActionType::TDSSensorCalibrationAction,
         }
     }
 }
@@ -472,13 +485,23 @@ impl TryFrom<ActionType> for ActionTypeWrapper {
             ActionType::DS18B20NotifyTemperatureAction => {
                 Ok(ActionTypeWrapper::DS18B20NotifyTemperatureAction)
             }
-
             ActionType::DS18B20SearchNodesAction => Err(InternalError::ConversionError {
                 what: "ActionType to ActionTypeWrapper".to_string(),
                 why: "ActionType::DS18B20SearchNodesAction is not supported for use in routines"
                     .to_string(),
             }),
             ActionType::NotifyAction => Ok(ActionTypeWrapper::NotifyAction),
+            ActionType::SimplePumpUntilEventAction => {
+                Ok(ActionTypeWrapper::SimplePumpUntilEventAction)
+            }
+            ActionType::TDSSensorNotifyValueAction => {
+                Ok(ActionTypeWrapper::TDSSensorNotifyValueAction)
+            }
+            ActionType::TDSSensorCalibrationAction => Err(InternalError::ConversionError {
+                what: "ActionType to ActionTypeWrapper".to_string(),
+                why: "ActionType::TDSSensorCalibrationAction is not supported for use in routines"
+                    .to_string(),
+            }),
         }
     }
 }
