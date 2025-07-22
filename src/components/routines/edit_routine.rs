@@ -79,6 +79,8 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut routines_signal = get_routines_from_context();
     let mut routine_builder_signal = use_signal(|| routine_builder.clone());
+    let mut show_json_editor = use_signal(|| false);
+    let mut routine_string = use_signal(|| "".to_string());
 
     let initial_name = use_signal(|| routine_builder.name.clone());
     let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
@@ -158,8 +160,10 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
 
     let save = {
         let esp_id_clone = esp_id.clone();
+        let mut validate_clone = validate.clone();
+
         move |_| {
-            if !validate() {
+            if !validate_clone() {
                 return;
             }
             let new_routine = routine_builder_signal().build();
@@ -181,65 +185,138 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
 
     rsx! {
         div { class: "view-container",
-
             form { class: "view-content form-content", onsubmit: save,
                 {render_errors(custom_errors())}
-
-                ValidatedTextInput { parameters: name_input_params }
-                label { class: "input-label", {t!("EditRoutine_Actions")} }
-                div { class: "action-container action-container-sequential",
-                    if edit_action_params_signal().show_edit_action {
-
-                        EditActionInput {
-                            action_to_edit: edit_action_params_signal().currently_edited_action,
-                            valid_action_signal: valid_edited_action,
-                            esp_id: esp_id.clone(),
-                            errors_signal: custom_errors,
-                            submit_label: t!("EditRoutine_Submit").to_string(),
-                            is_parallel_action: edit_action_params_signal().sequential_index != ADD_ACTION_INDEX,
-                        }
-                    } else {
-                        for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
-                            div { class: "action-container action-container-parallel",
-                                for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
-                                    ActionContainer {
-                                        action,
-                                        sequential_index,
-                                        parallel_index,
-                                        actions_signal: new_actions,
-                                    }
-                                }
-                                button {
-                                    class: "button button-small primary-button",
-                                    r#type: "button",
-                                    onclick: move |_| {
-                                        let edit_action_params = EditActionParameters {
-                                            sequential_index,
-                                            show_edit_action: true,
-                                            ..Default::default()
-                                        };
-                                        edit_action_params_signal.set(edit_action_params);
-                                    },
-                                    {t!("EditRoutine_AddParallelAction")}
-                                }
-                            }
-                        }
+                if show_json_editor() {
+                    textarea {
+                        class: "multi-line-text-input",
+                        rows: 10,
+                        cols: 100,
+                        oninput: move |event| {
+                            routine_string.set(event.value());
+                        },
+                        {routine_string()}
+                    }
+                    div { class: "horizontal-container",
                         button {
-                            class: "button button-small primary-button",
+                            class: "button primary-button",
                             r#type: "button",
                             onclick: move |_| {
-                                let mut edit_action_params = EditActionParameters {
-                                    show_edit_action: true,
-                                    ..Default::default()
-                                };
-                                edit_action_params.show_edit_action = true;
-                                edit_action_params_signal.set(edit_action_params);
+                                match serde_json::from_str::<Routine>(&routine_string()) {
+                                    Ok(routine) => {
+                                        let builder = RoutineBuilder::from(&routine);
+                                        new_name.set(builder.name.clone());
+                                        new_actions.set(builder.actions.clone());
+                                        routine_builder_signal.set(builder);
+                                        custom_errors.set(Vec::new());
+                                        show_json_editor.set(false);
+                                    }
+                                    Err(err) => {
+                                        let error = t!("EditRoutine_ErrorJsonInvalid", message = err.to_string())
+                                            .to_string();
+                                        custom_errors.set(vec![error]);
+                                    }
+                                }
                             },
-                            {t!("EditRoutine_AddSequentialAction")}
+                            {t!("EditRoutine_SwitchToGraphicalEditor")}
+                        }
+                        button {
+                            class: "button button-red",
+                            r#type: "button",
+                            onclick: move |_| {
+                                show_json_editor.set(false);
+                            },
+                            {t!("EditRoutine_DiscardChanges")}
                         }
                     }
+                } else {
+                    button {
+                        class: "button button-small primary-button",
+                        r#type: "button",
+                        onclick: move |_| {
+                            if !validate() {
+                                return;
+                            }
+                            let json_string = serde_json::to_string_pretty(
+                                &routine_builder_signal().build(),
+                            );
+                            match json_string {
+                                Ok(string) => {
+                                    routine_string.set(string);
+                                    show_json_editor.set(true);
+                                }
+                                Err(err) => {
+                                    let mut errors = custom_errors();
+                                    let error = t!(
+                                        "EditRoutine_ErrorParsingRoutineAsString", message = err.to_string()
+                                    )
+                                        .to_string();
+                                    errors.push(error);
+                                    custom_errors.set(errors);
+                                }
+                            }
+                        },
+                        {t!("EditRoutine_SwitchToJsonEditor")}
+                    }
+
+                    ValidatedTextInput { parameters: name_input_params }
+                    label { class: "input-label", {t!("EditRoutine_Actions")} }
+                    div { class: "action-container action-container-sequential",
+                        if edit_action_params_signal().show_edit_action {
+
+                            EditActionInput {
+                                action_to_edit: edit_action_params_signal().currently_edited_action,
+                                valid_action_signal: valid_edited_action,
+                                esp_id: esp_id.clone(),
+                                errors_signal: custom_errors,
+                                submit_label: t!("EditRoutine_Submit").to_string(),
+                                is_parallel_action: edit_action_params_signal().sequential_index != ADD_ACTION_INDEX,
+                            }
+                        } else {
+                            for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
+                                div { class: "action-container action-container-parallel",
+                                    for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
+                                        ActionContainer {
+                                            action,
+                                            sequential_index,
+                                            parallel_index,
+                                            actions_signal: new_actions,
+                                        }
+                                    }
+                                    button {
+                                        class: "button button-small primary-button",
+                                        r#type: "button",
+                                        onclick: move |_| {
+                                            let edit_action_params = EditActionParameters {
+                                                sequential_index,
+                                                show_edit_action: true,
+                                                ..Default::default()
+                                            };
+                                            edit_action_params_signal.set(edit_action_params);
+                                        },
+                                        {t!("EditRoutine_AddParallelAction")}
+                                    }
+                                }
+                            }
+                            button {
+                                class: "button button-small primary-button",
+                                r#type: "button",
+                                onclick: move |_| {
+                                    let mut edit_action_params = EditActionParameters {
+                                        show_edit_action: true,
+                                        ..Default::default()
+                                    };
+                                    edit_action_params.show_edit_action = true;
+                                    edit_action_params_signal.set(edit_action_params);
+                                },
+                                {t!("EditRoutine_AddSequentialAction")}
+                            }
+                        }
+                    }
+                    button { class: "button primary-button", r#type: "submit",
+                        {t!("EditRoutine_Save")}
+                    }
                 }
-                button { class: "button primary-button", r#type: "submit", {t!("EditRoutine_Save")} }
             }
         }
     }
