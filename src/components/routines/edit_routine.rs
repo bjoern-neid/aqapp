@@ -224,6 +224,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             class: "button button-red",
                             r#type: "button",
                             onclick: move |_| {
+                                custom_errors.set(Vec::new());
                                 show_json_editor.set(false);
                             },
                             {t!("EditRoutine_DiscardChanges")}
