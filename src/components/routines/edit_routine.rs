@@ -212,6 +212,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                     Ok(routine) => {
                                         let builder = RoutineBuilder::from(&routine);
                                         new_name.set(builder.name.clone());
+                                        new_event.set(builder.event.clone());
                                         new_actions.set(builder.actions.clone());
                                         routine_builder_signal.set(builder);
                                         custom_errors.set(Vec::new());
