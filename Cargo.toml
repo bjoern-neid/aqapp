@@ -24,6 +24,7 @@ once_cell = "1.18"
 num-traits = "0.2.19"
 strum = "0.27"
 strum_macros = "0.27"
+chrono = "0.4.41"
 
 [target.'cfg(target_os = "android")'.dependencies]
 openssl = { version = "0.10.72", features = ["vendored"] }

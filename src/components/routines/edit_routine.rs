@@ -8,9 +8,10 @@ use crate::backend::persistency::routine::{
 };
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
-use crate::components::{ActionTypeWrapper, EditActionInput, ADD_DEVICE_PATH};
+use crate::components::{ActionTypeWrapper, EditActionInput, EventInput, ADD_DEVICE_PATH};
 use crate::Route;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -86,6 +87,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
+    let mut new_event: Signal<Option<Event>> = use_signal(|| routine_builder.event);
     let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
     let edit_action_params = EditActionParameters::default();
     let mut edit_action_params_signal = use_signal(|| edit_action_params);
@@ -144,9 +146,13 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             ) {
                 errors.push(t!("EditRoutine_ErrorNameAlreadyExists").to_string());
             }
+            if new_event().is_none() {
+                errors.push(t!("EditRoutine_ErrorEventNotValid").to_string());
+            }
 
             let mut builder = routine_builder_signal();
             builder.name(new_name().unwrap_or_default());
+            builder.event(new_event().unwrap_or_default());
             builder.actions(new_actions());
 
             custom_errors.set(errors.clone());
@@ -261,6 +267,12 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                     }
 
                     ValidatedTextInput { parameters: name_input_params }
+                    label { class: "input-label", {t!("EditRoutine_Event")} }
+                    EventInput {
+                        event_to_edit: new_event().unwrap_or_default(),
+                        valid_event_signal: new_event,
+                        errors_signal: custom_errors,
+                    }
                     label { class: "input-label", {t!("EditRoutine_Actions")} }
                     div { class: "action-container action-container-sequential",
                         if edit_action_params_signal().show_edit_action {

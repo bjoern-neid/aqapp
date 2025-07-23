@@ -7,6 +7,7 @@ name = "a-qtest"
 version = "0.1.0"
 dependencies = [
  "aqlib",
+ "chrono",
  "dioxus",
  "dioxus-sdk",
  "num-traits",
@@ -79,6 +80,8 @@ dependencies = [
  "schema_builder",
  "serde",
  "serde_json",
+ "strum",
+ "strum_macros",
 ]
 
 [[package]]

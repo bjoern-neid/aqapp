@@ -21,7 +21,6 @@ use strum_macros::{Display, EnumIter, EnumString};
 
 const NO_ACTION_TARGET_SELECTED_ID: u16 = u16::MAX;
 
-/// On submit validate and set the action signal value. Read action signal in effect in EditRoutineView and perform view specific save logic with indices there.
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
 /// * `action_to_edit` The action which shall be edited.
 /// * `valid_action_signal` [Signal] containing the edited [Action] if it is valid. Shall be set to [None] before being used as input here.

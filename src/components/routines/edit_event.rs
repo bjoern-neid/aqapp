@@ -1,0 +1,297 @@
+//! This module contains components used to edit an [Event].
+
+use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
+use aqlib::schemas::event::clock_event::ClockEvent;
+use aqlib::schemas::event::event_type::EventType;
+use aqlib::schemas::event::frequency::Frequency;
+use aqlib::schemas::event::Event;
+use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
+use dioxus::prelude::*;
+use rust_i18n::t;
+use strum::IntoEnumIterator;
+
+const CLOCK_EVENT_FREQUENCY_MIN: i64 = 1;
+const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
+
+/// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
+/// * `event_to_edit` The event which shall be edited.
+/// * `valid_event_signal` [Signal] containing the edited [Event] if it is valid.
+/// * `errors_signal` Signal which is used by parent view to display error messages.
+#[component]
+pub fn EventInput(
+    event_to_edit: Event,
+    valid_event_signal: Signal<Option<Event>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    let new_event_type = use_signal(|| event_to_edit.event_type.clone());
+    // For event target, reuse logic of action target. To get allowed devices, add enum DeviceType which is passed to get_allowed_devices
+    let new_event_target = use_signal(|| event_to_edit.event_target_id);
+    let clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
+    let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
+    let clock_event_first_trigger_signal = use_signal(|| clock_event_first_trigger);
+
+    let create_event = move || {
+        let mut event = Event::default();
+        event.event_type = new_event_type();
+
+        match new_event_type() {
+            EventType::AndEvent => todo!(),
+            EventType::OrEvent => todo!(),
+            EventType::NotEvent => todo!(),
+            EventType::ClockEvent => {
+                event.clock_event_frequency = clock_event_frequency();
+                if let Some(first_trigger) = clock_event_first_trigger_signal() {
+                    event.clock_event_year = Some(first_trigger.year());
+                    event.clock_event_month = Some(first_trigger.month());
+                    event.clock_event_day = Some(first_trigger.day());
+                    event.clock_event_hour = Some(first_trigger.hour());
+                    event.clock_event_minute = Some(first_trigger.minute());
+                    event.clock_event_second = Some(first_trigger.second());
+                }
+            }
+            EventType::SimpleSensorHighEvent => todo!(),
+            EventType::SimpleSensorLowEvent => todo!(),
+            EventType::DS18B20TemperatureEvent => todo!(),
+            EventType::TDSSensorValueEvent => todo!(),
+        }
+        event
+    };
+
+    let submit_event = move |_| {
+        let event = create_event();
+        let event_errors = validate_event(&event);
+        if event_errors.is_empty() {
+            valid_event_signal.set(Some(event))
+        } else {
+            valid_event_signal.set(None);
+        }
+        errors_signal.set(event_errors);
+    };
+
+    rsx! {
+        div { class: "nested-form",
+            EventTypeSelect { event_type_signal: new_event_type }
+            match new_event_type() {
+                EventType::AndEvent => rsx! {},
+                EventType::OrEvent => rsx! {},
+                EventType::NotEvent => rsx! {},
+                EventType::ClockEvent => rsx! {
+                    ClockEventInput {
+                        frequency: clock_event_frequency,
+                        first_trigger: clock_event_first_trigger_signal,
+                    }
+                },
+                EventType::SimpleSensorHighEvent => rsx! {},
+                EventType::SimpleSensorLowEvent => rsx! {},
+                EventType::DS18B20TemperatureEvent => rsx! {},
+                EventType::TDSSensorValueEvent => rsx! {},
+            }
+            button {
+                class: "button button-small primary-button",
+                r#type: "button",
+                onclick: submit_event,
+                {t!("EditEvent_Submit")}
+            }
+        }
+    }
+}
+
+/// Returns the [NaiveDateTime] representing the first trigger of the given clock event.
+/// Returns [None] if the event is not a [ClockEvent] or contains an invalid timestamp.
+fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
+    let clock_event: ClockEvent = ClockEvent::try_from(event).ok()?;
+    let date = NaiveDate::from_ymd_opt(clock_event.year, clock_event.month, clock_event.day)?;
+    let time = NaiveTime::from_hms_opt(clock_event.hour, clock_event.minute, clock_event.second)?;
+    Some(NaiveDateTime::new(date, time))
+}
+
+/// Checks if the given [Event] has valid values for all fields required by the [`Event::event_type`].
+/// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
+fn validate_event(event: &Event) -> Vec<String> {
+    let mut errors: Vec<String> = Vec::new();
+    match event.event_type {
+        EventType::AndEvent => {}
+        EventType::OrEvent => {}
+        EventType::NotEvent => {}
+        EventType::ClockEvent => {
+            match event.clock_event_frequency {
+                None => {
+                    errors.push(
+                        t!(
+                            "Validation_ErrorOptionMustBeSome",
+                            label = t!("EditEvent_FrequencyType")
+                        )
+                        .to_string(),
+                    );
+                }
+                Some(Frequency::Custom { seconds }) => {
+                    if seconds < 1 {
+                        errors.push(
+                            t!(
+                                "Validation_ErrorValueMustBeGreaterThan",
+                                label = t!("EditEvent_CustomFrequencySeconds"),
+                                greater = CLOCK_EVENT_FREQUENCY_MIN,
+                            )
+                            .to_string(),
+                        );
+                    }
+                }
+                _ => {}
+            }
+            let first_trigger = create_clock_event_first_trigger(event.clone());
+            if first_trigger.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditEvent_ClockEventFirstTrigger")
+                    )
+                    .to_string(),
+                );
+            }
+        }
+        EventType::SimpleSensorHighEvent => {}
+        EventType::SimpleSensorLowEvent => {}
+        EventType::DS18B20TemperatureEvent => {}
+        EventType::TDSSensorValueEvent => {}
+    }
+    errors
+}
+
+/// Render a select which allows selecting an [EventType].
+#[component]
+fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
+    let initially_selected_type = event_type_signal();
+
+    rsx! {
+        label { class: "input-label", {t!("EditEvent_EventType")} }
+        select {
+            onchange: move |event| {
+                let selected_type = event.parsed::<EventType>().unwrap_or_default();
+                event_type_signal.set(selected_type);
+            },
+            {
+                EventType::iter()
+                    .map(|event_type| {
+                        let type_label = event_type.to_string();
+                        rsx! {
+                            option {
+                                key: "{event_type}",
+                                value: "{event_type}",
+                                initial_selected: "{initially_selected_type == event_type}",
+                                "{type_label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+/// Render input fields specific to [ActionType::SimplePumpAmountAction].
+#[component]
+fn ClockEventInput(
+    frequency: Signal<Option<Frequency>>,
+    first_trigger: Signal<Option<NaiveDateTime>>,
+) -> Element {
+    rsx! {
+        FrequencySelect { frequency }
+        DateTimePicker {
+            label: t!("EditEvent_ClockEventFirstTrigger").to_string(),
+            date_time: first_trigger,
+        }
+    }
+}
+
+/// Render a select which allows selecting a [Frequency].
+/// * `frequency` [Signal] which contains the initial frequency. It is also used to retrieve the newly selected one. Contains [None] if no valid frequency is selected.
+#[component]
+fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
+    let initially_selected_frequency = frequency().unwrap_or_default();
+    // Set initial frequency. Needed if initial signal value is None and default frequency is used.
+    use_effect({
+        let initial_frequency_clone = initially_selected_frequency.clone();
+        move || frequency.set(Some(initial_frequency_clone.clone()))
+    });
+
+    let initial_custom_seconds = match initially_selected_frequency {
+        Frequency::Custom { seconds } => Some(seconds),
+        _ => None,
+    };
+    let custom_seconds = use_signal(|| initial_custom_seconds);
+    let custom_seconds_input_params = ValidatedNumberInputParameters::new(
+        t!("EditEvent_CustomFrequencySeconds").to_string(),
+        custom_seconds,
+    )
+    .min(CLOCK_EVENT_FREQUENCY_MIN)
+    .clone();
+
+    // Update custom frequency value
+    use_effect(move || {
+        let current_frequency = frequency.peek().clone().unwrap_or_default();
+        let current_custom_seconds = custom_seconds();
+        if let Frequency::Custom { .. } = current_frequency {
+            match current_custom_seconds {
+                Some(seconds) => frequency.set(Some(Frequency::Custom { seconds })),
+                None => frequency.set(None),
+            }
+        }
+    });
+
+    use_effect(move || {
+        dioxus::logger::tracing::info!("{:?}", frequency());
+    });
+
+    rsx! {
+        label { class: "input-label", {t!("EditEvent_FrequencyType")} }
+        select {
+            onchange: move |event| {
+                let selected_frequency = event.parsed::<Frequency>().unwrap_or_default();
+                frequency.set(Some(selected_frequency));
+            },
+            {
+                Frequency::iter()
+                    .map(|frequency| {
+                        let frequency_label = frequency.to_string();
+                        rsx! {
+                            option {
+                                key: "{frequency}",
+                                value: "{frequency}",
+                                initial_selected: "{initially_selected_frequency == frequency}",
+                                "{frequency_label}"
+                            }
+                        }
+                    })
+            }
+        }
+        if let Frequency::Custom { .. } = frequency().unwrap_or_default() {
+            ValidatedNumberInput { parameters: custom_seconds_input_params }
+        }
+    }
+}
+
+/// Render an input which allows picking a date and time.
+/// * `label` Label used for the picker.
+/// * `date_time` [Signal] which contains the initial timestamp. It is also used to retrieve the newly selected one. Contains [None] if no valid timestamp is set.
+#[component]
+fn DateTimePicker(label: String, date_time: Signal<Option<NaiveDateTime>>) -> Element {
+    let initial_date_time = date_time()
+        .map(|datetime| datetime.format(DATETIME_FORMAT).to_string())
+        .unwrap_or_default();
+    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time()));
+
+    rsx! {
+        label { class: "input-label", {label} }
+        input {
+            r#type: "datetime-local",
+            value: {initial_date_time},
+            onchange: move |event| {
+                let datetime_string = event.value();
+                dioxus::logger::tracing::info!("{:?}", datetime_string.clone());
+                match NaiveDateTime::parse_from_str(&datetime_string, DATETIME_FORMAT) {
+                    Ok(datatime) => date_time.set(Some(datatime)),
+                    Err(_) => date_time.set(None),
+                }
+            },
+        }
+    }
+}
