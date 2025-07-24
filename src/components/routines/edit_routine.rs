@@ -272,6 +272,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                     EventInput {
                         event_to_edit: new_event().unwrap_or_default(),
                         valid_event_signal: new_event,
+                        esp_id: esp_id.clone(),
                         errors_signal: custom_errors,
                     }
                     label { class: "input-label", {t!("EditRoutine_Actions")} }

@@ -12,6 +12,7 @@ use crate::components::input_validation::{
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::devices::Devices;
+use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::notification::severity_level::SeverityLevel;
 use aqlib::units::Milliliter;
 use dioxus::prelude::*;
@@ -19,7 +20,7 @@ use rust_i18n::t;
 use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter, EnumString};
 
-const NO_ACTION_TARGET_SELECTED_ID: u16 = u16::MAX;
+pub const NO_TARGET_DEVICE_SELECTED: u16 = u16::MAX;
 
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
 /// * `action_to_edit` The action which shall be edited.
@@ -105,10 +106,10 @@ pub fn EditActionInput(
             div { class: "nested-form",
                 ActionTypeSelect { action_type_signal: new_action_type }
                 if new_action_type() != ActionType::NotifyAction {
-                    ActionTargetSelect {
+                    TargetDeviceSelect {
                         esp_id: esp_id.clone(),
-                        action_type: new_action_type(),
-                        selected_action_target_id: new_action_target,
+                        device_type: new_action_type().into(),
+                        selected_device_id: new_action_target,
                         errors_signal,
                     }
                 }
@@ -188,27 +189,26 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
     }
 }
 
-/// Renders a select which allows selecting a device as action target.
+/// Renders a select which allows selecting a device as action target or event target.
 /// * `esp_id` The id of the ESP whose devices shall be considered
-/// * `action_type` The [ActionType] for which to list compatible devices
-/// * `selected_action_target_id` [Signal] which contains the initial action target id. It is also used to retrieve the newly selected one.
+/// * `device_type` The [DeviceType] for which to list compatible devices
+/// * `selected_device_id` [Signal] which contains the id of the initially selected device. It is also used to retrieve the newly selected one.
 /// * `errors_signal` [Signal] used to show errors in the parent view
 #[component]
-fn ActionTargetSelect(
+pub fn TargetDeviceSelect(
     esp_id: String,
-    action_type: ActionType,
-    selected_action_target_id: Signal<Option<u16>>,
+    device_type: DeviceType,
+    selected_device_id: Signal<Option<u16>>,
     errors_signal: Signal<Vec<String>>,
 ) -> Element {
     // TODO: Handle case where initial target id does not exist for esp anymore - default to None selection
-    let initially_selected_target_id =
-        selected_action_target_id().unwrap_or(NO_ACTION_TARGET_SELECTED_ID);
+    let initially_selected_target_id = selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
     let device_config = get_device_config(&esp_id, &device_configs_signal);
 
     let allowed_devices = match device_config.clone() {
-        Some(devices) => get_allowed_device_identifiers(&action_type, &devices),
+        Some(devices) => get_allowed_device_identifiers(device_type, &devices),
         None => Vec::new(),
     };
     let allowed_devices_clone = allowed_devices.clone();
@@ -227,27 +227,27 @@ fn ActionTargetSelect(
     use_effect(move || {
         let allowed_device_ids: Vec<u16> =
             allowed_devices_clone.iter().map(|(_, id)| *id).collect();
-        let current_action_target = *selected_action_target_id.peek();
+        let current_action_target = *selected_device_id.peek();
         if let Some(action_target) = current_action_target {
             if !allowed_device_ids.contains(&action_target) {
-                selected_action_target_id.set(None);
+                selected_device_id.set(None);
             }
         }
     });
 
     rsx! {
-        label { class: "input-label", {t!("EditRoutine_ActionTarget")} }
+        label { class: "input-label", {t!("EditRoutine_TargetDevice")} }
         select {
             onchange: move |event| {
                 let selected_id = event.parsed::<u16>().ok();
                 match selected_id {
-                    Some(NO_ACTION_TARGET_SELECTED_ID) => selected_action_target_id.set(None),
-                    valid_value => selected_action_target_id.set(valid_value),
+                    Some(NO_TARGET_DEVICE_SELECTED) => selected_device_id.set(None),
+                    valid_value => selected_device_id.set(valid_value),
                 }
             },
             option {
-                key: "{NO_ACTION_TARGET_SELECTED_ID}",
-                value: "{NO_ACTION_TARGET_SELECTED_ID}",
+                key: "{NO_TARGET_DEVICE_SELECTED}",
+                value: "{NO_TARGET_DEVICE_SELECTED}",
                 {t!("EditRoutine_SelectActionTarget")}
             }
             {
@@ -269,16 +269,55 @@ fn ActionTargetSelect(
     }
 }
 
-/// Returns a [Vec] containing tuples of (name, id) for all devices which can be selected as [ActionTarget] for the given [ActionType].
+/// Descriptor for the type of a connected device.
+#[derive(Clone, Copy, PartialEq)]
+pub enum DeviceType {
+    SimplePump,
+    DS18B20Master,
+    TDSSensor,
+    Undefined,
+}
+
+impl From<ActionType> for DeviceType {
+    fn from(value: ActionType) -> Self {
+        match value {
+            ActionType::SimplePumpAmountAction => DeviceType::SimplePump,
+            ActionType::SimplePumpUntilEventAction => DeviceType::SimplePump,
+            ActionType::DS18B20NotifyTemperatureAction => DeviceType::DS18B20Master,
+            ActionType::DS18B20SearchNodesAction => DeviceType::DS18B20Master,
+            ActionType::TDSSensorNotifyValueAction => DeviceType::TDSSensor,
+            ActionType::TDSSensorCalibrationAction => DeviceType::TDSSensor,
+            ActionType::NotifyAction => DeviceType::Undefined,
+        }
+    }
+}
+
+impl From<EventType> for DeviceType {
+    fn from(value: EventType) -> Self {
+        // TODO: Implement for SimpleSensor once device type is implemented
+        match value {
+            EventType::AndEvent => DeviceType::Undefined,
+            EventType::OrEvent => DeviceType::Undefined,
+            EventType::NotEvent => DeviceType::Undefined,
+            EventType::ClockEvent => DeviceType::Undefined,
+            EventType::SimpleSensorHighEvent => DeviceType::Undefined,
+            EventType::SimpleSensorLowEvent => DeviceType::Undefined,
+            EventType::DS18B20TemperatureEvent => DeviceType::DS18B20Master,
+            EventType::TDSSensorValueEvent => DeviceType::TDSSensor,
+        }
+    }
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all devices which are of the given [DeviceType].
 /// Only devices from the given [Devices] are considered.
 fn get_allowed_device_identifiers(
-    action_type: &ActionType,
+    device_type: DeviceType,
     devices: &Devices,
 ) -> Vec<(String, u16)> {
-    match action_type {
-        ActionType::SimplePumpAmountAction => get_identifiers_of_simple_pumps(devices),
-        ActionType::DS18B20NotifyTemperatureAction => get_identifiers_of_ds18b20_masters(devices),
-        ActionType::TDSSensorNotifyValueAction => get_identifiers_of_tds_sensors(devices),
+    match device_type {
+        DeviceType::SimplePump => get_identifiers_of_simple_pumps(devices),
+        DeviceType::DS18B20Master => get_identifiers_of_ds18b20_masters(devices),
+        DeviceType::TDSSensor => get_identifiers_of_tds_sensors(devices),
         _ => Vec::new(),
     }
 }
@@ -337,22 +376,26 @@ fn DS18B20NotifyTemperatureActionInput(
     ds18b20_node: Signal<Option<String>>,
 ) -> Element {
     rsx! {
-        DS18B20NodeSelect { esp_id, action_target_id, selected_node: ds18b20_node }
+        DS18B20NodeSelect {
+            esp_id,
+            device_id: action_target_id,
+            selected_node: ds18b20_node,
+        }
     }
 }
 
 /// Renders a select which allows selecting a node of a [DS18B20Master].
 /// * `esp_id` The id of the ESP the node belongs to.
-/// * `action_target_id` The id of the [DS18B20Master] whose nodes shall be selectable.
+/// * `device_id` The id of the [DS18B20Master] whose nodes shall be selectable.
 /// * `selected_node` [Signal] which contains the initial node name. It is also used to retrieve the newly selected one.
 #[component]
-fn DS18B20NodeSelect(
+pub fn DS18B20NodeSelect(
     esp_id: String,
-    action_target_id: Option<u16>,
+    device_id: Option<u16>,
     selected_node: Signal<Option<String>>,
 ) -> Element {
     let initially_selected_node = selected_node().unwrap_or_default();
-    let ds18b20_master_id = action_target_id.unwrap_or(NO_ACTION_TARGET_SELECTED_ID);
+    let ds18b20_master_id = device_id.unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
     let device_config = get_device_config(&esp_id, &device_configs_signal);

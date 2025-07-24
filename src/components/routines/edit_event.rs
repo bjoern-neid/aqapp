@@ -1,10 +1,13 @@
 //! This module contains components used to edit an [Event].
 
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
+use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
 use aqlib::schemas::event::clock_event::ClockEvent;
+use aqlib::schemas::event::event_operator::EventOperator;
 use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::frequency::Frequency;
 use aqlib::schemas::event::Event;
+use aqlib::units::{DegreesCelsius, Second};
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -12,15 +15,20 @@ use strum::IntoEnumIterator;
 
 const CLOCK_EVENT_FREQUENCY_MIN: i64 = 1;
 const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
+const DS18B20_TEMPERATURE_THRESHOLD_MIN: DegreesCelsius = 1.;
+const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
+const EVENT_TIMEOUT_MIN: Second = 1;
 
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
 /// * `event_to_edit` The event which shall be edited.
 /// * `valid_event_signal` [Signal] containing the edited [Event] if it is valid.
+/// * `esp_id` The id of the [Esp] on which the event will triggered.
 /// * `errors_signal` Signal which is used by parent view to display error messages.
 #[component]
 pub fn EventInput(
     event_to_edit: Event,
     valid_event_signal: Signal<Option<Event>>,
+    esp_id: String,
     errors_signal: Signal<Vec<String>>,
 ) -> Element {
     let new_event_type = use_signal(|| event_to_edit.event_type.clone());
@@ -29,6 +37,17 @@ pub fn EventInput(
     let clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
     let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
     let clock_event_first_trigger_signal = use_signal(|| clock_event_first_trigger);
+
+    let ds18b20_temp_event_node_name =
+        use_signal(|| event_to_edit.ds18b20_temperature_event_node_name);
+    let ds18b20_temp_event_operator = use_signal(|| {
+        event_to_edit
+            .ds18b20_temperature_event_operator
+            .or_else(|| Some(EventOperator::default()))
+    });
+    let ds18b20_temp_event_temp_threshold =
+        use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
+    let event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
 
     let create_event = move || {
         let mut event = Event::default();
@@ -51,7 +70,14 @@ pub fn EventInput(
             }
             EventType::SimpleSensorHighEvent => todo!(),
             EventType::SimpleSensorLowEvent => todo!(),
-            EventType::DS18B20TemperatureEvent => todo!(),
+            EventType::DS18B20TemperatureEvent => {
+                event.event_target_id = new_event_target();
+                event.ds18b20_temperature_event_node_name = ds18b20_temp_event_node_name();
+                event.ds18b20_temperature_event_operator = ds18b20_temp_event_operator();
+                event.ds18b20_temperature_event_temperature_threshold =
+                    ds18b20_temp_event_temp_threshold();
+                event.event_timeout = event_timeout().unwrap_or_default();
+            }
             EventType::TDSSensorValueEvent => todo!(),
         }
         event
@@ -83,7 +109,17 @@ pub fn EventInput(
                 },
                 EventType::SimpleSensorHighEvent => rsx! {},
                 EventType::SimpleSensorLowEvent => rsx! {},
-                EventType::DS18B20TemperatureEvent => rsx! {},
+                EventType::DS18B20TemperatureEvent => rsx! {
+                    DS128B20TemperatureEventInput {
+                        esp_id,
+                        event_target_id: new_event_target,
+                        node_name: ds18b20_temp_event_node_name,
+                        operator: ds18b20_temp_event_operator,
+                        temperature_threshold: ds18b20_temp_event_temp_threshold,
+                        timeout: event_timeout,
+                        errors_signal,
+                    }
+                },
                 EventType::TDSSensorValueEvent => rsx! {},
             }
             button {
@@ -151,7 +187,72 @@ fn validate_event(event: &Event) -> Vec<String> {
         }
         EventType::SimpleSensorHighEvent => {}
         EventType::SimpleSensorLowEvent => {}
-        EventType::DS18B20TemperatureEvent => {}
+        EventType::DS18B20TemperatureEvent => {
+            if event.event_target_id.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_TargetDevice")
+                    )
+                    .to_string(),
+                );
+            }
+            if event.ds18b20_temperature_event_node_name.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_DS18B20Node")
+                    )
+                    .to_string(),
+                );
+            }
+            if event.ds18b20_temperature_event_operator.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditEvent_EventOperator")
+                    )
+                    .to_string(),
+                );
+            }
+            match event.ds18b20_temperature_event_temperature_threshold {
+                Some(threshold) => {
+                    if !(DS18B20_TEMPERATURE_THRESHOLD_MIN..=DS18B20_TEMPERATURE_THRESHOLD_MAX)
+                        .contains(&threshold)
+                    {
+                        errors.push(
+                            t!(
+                                "Validation_ErrorValueMustBeLessThanAndGreaterThan",
+                                label = t!("EditEvent_TemperatureThreshold"),
+                                less = DS18B20_TEMPERATURE_THRESHOLD_MIN,
+                                greater = DS18B20_TEMPERATURE_THRESHOLD_MAX,
+                            )
+                            .to_string(),
+                        );
+                    }
+                }
+                None => {
+                    errors.push(
+                        t!(
+                            "Validation_ErrorOptionMustBeSome",
+                            label = t!("EditEvent_TemperatureThreshold")
+                        )
+                        .to_string(),
+                    );
+                }
+            }
+
+            if event.event_timeout < EVENT_TIMEOUT_MIN {
+                errors.push(
+                    t!(
+                        "Validation_ErrorValueMustBeGreaterThan",
+                        label = t!("EditEvent_Timeout"),
+                        greater = EVENT_TIMEOUT_MIN,
+                    )
+                    .to_string(),
+                );
+            }
+        }
         EventType::TDSSensorValueEvent => {}
     }
     errors
@@ -187,7 +288,7 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
     }
 }
 
-/// Render input fields specific to [ActionType::SimplePumpAmountAction].
+/// Render input fields specific to [EventType::ClockEvent].
 #[component]
 fn ClockEventInput(
     frequency: Signal<Option<Frequency>>,
@@ -292,6 +393,77 @@ fn DateTimePicker(label: String, date_time: Signal<Option<NaiveDateTime>>) -> El
                     Err(_) => date_time.set(None),
                 }
             },
+        }
+    }
+}
+
+/// Render input fields specific to [EventType::DS18B20TemperatureEvent].
+#[component]
+fn DS128B20TemperatureEventInput(
+    esp_id: String,
+    event_target_id: Signal<Option<u16>>,
+    node_name: Signal<Option<String>>,
+    operator: Signal<Option<EventOperator>>,
+    temperature_threshold: Signal<Option<DegreesCelsius>>,
+    timeout: Signal<Option<Second>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    let temperature_threshold_input_params = ValidatedNumberInputParameters::new(
+        t!("EditEvent_TemperatureThreshold").to_string(),
+        temperature_threshold,
+    )
+    .min(DS18B20_TEMPERATURE_THRESHOLD_MIN)
+    .max(DS18B20_TEMPERATURE_THRESHOLD_MAX)
+    .clone();
+    let timeout_input_params =
+        ValidatedNumberInputParameters::new(t!("EditEvent_Timeout").to_string(), timeout)
+            .min(EVENT_TIMEOUT_MIN)
+            .clone();
+
+    rsx! {
+        TargetDeviceSelect {
+            esp_id: esp_id.clone(),
+            device_type: DeviceType::DS18B20Master,
+            selected_device_id: event_target_id,
+            errors_signal,
+        }
+        DS18B20NodeSelect {
+            esp_id: esp_id.clone(),
+            device_id: event_target_id(),
+            selected_node: node_name,
+        }
+        EventOperatorSelect { event_operator_signal: operator }
+        ValidatedNumberInput { parameters: temperature_threshold_input_params }
+        ValidatedNumberInput { parameters: timeout_input_params }
+    }
+}
+
+/// Render a select which allows selecting an [EventOperator].
+#[component]
+fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> Element {
+    let initially_selected_operator = event_operator_signal().unwrap_or_default();
+
+    rsx! {
+        label { class: "input-label", {t!("EditEvent_EventOperator")} }
+        select {
+            onchange: move |event| {
+                let selected_operator = event.parsed::<EventOperator>().unwrap_or_default();
+                event_operator_signal.set(Some(selected_operator));
+            },
+            {
+                EventOperator::iter()
+                    .map(|operator| {
+                        let operator_label = operator.to_string();
+                        rsx! {
+                            option {
+                                key: "{operator}",
+                                value: "{operator}",
+                                initial_selected: "{initially_selected_operator == operator}",
+                                "{operator_label}"
+                            }
+                        }
+                    })
+            }
         }
     }
 }
