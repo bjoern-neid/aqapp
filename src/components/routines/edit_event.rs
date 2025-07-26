@@ -156,6 +156,7 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
     Some(NaiveDateTime::new(date, time))
 }
 
+// TODO: For events only editable via JSON try event into specific event for simple validation
 /// Checks if the given [Event] has valid values for all fields required by the [`Event::event_type`].
 /// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
 fn validate_event(event: &Event) -> Vec<String> {

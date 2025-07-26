@@ -6,6 +6,7 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
 };
+use crate::components::commons::JsonEditor;
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::components::{ActionTypeWrapper, EditActionInput, EventInput, ADD_DEVICE_PATH};
@@ -81,7 +82,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut routines_signal = get_routines_from_context();
     let mut routine_builder_signal = use_signal(|| routine_builder.clone());
     let mut show_json_editor = use_signal(|| false);
-    let mut routine_string = use_signal(|| "".to_string());
+    let mut routine_from_json_editor: Signal<Option<Routine>> = use_signal(|| None);
 
     let initial_name = use_signal(|| routine_builder.name.clone());
     let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
@@ -188,79 +189,37 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
         }
     };
 
+    // Update view if JSON editor content is submitted
+    use_effect(move || {
+        if let Some(routine) = routine_from_json_editor() {
+            let builder = RoutineBuilder::from(&routine);
+            new_name.set(builder.name.clone());
+            new_event.set(builder.event.clone());
+            new_actions.set(builder.actions.clone());
+            routine_builder_signal.set(builder);
+            custom_errors.set(Vec::new());
+            show_json_editor.set(false);
+        }
+    });
+
     rsx! {
         div { class: "view-container",
             form { class: "view-content form-content", onsubmit: save,
                 {render_errors(custom_errors())}
                 if show_json_editor() {
-                    textarea {
-                        class: "multi-line-text-input",
-                        rows: 10,
-                        cols: 100,
-                        oninput: move |event| {
-                            routine_string.set(event.value());
-                        },
-                        {routine_string()}
-                    }
-                    div { class: "horizontal-container",
-                        button {
-                            class: "button primary-button",
-                            r#type: "button",
-                            onclick: move |_| {
-                                match serde_json::from_str::<Routine>(&routine_string()) {
-                                    Ok(routine) => {
-                                        let builder = RoutineBuilder::from(&routine);
-                                        new_name.set(builder.name.clone());
-                                        new_event.set(builder.event.clone());
-                                        new_actions.set(builder.actions.clone());
-                                        routine_builder_signal.set(builder);
-                                        custom_errors.set(Vec::new());
-                                        show_json_editor.set(false);
-                                    }
-                                    Err(err) => {
-                                        let error = t!("EditRoutine_ErrorJsonInvalid", message = err.to_string())
-                                            .to_string();
-                                        custom_errors.set(vec![error]);
-                                    }
-                                }
-                            },
-                            {t!("EditRoutine_SwitchToGraphicalEditor")}
-                        }
-                        button {
-                            class: "button button-red",
-                            r#type: "button",
-                            onclick: move |_| {
-                                custom_errors.set(Vec::new());
-                                show_json_editor.set(false);
-                            },
-                            {t!("EditRoutine_DiscardChanges")}
-                        }
+                    JsonEditor {
+                        initial_value: routine_builder_signal().build(),
+                        valid_value: routine_from_json_editor,
+                        errors: custom_errors,
+                        show_editor: show_json_editor,
                     }
                 } else {
                     button {
                         class: "button button-small primary-button",
                         r#type: "button",
                         onclick: move |_| {
-                            if !validate() {
-                                return;
-                            }
-                            let json_string = serde_json::to_string_pretty(
-                                &routine_builder_signal().build(),
-                            );
-                            match json_string {
-                                Ok(string) => {
-                                    routine_string.set(string);
-                                    show_json_editor.set(true);
-                                }
-                                Err(err) => {
-                                    let mut errors = custom_errors();
-                                    let error = t!(
-                                        "EditRoutine_ErrorParsingRoutineAsString", message = err.to_string()
-                                    )
-                                        .to_string();
-                                    errors.push(error);
-                                    custom_errors.set(errors);
-                                }
+                            if validate() {
+                                show_json_editor.set(true);
                             }
                         },
                         {t!("EditRoutine_SwitchToJsonEditor")}
