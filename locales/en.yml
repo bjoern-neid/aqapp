@@ -97,7 +97,6 @@ EditEspDevice_ErrorDemultiplexerOutputNumTooHigh: "The maximum output number for
 EditEvent_EventType: "Event type"
 EditEvent_CustomFrequencySeconds: "Frequency [s]"
 EditEvent_FrequencyType: "Frequency type"
-EditEvent_Submit: "Submit"
 EditEvent_ClockEventFirstTrigger: "First trigger"
 EditEvent_EventOperator: "Event operator"
 EditEvent_TemperatureThreshold: "Temperature threshold [°C]"

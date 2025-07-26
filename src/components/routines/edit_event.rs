@@ -32,7 +32,6 @@ pub fn EventInput(
     errors_signal: Signal<Vec<String>>,
 ) -> Element {
     let new_event_type = use_signal(|| event_to_edit.event_type.clone());
-    // For event target, reuse logic of action target. To get allowed devices, add enum DeviceType which is passed to get_allowed_devices
     let new_event_target = use_signal(|| event_to_edit.event_target_id);
     let clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
     let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
@@ -83,7 +82,7 @@ pub fn EventInput(
         event
     };
 
-    let submit_event = move |_| {
+    let mut submit_event = move || {
         let event = create_event();
         let event_errors = validate_event(&event);
         if event_errors.is_empty() {
@@ -93,6 +92,11 @@ pub fn EventInput(
         }
         errors_signal.set(event_errors);
     };
+
+    // Update valid event signal on change of inputs
+    use_effect(move || {
+        submit_event();
+    });
 
     rsx! {
         div { class: "nested-form",
@@ -121,12 +125,6 @@ pub fn EventInput(
                     }
                 },
                 EventType::TDSSensorValueEvent => rsx! {},
-            }
-            button {
-                class: "button button-small primary-button",
-                r#type: "button",
-                onclick: submit_event,
-                {t!("EditEvent_Submit")}
             }
         }
     }

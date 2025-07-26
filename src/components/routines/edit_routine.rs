@@ -88,6 +88,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
     let mut new_event: Signal<Option<Event>> = use_signal(|| routine_builder.event);
+    let event_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
     let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
     let edit_action_params = EditActionParameters::default();
     let mut edit_action_params_signal = use_signal(|| edit_action_params);
@@ -146,9 +147,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             ) {
                 errors.push(t!("EditRoutine_ErrorNameAlreadyExists").to_string());
             }
-            if new_event().is_none() {
-                errors.push(t!("EditRoutine_ErrorEventNotValid").to_string());
-            }
+            errors.extend(event_errors());
 
             let mut builder = routine_builder_signal();
             builder.name(new_name().unwrap_or_default());
@@ -273,7 +272,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                         event_to_edit: new_event().unwrap_or_default(),
                         valid_event_signal: new_event,
                         esp_id: esp_id.clone(),
-                        errors_signal: custom_errors,
+                        errors_signal: event_errors,
                     }
                     label { class: "input-label", {t!("EditRoutine_Actions")} }
                     div { class: "action-container action-container-sequential",
