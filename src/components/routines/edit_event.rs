@@ -1,5 +1,6 @@
 //! This module contains components used to edit an [Event].
 
+use crate::components::error_handling::render_info_message;
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
 use aqlib::schemas::event::clock_event::ClockEvent;
@@ -31,16 +32,18 @@ pub fn EventInput(
     esp_id: String,
     errors_signal: Signal<Vec<String>>,
 ) -> Element {
-    let new_event_type = use_signal(|| event_to_edit.event_type.clone());
-    let new_event_target = use_signal(|| event_to_edit.event_target_id);
-    let clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
-    let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
+    dioxus::logger::tracing::info!("{:?}", event_to_edit.clone());
+    let event_to_edit_clone = event_to_edit.clone();
+    let new_event_type = use_signal(|| event_to_edit_clone.event_type.clone());
+    let new_event_target = use_signal(|| event_to_edit_clone.event_target_id);
+    let clock_event_frequency = use_signal(|| event_to_edit_clone.clock_event_frequency.clone());
+    let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit_clone.clone());
     let clock_event_first_trigger_signal = use_signal(|| clock_event_first_trigger);
 
     let ds18b20_temp_event_node_name =
-        use_signal(|| event_to_edit.ds18b20_temperature_event_node_name);
+        use_signal(|| event_to_edit_clone.ds18b20_temperature_event_node_name);
     let ds18b20_temp_event_operator = use_signal(|| {
-        event_to_edit
+        event_to_edit_clone
             .ds18b20_temperature_event_operator
             .or_else(|| Some(EventOperator::default()))
     });
@@ -48,38 +51,42 @@ pub fn EventInput(
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
     let event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
 
-    let create_event = move || {
-        let mut event = Event::default();
-        event.event_type = new_event_type();
+    let create_event = {
+        let event_to_edit_clone = event_to_edit.clone();
+        move || {
+            let mut event = Event::default();
+            event.event_type = new_event_type();
 
-        match new_event_type() {
-            EventType::AndEvent => todo!(),
-            EventType::OrEvent => todo!(),
-            EventType::NotEvent => todo!(),
-            EventType::ClockEvent => {
-                event.clock_event_frequency = clock_event_frequency();
-                if let Some(first_trigger) = clock_event_first_trigger_signal() {
-                    event.clock_event_year = Some(first_trigger.year());
-                    event.clock_event_month = Some(first_trigger.month());
-                    event.clock_event_day = Some(first_trigger.day());
-                    event.clock_event_hour = Some(first_trigger.hour());
-                    event.clock_event_minute = Some(first_trigger.minute());
-                    event.clock_event_second = Some(first_trigger.second());
+            match new_event_type() {
+                EventType::ClockEvent => {
+                    event.clock_event_frequency = clock_event_frequency();
+                    if let Some(first_trigger) = clock_event_first_trigger_signal() {
+                        event.clock_event_year = Some(first_trigger.year());
+                        event.clock_event_month = Some(first_trigger.month());
+                        event.clock_event_day = Some(first_trigger.day());
+                        event.clock_event_hour = Some(first_trigger.hour());
+                        event.clock_event_minute = Some(first_trigger.minute());
+                        event.clock_event_second = Some(first_trigger.second());
+                    }
                 }
+                EventType::DS18B20TemperatureEvent => {
+                    event.event_target_id = new_event_target();
+                    event.ds18b20_temperature_event_node_name = ds18b20_temp_event_node_name();
+                    event.ds18b20_temperature_event_operator = ds18b20_temp_event_operator();
+                    event.ds18b20_temperature_event_temperature_threshold =
+                        ds18b20_temp_event_temp_threshold();
+                    event.event_timeout = event_timeout().unwrap_or_default();
+                }
+                // Event types only editable in JSON editor - event already set by JSON editor as component input
+                EventType::AndEvent
+                | EventType::OrEvent
+                | EventType::NotEvent
+                | EventType::SimpleSensorHighEvent
+                | EventType::SimpleSensorLowEvent
+                | EventType::TDSSensorValueEvent => event = event_to_edit_clone.clone(),
             }
-            EventType::SimpleSensorHighEvent => todo!(),
-            EventType::SimpleSensorLowEvent => todo!(),
-            EventType::DS18B20TemperatureEvent => {
-                event.event_target_id = new_event_target();
-                event.ds18b20_temperature_event_node_name = ds18b20_temp_event_node_name();
-                event.ds18b20_temperature_event_operator = ds18b20_temp_event_operator();
-                event.ds18b20_temperature_event_temperature_threshold =
-                    ds18b20_temp_event_temp_threshold();
-                event.event_timeout = event_timeout().unwrap_or_default();
-            }
-            EventType::TDSSensorValueEvent => todo!(),
+            event
         }
-        event
     };
 
     let mut submit_event = move || {
@@ -102,17 +109,12 @@ pub fn EventInput(
         div { class: "bordered-container bordered-container-primary",
             EventTypeSelect { event_type_signal: new_event_type }
             match new_event_type() {
-                EventType::AndEvent => rsx! {},
-                EventType::OrEvent => rsx! {},
-                EventType::NotEvent => rsx! {},
                 EventType::ClockEvent => rsx! {
                     ClockEventInput {
                         frequency: clock_event_frequency,
                         first_trigger: clock_event_first_trigger_signal,
                     }
                 },
-                EventType::SimpleSensorHighEvent => rsx! {},
-                EventType::SimpleSensorLowEvent => rsx! {},
                 EventType::DS18B20TemperatureEvent => rsx! {
                     DS128B20TemperatureEventInput {
                         esp_id,
@@ -124,7 +126,16 @@ pub fn EventInput(
                         errors_signal,
                     }
                 },
-                EventType::TDSSensorValueEvent => rsx! {},
+                EventType::AndEvent
+                | EventType::OrEvent
+                | EventType::NotEvent
+                | EventType::SimpleSensorHighEvent
+                | EventType::SimpleSensorLowEvent
+                | EventType::TDSSensorValueEvent => {
+                    render_info_message(
+                        t!("EditEvent_EventTypeCanOnlyBeEditedInJsonEditor").as_ref(),
+                    )
+                }
             }
         }
     }

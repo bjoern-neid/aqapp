@@ -34,6 +34,13 @@ pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
     }
 }
 
+/// Render the given info message
+pub fn render_info_message(message: &str) -> Element {
+    rsx! {
+        div { class: "msg info-msg", {message} }
+    }
+}
+
 /// Render the given error message if it is [Some].
 pub fn render_error(error: Option<String>) -> Element {
     rsx! {
