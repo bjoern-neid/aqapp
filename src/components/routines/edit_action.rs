@@ -100,7 +100,7 @@ pub fn EditActionInput(
             class: {
                 match is_parallel_action {
                     true => "",
-                    false => "action-container action-container-sequential",
+                    false => "bordered-container bordered-container-primary",
                 }
             },
             div { class: "nested-form",

@@ -99,7 +99,7 @@ pub fn EventInput(
     });
 
     rsx! {
-        div { class: "nested-form",
+        div { class: "bordered-container bordered-container-primary",
             EventTypeSelect { event_type_signal: new_event_type }
             match new_event_type() {
                 EventType::AndEvent => rsx! {},

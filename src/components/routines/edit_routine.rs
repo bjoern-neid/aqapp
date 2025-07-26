@@ -275,7 +275,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                         errors_signal: event_errors,
                     }
                     label { class: "input-label", {t!("EditRoutine_Actions")} }
-                    div { class: "action-container action-container-sequential",
+                    div { class: "bordered-container bordered-container-primary",
                         if edit_action_params_signal().show_edit_action {
 
                             EditActionInput {
@@ -288,7 +288,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
-                                div { class: "action-container action-container-parallel",
+                                div { class: "bordered-container action-container-parallel",
                                     for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
                                         ActionContainer {
                                             action,

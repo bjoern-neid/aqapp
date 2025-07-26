@@ -491,14 +491,14 @@ select option:disabled {
     gap: 0.3rem;
 }
 
-.action-container {
+.bordered-container {
     border-radius: 8px;
     padding: 0.5rem;
     display: flex;
     flex-direction: column;
 }
 
-.action-container-sequential {
+.bordered-container-primary {
     border: var(--color-primary-blue) 2px solid;
     gap: var(--gap-primary);
 
