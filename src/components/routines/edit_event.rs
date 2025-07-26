@@ -1,5 +1,6 @@
 //! This module contains components used to edit an [Event].
 
+use crate::components::commons::JsonEditor;
 use crate::components::error_handling::render_info_message;
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
@@ -35,22 +36,27 @@ pub fn EventInput(
     dioxus::logger::tracing::info!("{:?}", event_to_edit.clone());
     // Needed for the first render of the view if the event to edit comes from the JSON editor. Is reset to default event after first render.
     let mut initial_valid_event = use_signal(|| event_to_edit.clone());
-    let new_event_type = use_signal(|| event_to_edit.event_type.clone());
-    let new_event_target = use_signal(|| event_to_edit.event_target_id);
-    let clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
-    let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
-    let clock_event_first_trigger_signal = use_signal(|| clock_event_first_trigger);
+    // Necessary in order to continue editing an incomplete event from the GUI in the JSON editor.
+    let mut currently_edited_event: Signal<Event> = use_signal(|| event_to_edit.clone());
+    let event_from_json_editor: Signal<Option<Event>> = use_signal(|| None);
+    let mut show_json_editor = use_signal(|| false);
 
-    let ds18b20_temp_event_node_name =
+    let mut new_event_type = use_signal(|| event_to_edit.event_type.clone());
+    let mut new_event_target = use_signal(|| event_to_edit.event_target_id);
+    let mut clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
+    let mut clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
+    let mut clock_event_first_trigger_signal = use_signal(|| clock_event_first_trigger);
+
+    let mut ds18b20_temp_event_node_name =
         use_signal(|| event_to_edit.ds18b20_temperature_event_node_name);
-    let ds18b20_temp_event_operator = use_signal(|| {
+    let mut ds18b20_temp_event_operator = use_signal(|| {
         event_to_edit
             .ds18b20_temperature_event_operator
             .or_else(|| Some(EventOperator::default()))
     });
-    let ds18b20_temp_event_temp_threshold =
+    let mut ds18b20_temp_event_temp_threshold =
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
-    let event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
+    let mut event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
 
     let create_event = move || {
         let mut event = Event::default();
@@ -92,6 +98,7 @@ pub fn EventInput(
 
     let mut submit_event = move || {
         let event = create_event();
+        currently_edited_event.set(event.clone());
         let event_errors = validate_event(&event);
         if event_errors.is_empty() {
             valid_event_signal.set(Some(event))
@@ -111,36 +118,72 @@ pub fn EventInput(
         initial_valid_event.set(Event::default());
     });
 
+    // Update component if JSON editor content is submitted
+    use_effect(move || {
+        if let Some(event) = event_from_json_editor() {
+            let event_clone = event.clone();
+            new_event_type.set(event.event_type);
+            new_event_target.set(event.event_target_id);
+            clock_event_frequency.set(event.clock_event_frequency);
+            let clock_event_first_trigger = create_clock_event_first_trigger(event_clone);
+            clock_event_first_trigger_signal.set(clock_event_first_trigger);
+            ds18b20_temp_event_node_name.set(event.ds18b20_temperature_event_node_name);
+            ds18b20_temp_event_operator.set(event.ds18b20_temperature_event_operator);
+            ds18b20_temp_event_temp_threshold
+                .set(event.ds18b20_temperature_event_temperature_threshold);
+            event_timeout.set(Some(event.event_timeout));
+
+            errors_signal.set(Vec::new());
+            show_json_editor.set(false);
+        }
+    });
+
     rsx! {
         div { class: "bordered-container bordered-container-primary",
-            EventTypeSelect { event_type_signal: new_event_type }
-            match new_event_type() {
-                EventType::ClockEvent => rsx! {
-                    ClockEventInput {
-                        frequency: clock_event_frequency,
-                        first_trigger: clock_event_first_trigger_signal,
+            if show_json_editor() {
+                JsonEditor {
+                    initial_value: currently_edited_event(),
+                    valid_value: event_from_json_editor,
+                    show_editor: show_json_editor,
+                }
+            } else {
+                button {
+                    class: "button button-small primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        show_json_editor.set(true);
+                    },
+                    {t!("EditEvent_EditInJsonEditor")}
+                }
+                EventTypeSelect { event_type_signal: new_event_type }
+                match new_event_type() {
+                    EventType::ClockEvent => rsx! {
+                        ClockEventInput {
+                            frequency: clock_event_frequency,
+                            first_trigger: clock_event_first_trigger_signal,
+                        }
+                    },
+                    EventType::DS18B20TemperatureEvent => rsx! {
+                        DS128B20TemperatureEventInput {
+                            esp_id,
+                            event_target_id: new_event_target,
+                            node_name: ds18b20_temp_event_node_name,
+                            operator: ds18b20_temp_event_operator,
+                            temperature_threshold: ds18b20_temp_event_temp_threshold,
+                            timeout: event_timeout,
+                            errors_signal,
+                        }
+                    },
+                    EventType::AndEvent
+                    | EventType::OrEvent
+                    | EventType::NotEvent
+                    | EventType::SimpleSensorHighEvent
+                    | EventType::SimpleSensorLowEvent
+                    | EventType::TDSSensorValueEvent => {
+                        render_info_message(
+                            t!("EditEvent_EventTypeCanOnlyBeEditedInJsonEditor").as_ref(),
+                        )
                     }
-                },
-                EventType::DS18B20TemperatureEvent => rsx! {
-                    DS128B20TemperatureEventInput {
-                        esp_id,
-                        event_target_id: new_event_target,
-                        node_name: ds18b20_temp_event_node_name,
-                        operator: ds18b20_temp_event_operator,
-                        temperature_threshold: ds18b20_temp_event_temp_threshold,
-                        timeout: event_timeout,
-                        errors_signal,
-                    }
-                },
-                EventType::AndEvent
-                | EventType::OrEvent
-                | EventType::NotEvent
-                | EventType::SimpleSensorHighEvent
-                | EventType::SimpleSensorLowEvent
-                | EventType::TDSSensorValueEvent => {
-                    render_info_message(
-                        t!("EditEvent_EventTypeCanOnlyBeEditedInJsonEditor").as_ref(),
-                    )
                 }
             }
         }

@@ -210,7 +210,6 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                     JsonEditor {
                         initial_value: routine_builder_signal().build(),
                         valid_value: routine_from_json_editor,
-                        errors: custom_errors,
                         show_editor: show_json_editor,
                     }
                 } else {

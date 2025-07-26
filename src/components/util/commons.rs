@@ -1,5 +1,6 @@
 //! This module contains common reusable UI components.
 
+use crate::components::error_handling::render_error;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
@@ -36,12 +37,12 @@ pub fn Checkbox(checked: Signal<bool>, label: String) -> Element {
 pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
     initial_value: T,
     valid_value: Signal<Option<T>>,
-    errors: Signal<Vec<String>>,
     show_editor: Signal<bool>,
 ) -> Element {
     let type_name = type_name::<T>();
     let initial_json = serde_json::to_string_pretty(&initial_value).unwrap_or_default();
     let mut json_string = use_signal(|| initial_json);
+    let mut error_signal: Signal<Option<String>> = use_signal(|| None);
 
     // Reset valid value signal after view is rendered
     use_effect(move || {
@@ -49,6 +50,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
     });
 
     rsx! {
+        {render_error(error_signal())}
         textarea {
             class: "multi-line-text-input",
             rows: 10,
@@ -64,14 +66,17 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 r#type: "button",
                 onclick: move |_| {
                     match serde_json::from_str::<T>(&json_string()) {
-                        Ok(value) => valid_value.set(Some(value)),
+                        Ok(value) => {
+                            error_signal.set(None);
+                            valid_value.set(Some(value))
+                        }
                         Err(err) => {
                             let error = t!(
                                 "JsonEditor_ErrorJsonCanNotBeConvertedToType", type_name = type_name,
                                 message = err.to_string()
                             )
                                 .to_string();
-                            errors.set(vec![error]);
+                            error_signal.set(Some(error));
                         }
                     }
                 },
@@ -81,7 +86,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 class: "button button-red",
                 r#type: "button",
                 onclick: move |_| {
-                    errors.set(Vec::new());
+                    error_signal.set(None);
                     show_editor.set(false);
                 },
                 {t!("EditRoutine_DiscardChanges")}
