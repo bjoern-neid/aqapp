@@ -1,6 +1,6 @@
 //! This module contains the routines view component and helper functions needed only by the view.
 
-use crate::backend::communication::routines::get_routines_from_esp;
+use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::persistency::esp::{self, get_esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
@@ -8,6 +8,7 @@ use crate::backend::persistency::routine::{
 };
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
+    render_request_result,
 };
 use crate::components::{EditRoutineView, ADD_DEVICE_PATH};
 use crate::Route;
@@ -35,6 +36,7 @@ fn render_view(esp_id: String) -> Element {
     let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut routines_signal = get_routines_from_context();
     let mut is_uploading = use_signal(|| false);
+    let mut upload_result: Signal<Option<Result<(), String>>> = use_signal(|| None);
 
     let load_routines_from_esp = move |_| {
         is_loading.set(true);
@@ -52,21 +54,13 @@ fn render_view(esp_id: String) -> Element {
         });
     };
 
-    let mut validate_config = move || {
-        // TODO: Do we even need validation here?
-        let mut validation_errors: Vec<String> = Vec::new();
-
-        errors.set(validation_errors.clone());
-        validation_errors.is_empty()
-    };
-
     let upload_routines_to_esp = move |_| {
-        if !validate_config() {
-            return;
-        }
+        upload_result.set(None);
+        is_uploading.set(true);
         spawn(async move {
-            is_uploading.set(true);
-            // TODO: Implement
+            let routines = get_routines(&esp_id_signal(), &routines_signal);
+            let request_result = save_routines_on_esp(&esp_id_signal(), &routines).await;
+            upload_result.set(Some(request_result));
             is_uploading.set(false);
         });
     };
@@ -78,6 +72,12 @@ fn render_view(esp_id: String) -> Element {
 
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_errors(errors())}
+                {
+                    render_request_result(
+                        upload_result,
+                        t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
+                    )
+                }
 
                 button {
                     class: "button primary-button",
@@ -115,6 +115,7 @@ fn RoutinesTable(esp_id: String) -> Element {
                         routine_name: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-routine",
             {t!("Routines_AddRoutine")}
         }
 

@@ -2,6 +2,7 @@
 
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::error::Error;
 
 /// Render a view showing the given error message.
 pub fn render_error_view(message: String) -> Element {
@@ -68,5 +69,24 @@ pub fn render_success_message(message: Option<String>) -> Element {
         if message.is_some() {
             div { class: "msg success-msg", {message} }
         }
+    }
+}
+
+/// Render the success message if the given result contains an [Ok] value and the error message otherwise.
+pub fn render_request_result<T, E>(
+    result_signal: Signal<Option<Result<T, E>>>,
+    success_message: String,
+) -> Element
+where
+    T: Clone,
+    E: Into<String> + Clone,
+{
+    let result_value = result_signal.read().clone();
+    match result_value {
+        Some(result) => match result {
+            Ok(_) => render_success_message(Some(success_message)),
+            Err(error) => render_error(Some(error.into())),
+        },
+        None => rsx! {},
     }
 }
