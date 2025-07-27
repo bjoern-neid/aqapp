@@ -95,6 +95,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut edit_action_params_signal = use_signal(|| edit_action_params);
     edit_action_params_signal = use_context_provider(|| edit_action_params_signal);
     let valid_edited_action: Signal<Option<Action>> = use_signal(|| None);
+    let action_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
     let mut submit_edited_action = move |action: Action| {
         // Do not subscribe to signal to avoid infinite loop due to use of this closure in effect
@@ -122,12 +123,6 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
         edit_action_params_signal.set(EditActionParameters::default());
         Ok::<(), PersistencyError>(())
     };
-
-    use_effect(move || {
-        if let Some(action) = valid_edited_action() {
-            let _ = submit_edited_action(action);
-        }
-    });
 
     let mut validate = {
         let esp_id_clone = esp_id.clone();
@@ -240,9 +235,22 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                 action_to_edit: edit_action_params_signal().currently_edited_action,
                                 valid_action_signal: valid_edited_action,
                                 esp_id: esp_id.clone(),
-                                errors_signal: custom_errors,
-                                submit_label: t!("EditRoutine_Submit").to_string(),
+                                errors_signal: action_validation_errors,
                                 is_parallel_action: edit_action_params_signal().sequential_index != ADD_ACTION_INDEX,
+                            }
+                            button {
+                                class: "button button-small primary-button",
+                                r#type: "button",
+                                onclick: move |_| {
+                                    match valid_edited_action() {
+                                        Some(action) => {
+                                            let _ = submit_edited_action(action);
+                                            custom_errors.set(Vec::new());
+                                        }
+                                        None => custom_errors.set(action_validation_errors()),
+                                    }
+                                },
+                                {t!("EditRoutine_Submit")}
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {

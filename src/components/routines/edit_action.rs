@@ -35,7 +35,6 @@ pub fn EditActionInput(
     valid_action_signal: Signal<Option<Action>>,
     esp_id: String,
     errors_signal: Signal<Vec<String>>,
-    submit_label: String,
     is_parallel_action: bool,
 ) -> Element {
     let new_action_type = use_signal(|| action_to_edit.action_type);
@@ -93,6 +92,19 @@ pub fn EditActionInput(
         validation_errors.is_empty()
     };
 
+    let mut submit_action = move || {
+        let action = create_action();
+        match validate_action(&action) {
+            true => valid_action_signal.set(Some(action)),
+            false => valid_action_signal.set(None),
+        }
+    };
+
+    // Update valid action signal on change of inputs
+    use_effect(move || {
+        submit_action();
+    });
+
     // Option 1: Use form tag for nested form but move it outside the outer form.
     // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
     rsx! {
@@ -140,18 +152,6 @@ pub fn EditActionInput(
                     ActionType::SimplePumpUntilEventAction => rsx! {},
                     ActionType::TDSSensorNotifyValueAction => rsx! {},
                     ActionType::TDSSensorCalibrationAction => rsx! {},
-                }
-                button {
-                    class: "button button-small primary-button",
-                    r#type: "button",
-                    onclick: move |_| {
-                        let action = create_action();
-                        match validate_action(&action) {
-                            true => valid_action_signal.set(Some(action)),
-                            false => valid_action_signal.set(None),
-                        }
-                    },
-                    {submit_label}
                 }
             }
         }

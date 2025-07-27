@@ -19,15 +19,10 @@ use std::result::Result::Ok;
 pub fn ActionsView() -> Element {
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
+    let action_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
     let mut success_message: Signal<Option<String>> = use_signal(|| None);
     let mut is_action_running = use_signal(|| false);
     let mut valid_action_to_run: Signal<Option<Action>> = use_signal(|| None);
-
-    // Update success message after validating action
-    use_effect(move || match valid_action_to_run() {
-        Some(_) => success_message.set(Some(t!("Actions_ActionValid").to_string())),
-        None => success_message.set(None),
-    });
 
     let run_action = move |_| {
         success_message.set(None);
@@ -39,7 +34,7 @@ pub fn ActionsView() -> Element {
         }
         match valid_action_to_run() {
             Some(action) => {
-                valid_action_to_run.set(None);
+                custom_errors.set(Vec::new());
                 is_action_running.set(true);
                 spawn(async move {
                     match run_actions(&selected_esp().unwrap().id, &action).await {
@@ -56,7 +51,7 @@ pub fn ActionsView() -> Element {
                 Ok(())
             }
             None => {
-                errors.push(t!("Actions_ErrorValidateActionFirst").to_string());
+                errors.extend(action_validation_errors());
                 custom_errors.set(errors);
                 Ok(())
             }
@@ -92,8 +87,7 @@ pub fn ActionsView() -> Element {
                         action_to_edit: Action::default(),
                         valid_action_signal: valid_action_to_run,
                         esp_id: esp.id.clone(),
-                        errors_signal: custom_errors,
-                        submit_label: t!("Actions_ValidateAction"),
+                        errors_signal: action_validation_errors,
                         is_parallel_action: false,
                     }
                 }
