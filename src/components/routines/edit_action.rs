@@ -9,10 +9,12 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
+use crate::components::EventInput;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::event::event_type::EventType;
+use aqlib::schemas::event::Event;
 use aqlib::schemas::notification::severity_level::SeverityLevel;
 use aqlib::units::Milliliter;
 use dioxus::prelude::*;
@@ -51,6 +53,9 @@ pub fn EditActionInput(
             .unwrap_or_default()
     });
     let new_notify_action_source = use_signal(|| action_to_edit.notify_action_source);
+    let new_simple_pump_until_event_action_event =
+        use_signal(|| action_to_edit.simple_pump_until_event_action_event);
+    let mut event_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
     let create_action = move || {
         let mut action = Action::default();
@@ -76,8 +81,10 @@ pub fn EditActionInput(
             }
             // Not to be used in actions / routines view, only for triggering node search when editing device config
             ActionType::DS18B20SearchNodesAction => {}
-            // TODO: Implement
-            ActionType::SimplePumpUntilEventAction => {}
+            ActionType::SimplePumpUntilEventAction => {
+                action.simple_pump_until_event_action_event =
+                    new_simple_pump_until_event_action_event();
+            }
             // TODO: Implement
             ActionType::TDSSensorNotifyValueAction => {}
             // Not to be used in actions / routines view, only for triggering sensor calibration
@@ -87,7 +94,8 @@ pub fn EditActionInput(
     };
 
     let mut validate_action = move |action: &Action| {
-        let validation_errors = validate_action(action);
+        let mut validation_errors = validate_action(action);
+        validation_errors.extend(event_validation_errors());
         errors_signal.set(validation_errors.clone());
         validation_errors.is_empty()
     };
@@ -149,7 +157,13 @@ pub fn EditActionInput(
                             notification_target_ids: new_notification_target_ids,
                         }
                     },
-                    ActionType::SimplePumpUntilEventAction => rsx! {},
+                    ActionType::SimplePumpUntilEventAction => rsx! {
+                        SimplePumpUntilEventActionInput {
+                            event_signal: new_simple_pump_until_event_action_event,
+                            esp_id: esp_id.clone(),
+                            errors_signal: event_validation_errors,
+                        }
+                    },
                     ActionType::TDSSensorNotifyValueAction => rsx! {},
                     ActionType::TDSSensorCalibrationAction => rsx! {},
                 }
@@ -508,6 +522,27 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
                         }
                     })
             }
+        }
+    }
+}
+
+/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
+/// * `esp_id` The id of the ESP DS18B20 master belongs to.
+/// * `action_target_id` The id of the [DS18B20Master] which shall be used.
+/// * `selected_node` [Signal] which contains the initial DS18B20 node name. It is also used to retrieve the newly selected one.
+#[component]
+fn SimplePumpUntilEventActionInput(
+    event_signal: Signal<Option<Event>>,
+    esp_id: String,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    rsx! {
+        label { class: "input-label", {t!("EditAction_Event")} }
+        EventInput {
+            event_to_edit: event_signal().unwrap_or_default(),
+            valid_event_signal: event_signal,
+            esp_id,
+            errors_signal,
         }
     }
 }

@@ -114,6 +114,7 @@ impl RoutineBuilder {
         }
     }
 }
+
 /// Checks if the given [Action] has valid values for all fields required by the [`Action::action_type`].
 /// Returns a [Vec] containing all validation errors. If the action is valid, an empty [Vec] is returned.
 pub fn validate_action(action: &Action) -> Vec<String> {
@@ -181,8 +182,17 @@ pub fn validate_action(action: &Action) -> Vec<String> {
         }
         // Not to be used in routine view
         ActionType::DS18B20SearchNodesAction => {}
-        // TODO: Implement
-        ActionType::SimplePumpUntilEventAction => {}
+        ActionType::SimplePumpUntilEventAction => {
+            if action.simple_pump_until_event_action_event.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditAction_Event")
+                    )
+                    .to_string(),
+                );
+            }
+        }
         // TODO: Implement
         ActionType::TDSSensorNotifyValueAction => {}
         // Not to be used in routine view
