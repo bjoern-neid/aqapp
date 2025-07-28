@@ -111,8 +111,6 @@ fn render_view(esp_id: String) -> Element {
             dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
             match upload_device_config(&current_config().unwrap(), &esp_id).await {
                 Ok(()) => {
-                    current_config.set(None);
-                    delete_device_config(&esp_id, &mut saved_configs);
                     errors.set(Vec::new());
                 }
                 Err(err) => errors.set(vec![

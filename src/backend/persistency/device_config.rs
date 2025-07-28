@@ -43,6 +43,7 @@ pub fn save_device_config(
 ) {
     let mut configs = signal();
     configs.insert(esp_id.to_string(), config.clone());
+    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&configs).unwrap());
     signal.set(configs);
 }
 

@@ -149,6 +149,10 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         .into_iter()
         .map(|esp| {
             let checkbox_id = "checkbox-".to_string() + &esp.id;
+            let esp_name = esp
+                .name
+                .unwrap_or(t!("EditAquarium_UnnamedEsp").to_string());
+            let esp_label = format!("{esp_name} ({esp_ip}", esp_ip = esp.ip);
             rsx! {
                 div {
                     input {
@@ -169,7 +173,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                             selected_esps.set(selected_devices);
                         },
                     }
-                    label { r#for: "{checkbox_id}", {esp.ip.to_string()} }
+                    label { r#for: "{checkbox_id}", {esp_label} }
                 }
             }
         });

@@ -16,6 +16,7 @@ pub struct ValidatedTextInputParameters {
     placeholder: String,
     min_length: Option<i32>,
     max_length: Option<i32>,
+    data_testid: Option<String>,
 }
 
 impl ValidatedTextInputParameters {
@@ -29,6 +30,7 @@ impl ValidatedTextInputParameters {
             placeholder: "".to_string(),
             min_length: None,
             max_length: None,
+            data_testid: None,
         }
     }
 
@@ -47,6 +49,11 @@ impl ValidatedTextInputParameters {
 
     pub fn max_length(&mut self, max_length: i32) -> &mut Self {
         self.max_length = Some(max_length);
+        self
+    }
+
+    pub fn data_testid(&mut self, data_testid: &str) -> &mut Self {
+        self.data_testid = Some(data_testid.to_string());
         self
     }
 }
@@ -78,6 +85,8 @@ pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
                 input_value.set(input.clone());
                 parameters.valid_value.set(Some(input))
             },
+
+            "data-testid": parameters.data_testid,
         }
     }
 }
@@ -99,6 +108,7 @@ where
     min: Option<T>,
     max: Option<T>,
     step: String,
+    data_testid: Option<String>,
 }
 
 impl<T> ValidatedNumberInputParameters<T>
@@ -116,6 +126,7 @@ where
             min: None,
             max: None,
             step: "any".to_string(),
+            data_testid: None,
         }
     }
 
@@ -140,6 +151,11 @@ where
     /// The step of which the input field value must be a multiple of. E.g. pass "1" to only allow whole numbers.
     pub fn step(&mut self, step: String) -> &mut Self {
         self.step = step;
+        self
+    }
+
+    pub fn data_testid(&mut self, data_testid: &str) -> &mut Self {
+        self.data_testid = Some(data_testid.to_string());
         self
     }
 }
@@ -177,6 +193,7 @@ pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeVa
                     Err(_) => parameters.valid_value.set(None),
                 }
             },
+            "data-testid": parameters.data_testid,
         }
     }
 }
@@ -208,6 +225,7 @@ pub fn render_esp_status(status: EspStatus) -> Element {
     let status_text = status.as_string();
     let color_class = match status {
         EspStatus::Unknown => "background-gray",
+        EspStatus::Checking => "background-blue",
         EspStatus::Available => "background-green",
         EspStatus::Unavailable => "background-red",
     };

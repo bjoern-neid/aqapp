@@ -1,3 +1,10 @@
+/* Global variables */
+:root {
+    --color-primary-blue: #5e81f4;
+    --color-success: #2fa833;
+    --gap-primary: 1rem;
+}
+
 body {
     justify-content: center;
     align-items: center;
@@ -138,7 +145,7 @@ body {
     display: flex;
     align-items: center;
     height: 15vh;
-    gap: 1rem;
+    gap: var(--gap-primary);
 }
 
 .navbar-item {
@@ -159,7 +166,7 @@ body {
     /* Overlay other content */
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--gap-primary);
     background-color: #303030;
     background-image: linear-gradient(45deg, #303030 25%, #383838 25%, #383838 50%, #303030 50%, #303030 75%, #383838 75%, #383838);
     background-size: 10px 10px;
@@ -248,7 +255,7 @@ body {
     border-radius: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--gap-primary);
     width: 25vw;
     max-width: 100%;
 }
@@ -288,7 +295,7 @@ input {
 
 /* Fokus-Effekt */
 input:focus {
-    border-color: #5e81f4;
+    border-color: var(--color-primary-blue);
     /* Blaue Farbe, die sich bei Fokussierung ändert */
     box-shadow: 0 0 8px rgba(94, 129, 244, 0.4);
     /* Sanfte Blaue Schatten für Fokus */
@@ -318,7 +325,7 @@ input:focus {
 }
 
 .primary-button {
-    background-color: #5e81f4;
+    background-color: var(--color-primary-blue);
     padding: 1rem;
     border-radius: 8px;
 }
@@ -367,7 +374,7 @@ input:focus {
 }
 
 .start-button {
-    background-color: #2fa833;
+    background-color: var(--color-success);
     padding: 1rem;
     font-weight: bold;
 }
@@ -450,7 +457,11 @@ select option:disabled {
 }
 
 .info-msg {
-    background-color: #5e81f4;
+    background-color: var(--color-primary-blue);
+}
+
+.success-msg {
+    background-color: var(--color-success);
 }
 
 .input-validation-error {
@@ -463,11 +474,15 @@ select option:disabled {
 }
 
 .background-green {
-    background-color: #2fa833;
+    background-color: var(--color-success);
 }
 
 .background-red {
     background-color: red;
+}
+
+.background-blue {
+    background-color: var(--color-primary-blue);
 }
 
 .checkbox-list {
@@ -476,8 +491,49 @@ select option:disabled {
     gap: 0.3rem;
 }
 
+.bordered-container {
+    border-radius: 8px;
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+}
 
+.bordered-container-primary {
+    border: var(--color-primary-blue) 2px solid;
+    gap: var(--gap-primary);
 
+}
+
+.action-container-parallel {
+    border: #ff0048 2px dashed;
+    gap: 0.5rem;
+}
+
+.nested-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-primary);
+}
+
+.action-list-entry {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.multi-line-text-input {
+    max-width: 100%;
+}
+
+.horizontal-container {
+    display: flex;
+    gap: var(--gap-primary);
+}
+
+.horizontal-container * {
+    /* Equal width for all elements inside */
+    flex: 1;
+}
 
 /* Additional styling for small screens, e.g. mobile phones */
 @media only screen and (max-width: 768px) {

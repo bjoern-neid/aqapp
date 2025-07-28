@@ -3,6 +3,7 @@
 mod backend;
 mod components;
 use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
+use crate::backend::persistency::routine::init_routines_context;
 use backend::persistency::aquarium::init_aquariums_context;
 use backend::persistency::device_config::init_device_configs_context;
 use backend::persistency::esp::init_esps_context;
@@ -64,6 +65,15 @@ enum Route {
     #[route("/actions")]
     ActionsView,
 
+    #[nest("/routines")]
+    #[route("/:esp_id")]
+    RoutinesView { esp_id: String },
+    #[route("/:esp_id/:routine_name")]
+    EditRoutineView {
+        esp_id: String,
+        routine_name: String,
+    },
+    #[end_nest]
     #[nest("/aquariums")]
     #[route("/")]
     AquariumsView,
@@ -82,6 +92,7 @@ fn App() -> Element {
     init_aquariums_context();
     init_esps_context();
     init_device_configs_context();
+    init_routines_context();
     initialize_storage_loaded_signal();
 
     rsx! {

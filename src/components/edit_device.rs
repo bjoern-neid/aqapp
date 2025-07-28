@@ -15,6 +15,7 @@ use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
+use aqlib::schemas::devices::ds18b20::DS18B20Master;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::BTreeMap;
@@ -97,31 +98,38 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     };
 
     let save = move |_evt| {
-        is_saving.set(true);
-        if !validate_input() {
-            is_saving.set(false);
-            return;
-        }
-        let mut esp_builder = esp_signal();
-        save_esp(&mut esp_builder.build());
+        spawn(async move {
+            is_saving.set(true);
+            if !validate_input() {
+                is_saving.set(false);
+                return;
+            }
+            let mut esp_builder = esp_signal();
+            save_esp(&mut esp_builder.build());
 
-        remove_esp_from_initially_mapped_aquarium();
-        if let Some(mut aquarium) = assigned_aquarium() {
-            aquarium.esps.insert(esp_signal().id);
-            save_aquarium(&aquarium);
-        }
+            remove_esp_from_initially_mapped_aquarium();
+            if let Some(mut aquarium) = assigned_aquarium() {
+                aquarium.esps.insert(esp_signal().id);
+                save_aquarium(&aquarium);
+            }
 
-        if let Some(name) = esp_builder.name {
-            spawn(async move {
-                let _res = set_server_name(&esp_builder.id, &name).await;
-            });
-        }
-        match is_connect_new_device {
-            true => router.push(Route::DeviceWifiSetupView {
-                id: esp_signal().id,
-            }),
-            false => router.push(Route::DevicesView),
-        };
+            if let Some(name) = esp_builder.name {
+                let set_name_result = set_server_name(&esp_builder.id, &name).await;
+                if let Err(message) = set_name_result {
+                    let mut errors: Vec<String> = Vec::new();
+                    errors.push(t!("EditDevice_ErrorSettingEspName", error = message).to_string());
+                    custom_errors_signal.set(errors);
+                    is_saving.set(false);
+                    return;
+                }
+            }
+            match is_connect_new_device {
+                true => router.push(Route::DeviceWifiSetupView {
+                    id: esp_signal().id,
+                }),
+                false => router.push(Route::DevicesView),
+            };
+        });
     };
 
     // Reset esp status label when ip input changes
@@ -137,7 +145,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_errors(custom_errors_signal())}
 
-                if is_connect_new_device && is_app_compiled_for_wasm() {
+                if is_connect_new_device && !is_app_compiled_for_wasm() {
                     {render_device_discovery(new_ip, new_name)}
                 }
 
@@ -150,6 +158,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                     r#type: "button",
                     class: "button primary-button",
                     onclick: move |_| {
+                        esp_status.set(EspStatus::Checking);
                         if !validate_input() {
                             esp_status.set(EspStatus::Unavailable);
                             return;
