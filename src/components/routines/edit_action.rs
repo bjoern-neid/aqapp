@@ -55,7 +55,7 @@ pub fn EditActionInput(
     let new_notify_action_source = use_signal(|| action_to_edit.notify_action_source);
     let new_simple_pump_until_event_action_event =
         use_signal(|| action_to_edit.simple_pump_until_event_action_event);
-    let mut event_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+    let event_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
     let create_action = move || {
         let mut action = Action::default();
@@ -185,6 +185,7 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
                 let selected_type = event.parsed::<ActionTypeWrapper>().unwrap_or_default();
                 action_type_signal.set(selected_type.into());
             },
+            "data-testid": "select-action-type",
             {
                 ActionTypeWrapper::iter()
                     .map(|type_wrapper| {
@@ -194,6 +195,7 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
                                 key: "{type_wrapper}",
                                 value: "{type_wrapper}",
                                 initial_selected: "{initially_selected_type == type_wrapper}",
+                                "data-testid": "option-action-type-".to_owned() + &type_label,
                                 "{type_label}"
                             }
                         }
@@ -259,9 +261,11 @@ pub fn TargetDeviceSelect(
                     valid_value => selected_device_id.set(valid_value),
                 }
             },
+            "data-testid": "select-target-device",
             option {
                 key: "{NO_TARGET_DEVICE_SELECTED}",
                 value: "{NO_TARGET_DEVICE_SELECTED}",
+                "data-testid": "option-no-target-device-selected",
                 {t!("EditRoutine_SelectActionTarget")}
             }
             {
@@ -274,6 +278,7 @@ pub fn TargetDeviceSelect(
                                 key: "{id}",
                                 value: "{id}",
                                 initial_selected: "{initially_selected_target_id == *id}",
+                                "data-testid": "option-target-device".to_owned() + &device_label,
                                 "{device_label}"
                             }
                         }
@@ -372,7 +377,9 @@ fn SimplePumpAmountActionInput(amount_milliliters: Signal<Option<Milliliter>>) -
     let amount_input_params = ValidatedNumberInputParameters::new(
         t!("EditRoutine_AmountToPumpMilliliters").to_string(),
         amount_milliliters,
-    );
+    )
+    .data_testid("input-simple-pump-amount-action-amount")
+    .clone();
 
     rsx! {
         ValidatedNumberInput { parameters: amount_input_params }
@@ -444,7 +451,13 @@ pub fn DS18B20NodeSelect(
                     selected_node.set(Some(selected_node_name));
                 }
             },
-            option { key: "", value: "", {t!("EditRoutine_SelectDS18B20Node")} }
+            "data-testid": "select-ds18b20-node",
+            option {
+                key: "",
+                value: "",
+                "data-testid": "option-ds18b20-node-none-selected",
+                {t!("EditRoutine_SelectDS18B20Node")}
+            }
             {
                 nodes
                     .iter()
@@ -454,6 +467,7 @@ pub fn DS18B20NodeSelect(
                                 key: "{node_name}",
                                 value: "{node_name}",
                                 initial_selected: "{initially_selected_node == *node_name}",
+                                "data-testid": "option-ds18b20-node-".to_owned() + node_name,
                                 "{node_name}"
                             }
                         }
@@ -476,13 +490,17 @@ fn NotifyActionInput(
     notification_target_ids: Signal<Vec<u8>>,
 ) -> Element {
     let message_input_params =
-        ValidatedTextInputParameters::new(t!("EditRoutine_NotifyMessage").to_string(), message);
-    let sourceinput_params =
-        ValidatedTextInputParameters::new(t!("EditRoutine_NotifySource").to_string(), source);
+        ValidatedTextInputParameters::new(t!("EditRoutine_NotifyMessage").to_string(), message)
+            .data_testid("input-notify-action-message")
+            .clone();
+    let source_input_params =
+        ValidatedTextInputParameters::new(t!("EditRoutine_NotifySource").to_string(), source)
+            .data_testid("input-notify-action-source")
+            .clone();
     rsx! {
         ValidatedTextInput { parameters: message_input_params }
         SeverityLevelSelect { selected_severity_level: severity_level }
-        ValidatedTextInput { parameters: sourceinput_params }
+        ValidatedTextInput { parameters: source_input_params }
     }
 }
 
@@ -508,6 +526,7 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
                 let selected_level = event.parsed::<SeverityLevelWrapper>().unwrap_or_default();
                 selected_severity_level.set(SeverityLevel::from(selected_level));
             },
+            "data-testid": "select-severity-level",
             {
                 SeverityLevelWrapper::iter()
                     .map(|level| {
@@ -517,6 +536,7 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
                                 key: "{level_label}",
                                 value: "{level_label}",
                                 initial_selected: "{initially_selected_level.to_string() == *level_label}",
+                                "data-testid": "option-severity-level-".to_owned() + &level_label,
                                 "{level_label}"
                             }
                         }

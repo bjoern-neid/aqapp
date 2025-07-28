@@ -119,7 +119,7 @@ fn RoutinesTable(esp_id: String) -> Element {
             {t!("Routines_AddRoutine")}
         }
 
-        table {
+        table { "data-testid": "table-routines",
             tr {
                 th { {t!("Routines_Name")} }
                 th { {t!("Routines_Actions")} }
@@ -142,6 +142,7 @@ fn RoutinesTable(esp_id: String) -> Element {
                                             });
                                     }
                                 },
+                                "data-testid": "button-edit-routine",
                                 {t!("Routines_Edit")}
                             }
                             button {
@@ -155,6 +156,7 @@ fn RoutinesTable(esp_id: String) -> Element {
                                         save_routines(&esp_id_clone, &all_routines, &mut routines_signal);
                                     }
                                 },
+                                "data-testid": "button-delete-routine",
                                 {t!("Routines_Remove")}
                             }
                         }

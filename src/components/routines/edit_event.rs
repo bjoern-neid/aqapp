@@ -52,7 +52,7 @@ pub fn EventInput(
     let mut new_event_type = use_signal(|| event_to_edit.event_type.clone());
     let mut new_event_target = use_signal(|| event_to_edit.event_target_id);
     let mut clock_event_frequency = use_signal(|| event_to_edit.clock_event_frequency.clone());
-    let mut clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
+    let clock_event_first_trigger = create_clock_event_first_trigger(event_to_edit.clone());
     let mut clock_event_first_trigger_signal = use_signal(|| clock_event_first_trigger);
 
     let mut ds18b20_temp_event_node_name =
@@ -355,6 +355,7 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
                 let selected_type = event.parsed::<EventType>().unwrap_or_default();
                 event_type_signal.set(selected_type);
             },
+            "data-testid": "select-event-type",
             {
                 EventType::iter()
                     .map(|event_type| {
@@ -364,6 +365,7 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
                                 key: "{event_type}",
                                 value: "{event_type}",
                                 initial_selected: "{initially_selected_type == event_type}",
+                                "data-testid": "option-event-type-".to_owned() + &type_label,
                                 "{type_label}"
                             }
                         }
@@ -434,6 +436,7 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
                 let selected_frequency = event.parsed::<Frequency>().unwrap_or_default();
                 frequency.set(Some(selected_frequency));
             },
+            "data-testid": "select-frequency",
             {
                 Frequency::iter()
                     .map(|frequency| {
@@ -443,6 +446,7 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
                                 key: "{frequency}",
                                 value: "{frequency}",
                                 initial_selected: "{initially_selected_frequency == frequency}",
+                                "data-testid": "option-frequency-".to_owned() + &frequency_label,
                                 "{frequency_label}"
                             }
                         }
@@ -478,6 +482,7 @@ fn DateTimePicker(label: String, date_time: Signal<Option<NaiveDateTime>>) -> El
                     Err(_) => date_time.set(None),
                 }
             },
+            "data-testid": "input-datetime",
         }
     }
 }
@@ -499,10 +504,12 @@ fn DS128B20TemperatureEventInput(
     )
     .min(DS18B20_TEMPERATURE_THRESHOLD_MIN)
     .max(DS18B20_TEMPERATURE_THRESHOLD_MAX)
+    .data_testid("input-ds18b20-temperature-event-temperature-threshold")
     .clone();
     let timeout_input_params =
         ValidatedNumberInputParameters::new(t!("EditEvent_Timeout").to_string(), timeout)
             .min(EVENT_TIMEOUT_MIN)
+            .data_testid("input-ds18b20-temperature-event-timeout")
             .clone();
 
     rsx! {
@@ -535,6 +542,7 @@ fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> 
                 let selected_operator = event.parsed::<EventOperator>().unwrap_or_default();
                 event_operator_signal.set(Some(selected_operator));
             },
+            "data-testid": "select-event-operator",
             {
                 EventOperator::iter()
                     .map(|operator| {
@@ -544,6 +552,7 @@ fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> 
                                 key: "{operator}",
                                 value: "{operator}",
                                 initial_selected: "{initially_selected_operator == operator}",
+                                "data-testid": "option-event-operator-".to_owned() + &operator_label,
                                 "{operator_label}"
                             }
                         }

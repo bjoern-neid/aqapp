@@ -82,20 +82,22 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let mut routines_signal = get_routines_from_context();
     let mut routine_builder_signal = use_signal(|| routine_builder.clone());
     let mut show_json_editor = use_signal(|| false);
-    let mut routine_from_json_editor: Signal<Option<Routine>> = use_signal(|| None);
+    let routine_from_json_editor: Signal<Option<Routine>> = use_signal(|| None);
 
     let initial_name = use_signal(|| routine_builder.name.clone());
     let mut new_name: Signal<Option<String>> = use_signal(|| routine_builder.name.clone());
     let name_input_params =
-        ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name);
+        ValidatedTextInputParameters::new(t!("EditRoutine_Name").to_string(), new_name)
+            .data_testid("input-routine-name")
+            .clone();
     let mut new_event: Signal<Option<Event>> = use_signal(|| routine_builder.event);
-    let event_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+    let event_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut new_actions: Signal<Vec<Vec<Action>>> = use_signal(|| routine_builder.actions.clone());
     let edit_action_params = EditActionParameters::default();
     let mut edit_action_params_signal = use_signal(|| edit_action_params);
     edit_action_params_signal = use_context_provider(|| edit_action_params_signal);
     let valid_edited_action: Signal<Option<Action>> = use_signal(|| None);
-    let action_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+    let action_validation_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
     let mut submit_edited_action = move |action: Action| {
         // Do not subscribe to signal to avoid infinite loop due to use of this closure in effect
@@ -250,6 +252,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                         None => custom_errors.set(action_validation_errors()),
                                     }
                                 },
+                                "data-testid": "button-routine-submit-action",
                                 {t!("EditRoutine_Submit")}
                             }
                         } else {
@@ -274,6 +277,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                             };
                                             edit_action_params_signal.set(edit_action_params);
                                         },
+                                        "data-testid": "button-add-parallel-action",
                                         {t!("EditRoutine_AddParallelAction")}
                                     }
                                 }
@@ -289,11 +293,15 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                     edit_action_params.show_edit_action = true;
                                     edit_action_params_signal.set(edit_action_params);
                                 },
+                                "data-testid": "button-add-sequential-action",
                                 {t!("EditRoutine_AddSequentialAction")}
                             }
                         }
                     }
-                    button { class: "button primary-button", r#type: "submit",
+                    button {
+                        class: "button primary-button",
+                        r#type: "submit",
+                        "data-testid": "button-save-routine",
                         {t!("EditRoutine_Save")}
                     }
                 }

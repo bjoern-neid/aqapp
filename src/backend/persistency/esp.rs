@@ -189,6 +189,7 @@ pub fn save_esp(esp: &mut Esp) {
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
     esps.esps.insert(esp.id.clone(), esp.clone());
+    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&esps).unwrap());
     esps_signal.set(esps);
 }
 
