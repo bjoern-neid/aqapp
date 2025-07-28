@@ -1,4 +1,3 @@
-// @ts-check
 import { test, expect } from '@playwright/test';
 
 const SINGLE_ESP = '78da8dcac10d80200c05d0347114af4df8b68a0ce0dd840908b4b3716107466305ee8fce5411df20898120ac168dcb03e526b75d8e6aeeba8566a741c7977f2c74f41606'
