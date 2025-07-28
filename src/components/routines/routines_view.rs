@@ -8,7 +8,7 @@ use crate::backend::persistency::routine::{
 };
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
-    render_request_result,
+    render_success_message,
 };
 use crate::components::{EditRoutineView, ADD_DEVICE_PATH};
 use crate::Route;
@@ -33,10 +33,10 @@ pub fn RoutinesView(esp_id: String) -> Element {
 fn render_view(esp_id: String) -> Element {
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut is_loading = use_signal(|| false);
+    let mut success_message: Signal<Option<String>> = use_signal(|| None);
     let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut routines_signal = get_routines_from_context();
     let mut is_uploading = use_signal(|| false);
-    let mut upload_result: Signal<Option<Result<(), String>>> = use_signal(|| None);
 
     let load_routines_from_esp = move |_| {
         is_loading.set(true);
@@ -44,10 +44,13 @@ fn render_view(esp_id: String) -> Element {
             match get_routines_from_esp(&esp_id_signal()).await {
                 Ok(routines_on_esp) => {
                     errors.set(Vec::new());
+                    success_message
+                        .set(Some(t!("Routines_RoutinesSuccessfullyLoaded").to_string()));
                     save_routines(&esp_id_signal(), &routines_on_esp, &mut routines_signal);
                 }
                 Err(err) => {
                     errors.set(vec![err]);
+                    success_message.set(None);
                 }
             }
             is_loading.set(false);
@@ -55,12 +58,21 @@ fn render_view(esp_id: String) -> Element {
     };
 
     let upload_routines_to_esp = move |_| {
-        upload_result.set(None);
         is_uploading.set(true);
         spawn(async move {
             let routines = get_routines(&esp_id_signal(), &routines_signal);
-            let request_result = save_routines_on_esp(&esp_id_signal(), &routines).await;
-            upload_result.set(Some(request_result));
+            match save_routines_on_esp(&esp_id_signal(), &routines).await {
+                Ok(()) => {
+                    success_message.set(Some(
+                        t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
+                    ));
+                    errors.set(Vec::new());
+                }
+                Err(error) => {
+                    errors.set(vec![error]);
+                    success_message.set(None);
+                }
+            }
             is_uploading.set(false);
         });
     };
@@ -72,12 +84,7 @@ fn render_view(esp_id: String) -> Element {
 
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_errors(errors())}
-                {
-                    render_request_result(
-                        upload_result,
-                        t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
-                    )
-                }
+                {render_success_message(success_message())}
 
                 button {
                     class: "button primary-button",
