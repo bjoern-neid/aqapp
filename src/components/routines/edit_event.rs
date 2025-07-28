@@ -4,10 +4,18 @@ use crate::components::commons::JsonEditor;
 use crate::components::error_handling::render_info_message;
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
+use aqlib::api_error::APIError;
+use aqlib::schemas::event::and_event::AndEvent;
 use aqlib::schemas::event::clock_event::ClockEvent;
+use aqlib::schemas::event::ds18b20_temperature_event::DS18B20TemperatureEvent;
 use aqlib::schemas::event::event_operator::EventOperator;
 use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::frequency::Frequency;
+use aqlib::schemas::event::not_event::NotEvent;
+use aqlib::schemas::event::or_event::OrEvent;
+use aqlib::schemas::event::simple_sensor_high_event::SimpleSensorHighEvent;
+use aqlib::schemas::event::simple_sensor_low_event::SimpleSensorLowEvent;
+use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
 use aqlib::schemas::event::Event;
 use aqlib::units::{DegreesCelsius, Second};
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
@@ -199,15 +207,11 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
     Some(NaiveDateTime::new(date, time))
 }
 
-// TODO: For events only editable via JSON try event into specific event for simple validation
 /// Checks if the given [Event] has valid values for all fields required by the [`Event::event_type`].
 /// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
 fn validate_event(event: &Event) -> Vec<String> {
     let mut errors: Vec<String> = Vec::new();
     match event.event_type {
-        EventType::AndEvent => {}
-        EventType::OrEvent => {}
-        EventType::NotEvent => {}
         EventType::ClockEvent => {
             match event.clock_event_frequency {
                 None => {
@@ -244,8 +248,6 @@ fn validate_event(event: &Event) -> Vec<String> {
                 );
             }
         }
-        EventType::SimpleSensorHighEvent => {}
-        EventType::SimpleSensorLowEvent => {}
         EventType::DS18B20TemperatureEvent => {
             if event.event_target_id.is_none() {
                 errors.push(
@@ -312,9 +314,33 @@ fn validate_event(event: &Event) -> Vec<String> {
                 );
             }
         }
-        EventType::TDSSensorValueEvent => {}
+        EventType::AndEvent
+        | EventType::OrEvent
+        | EventType::NotEvent
+        | EventType::SimpleSensorHighEvent
+        | EventType::SimpleSensorLowEvent
+        | EventType::TDSSensorValueEvent => {
+            let conversion_error = get_event_conversion_error(event.clone());
+            if let Some(error) = conversion_error {
+                errors.push(error.to_string());
+            }
+        }
     }
     errors
+}
+
+/// Try to convert the given event to its a specific event type. If the conversion fails, the respective error is returned.
+fn get_event_conversion_error(event: Event) -> Option<APIError> {
+    match event.event_type {
+        EventType::AndEvent => AndEvent::try_from(event).err(),
+        EventType::OrEvent => OrEvent::try_from(event).err(),
+        EventType::NotEvent => NotEvent::try_from(event).err(),
+        EventType::ClockEvent => ClockEvent::try_from(event).err(),
+        EventType::SimpleSensorHighEvent => SimpleSensorHighEvent::try_from(event).err(),
+        EventType::SimpleSensorLowEvent => SimpleSensorLowEvent::try_from(event).err(),
+        EventType::DS18B20TemperatureEvent => DS18B20TemperatureEvent::try_from(event).err(),
+        EventType::TDSSensorValueEvent => TDSSensorValueEvent::try_from(event).err(),
+    }
 }
 
 /// Render a select which allows selecting an [EventType].
