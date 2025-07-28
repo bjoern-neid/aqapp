@@ -3,6 +3,7 @@
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::error::Error;
+use std::fmt::Display;
 
 /// Render a view showing the given error message.
 pub fn render_error_view(message: String) -> Element {
@@ -79,13 +80,13 @@ pub fn render_request_result<T, E>(
 ) -> Element
 where
     T: Clone,
-    E: Into<String> + Clone,
+    E: ToString + Clone,
 {
     let result_value = result_signal.read().clone();
     match result_value {
         Some(result) => match result {
             Ok(_) => render_success_message(Some(success_message)),
-            Err(error) => render_error(Some(error.into())),
+            Err(error) => render_error(Some(error.to_string())),
         },
         None => rsx! {},
     }

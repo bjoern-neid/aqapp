@@ -2,9 +2,10 @@
 
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::configuration::get_config_devices;
+use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::Esp;
 use crate::components::error_handling::{
-    render_errors, render_loading_indicator, render_success_message,
+    render_errors, render_loading_indicator, render_request_result,
 };
 use crate::components::EditActionInput;
 use crate::persistency::EspSelect;
@@ -19,13 +20,14 @@ use std::result::Result::Ok;
 pub fn ActionsView() -> Element {
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
-    let action_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
-    let mut success_message: Signal<Option<String>> = use_signal(|| None);
+    let action_validation_errors: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut request_result: Signal<Option<Result<(), UserError>>> = use_signal(|| None);
     let mut is_action_running = use_signal(|| false);
-    let mut valid_action_to_run: Signal<Option<Action>> = use_signal(|| None);
+    let valid_action_to_run: Signal<Option<Action>> = use_signal(|| None);
 
     let run_action = move |_| {
-        success_message.set(None);
+        request_result.set(None);
+        custom_errors.set(Vec::new());
         let mut errors: Vec<String> = Vec::new();
         if selected_esp().is_none() {
             errors.push(t!("Actions_ErrorNoEspSelected").to_string());
@@ -34,18 +36,11 @@ pub fn ActionsView() -> Element {
         }
         match valid_action_to_run() {
             Some(action) => {
-                custom_errors.set(Vec::new());
                 is_action_running.set(true);
                 spawn(async move {
-                    match run_actions(&selected_esp().unwrap().id, &action).await {
-                        Ok(_) => {
-                            success_message.set(Some(t!("Actions_RunningSuccessful").to_string()))
-                        }
-                        Err(err) => {
-                            errors.push(err.to_string());
-                            custom_errors.set(errors)
-                        }
-                    }
+                    let run_action_result = run_actions(&selected_esp().unwrap().id, &action).await;
+                    request_result.set(Some(run_action_result));
+
                     is_action_running.set(false);
                 });
                 Ok(())
@@ -77,8 +72,13 @@ pub fn ActionsView() -> Element {
                         t!("Actions_RunningAction").as_ref(),
                     )
                 }
-                {render_success_message(success_message())}
                 {render_errors(custom_errors())}
+                {
+                    render_request_result(
+                        request_result,
+                        t!("Actions_RunningSuccessful").to_string(),
+                    )
+                }
 
                 EspSelect { selected_esp }
 

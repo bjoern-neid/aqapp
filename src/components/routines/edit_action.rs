@@ -527,9 +527,9 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
 }
 
 /// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
-/// * `esp_id` The id of the ESP DS18B20 master belongs to.
-/// * `action_target_id` The id of the [DS18B20Master] which shall be used.
-/// * `selected_node` [Signal] which contains the initial DS18B20 node name. It is also used to retrieve the newly selected one.
+/// * `event_signal` [Signal] containing the initial event when the component is rendered. The edited event can be retrieved later.
+/// * `esp_id` The id of ESP on which the event will be triggered.
+/// * `errors_signal` [Signal] which will be populated with validation errors of the input.
 #[component]
 fn SimplePumpUntilEventActionInput(
     event_signal: Signal<Option<Event>>,
