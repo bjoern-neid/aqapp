@@ -1,6 +1,8 @@
 //! This module contains functions used to send requests to the ESP in order to handle the device configuration.
 
+use crate::backend::communication::actions::run_action;
 use crate::backend::persistency::esp::{get_esp, Esp};
+use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
 use aqlib::schemas::devices::Devices;
 use aqlib::*;
 use dioxus::logger::tracing;
@@ -39,7 +41,7 @@ pub async fn upload_device_config(config: &Devices, esp_id: &str) -> Result<(), 
             .map_err(|err| err.to_string());
     }
     let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
-    return Err(error_msg);
+    Err(error_msg)
 }
 
 /// Retrieves the [Devices] saved on the ESP with the given id.
@@ -61,4 +63,37 @@ pub async fn get_config_devices(esp_id: String) -> Result<Devices, String> {
             Err(format!("Get device Config failed {:?}", e))
         }
     }
+}
+
+/// Retrieves the active device config of the given ESP.
+/// After running the [DS18B20SearchNodesAction], the active config contains the connected nodes for the DS18B20 master specified in the action if it has no nodes configured yet.
+/// Returns an [Err] if an ESP with the given id does not exist or the active device config could not be retrieved.
+pub async fn get_config_devices_active(esp_id: String) -> Result<Devices, String> {
+    if let Some(mut esp) = get_esp(&esp_id) {
+        return esp
+            .get_instance()
+            .lock()
+            .unwrap()
+            .get_config_devices_active()
+            .await
+            .map_err(|err| err.to_string());
+    }
+    let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
+    Err(error_msg)
+}
+
+/// Try to discover nodes of the given DS18B20 master and returns the active device configuration containing the nodes.
+/// In order for nodes to be discovered no nodes must be manually configured for the given master.
+/// Returns an [Err] if an ESP with the given id does not exist or the active device config could not be retrieved.
+pub async fn get_config_devices_with_discovered_ds18b20_nodes(
+    esp_id: String,
+    ds18b20_master_id: u16,
+) -> Result<Devices, String> {
+    let search_nodes_action = DS18B20SearchNodesAction {
+        action_target_id: ds18b20_master_id,
+    };
+    run_action(&esp_id, &search_nodes_action.into())
+        .await
+        .map_err(|err| err.to_string())?;
+    get_config_devices_active(esp_id).await
 }

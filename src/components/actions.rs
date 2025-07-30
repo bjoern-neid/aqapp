@@ -1,6 +1,6 @@
 //! This module contains the actions view component and helper functions needed only by the view.
 
-use crate::backend::communication::actions::run_actions;
+use crate::backend::communication::actions::run_action;
 use crate::backend::communication::configuration::get_config_devices;
 use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::Esp;
@@ -38,7 +38,7 @@ pub fn ActionsView() -> Element {
             Some(action) => {
                 is_action_running.set(true);
                 spawn(async move {
-                    let run_action_result = run_actions(&selected_esp().unwrap().id, &action).await;
+                    let run_action_result = run_action(&selected_esp().unwrap().id, &action).await;
                     request_result.set(Some(run_action_result));
 
                     is_action_running.set(false);

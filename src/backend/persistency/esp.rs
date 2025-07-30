@@ -6,6 +6,7 @@ use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
+use std::backtrace::Backtrace;
 use std::collections::{BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
@@ -190,6 +191,8 @@ pub fn save_esp(esp: &mut Esp) {
     let mut esps = get_existing_esps();
     esps.esps.insert(esp.id.clone(), esp.clone());
     dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&esps).unwrap());
+    let bt = Backtrace::force_capture();
+    dioxus::logger::tracing::info!("{bt}");
     esps_signal.set(esps);
 }
 

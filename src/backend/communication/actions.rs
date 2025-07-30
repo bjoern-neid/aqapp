@@ -6,7 +6,7 @@ use aqlib::schemas::action::Action;
 use rust_i18n::t;
 
 /// Attempts to run the given [Action] on the ESP with the given id.
-pub async fn run_actions(esp_id: &str, action: &Action) -> Result<(), UserError> {
+pub async fn run_action(esp_id: &str, action: &Action) -> Result<(), UserError> {
     let esp_option = get_esp(esp_id);
     if esp_option.is_none() {
         return Err(UserError::EspNotFoundError);
