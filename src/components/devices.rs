@@ -13,7 +13,7 @@ use std::collections::HashMap;
 #[component]
 pub fn DevicesView() -> Element {
     let router = router();
-    let existing_devices = get_existing_esps().esps;
+    let existing_devices = get_existing_esps();
     let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(HashMap::new);
 
     rsx! {

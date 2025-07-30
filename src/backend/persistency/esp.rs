@@ -15,12 +15,6 @@ use validator::Validate;
 
 pub const DEFAULT_SERVER_TIMEOUT_SECONDS: u64 = 2;
 
-/// A mapping of ids of [Esp] instances to the respective instance.
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-pub struct Esps {
-    pub esps: HashMap<String, Esp>,
-}
-
 /// A configuration for a persisted ESP.
 #[derive(Serialize, Deserialize, Clone, Debug, Validate)]
 pub struct Esp {
@@ -161,20 +155,19 @@ impl EspBuilder {
 /// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
 /// The same signal must be used throughout the app to avoid race conditions e.g. due to a write to the signal followed immediately by a redirect.
 pub fn init_esps_context() {
-    let empty_esps = Esps {
-        esps: HashMap::new(),
-    };
-    let esps = use_synced_storage::<LocalStorage, Esps>("esps".to_string(), || empty_esps);
+    let empty_esps: HashMap<String, Esp> = HashMap::new();
+    let esps =
+        use_synced_storage::<LocalStorage, HashMap<String, Esp>>("esps".to_string(), || empty_esps);
     use_context_provider(|| esps);
 }
 
 /// Returns the [Signal] containing all stored [Esp]s from the context.
-fn get_esps_from_context() -> Signal<Esps> {
-    use_context::<Signal<Esps>>()
+fn get_esps_from_context() -> Signal<HashMap<String, Esp>> {
+    use_context::<Signal<HashMap<String, Esp>>>()
 }
 
-/// Returns the persisted [Esps].
-pub fn get_existing_esps() -> Esps {
+/// Returns the persisted [Esp]s.
+pub fn get_existing_esps() -> HashMap<String, Esp> {
     let esps = get_esps_from_context();
     esps()
 }
@@ -182,14 +175,14 @@ pub fn get_existing_esps() -> Esps {
 /// Returns the persisted [Esp] with the given id or [None] if the id does not exist.
 pub fn get_esp(id: &str) -> Option<Esp> {
     let esps = get_existing_esps();
-    esps.esps.get(id).cloned()
+    esps.get(id).cloned()
 }
 
 /// Persist the given [Esp].
 pub fn save_esp(esp: &mut Esp) {
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
-    esps.esps.insert(esp.id.clone(), esp.clone());
+    esps.insert(esp.id.clone(), esp.clone());
     dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&esps).unwrap());
     let bt = Backtrace::force_capture();
     dioxus::logger::tracing::info!("{bt}");
@@ -209,7 +202,7 @@ pub fn delete_esp(id: &str) {
     unmap_esp(id);
     let mut esps_signal = get_esps_from_context();
     let mut esps = get_existing_esps();
-    esps.esps.remove(id);
+    esps.remove(id);
     esps_signal.set(esps);
 }
 
@@ -234,7 +227,6 @@ pub fn get_esps_not_mapped_to_other_aquariums(allowed_aquarium_id: String) -> Ve
         .collect();
 
     get_existing_esps()
-        .esps
         .into_values()
         .filter(|esp| !esps_mapped_to_other_aquariums.contains(&esp.id))
         .collect()
