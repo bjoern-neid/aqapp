@@ -1,12 +1,14 @@
 //! This module contains the DS18B20 nodes view component and helper functions needed only by the view.
 
 use super::ADD_DEVICE_PATH;
-use crate::backend::communication::configuration::get_config_devices_with_discovered_ds18b20_nodes;
+use crate::backend::communication::configuration::{
+    get_config_devices, get_config_devices_with_discovered_ds18b20_nodes,
+};
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
     save_device_config,
 };
-use crate::backend::persistency::esp::get_esps_from_context;
+use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
@@ -16,6 +18,7 @@ use aqlib::schemas::devices::ds18b20::DS18B20Master;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 /// Renders a view showing all [DS18B20Node]s of a [DS18B20Master].
 /// * `esp_id` The id of the [Esp] the [DS18B20Master] belongs to.
@@ -50,6 +53,20 @@ pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
     }
 }
 
+/// Returns the [DS18B20Master] present in the device configuration of the given ESP.
+/// An error message is returned if the ESP is not reachable or does not have such a master in its configuration.
+async fn get_ds18b20_master_from_esp(
+    esp_id: String,
+    ds18b20_master_id: u16,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<DS18B20Master, String> {
+    let device_config_on_esp = get_config_devices(esp_id, esps_signal)
+        .await
+        .map_err(|_err| t!("ErrorHandling_EspNotRachable").to_string())?;
+    get_ds18b20_master(&ds18b20_master_id.to_string(), &device_config_on_esp)
+        .ok_or(t!("Ds18b20View_MasterNotPresentOnEspNodeSearchNotPossible").to_string())
+}
+
 fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let mut device_configs_signal = get_device_configs_from_context();
     let esps_signal = get_esps_from_context();
@@ -69,6 +86,13 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
         search_nodes_result.set(None);
         is_searching_nodes.set(true);
         spawn(async move {
+            if let Err(error_message) =
+                get_ds18b20_master_from_esp(esp_id_signal(), sensor_signal().id, esps_signal).await
+            {
+                search_nodes_result.set(Some(Err(error_message)));
+                is_searching_nodes.set(false);
+                return;
+            }
             let result = get_config_devices_with_discovered_ds18b20_nodes(
                 esp_id_signal(),
                 ds18b20_master.id,
