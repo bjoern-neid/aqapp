@@ -61,6 +61,8 @@ fn render_view(esp_id: String) -> Element {
 
     let upload_routines_to_esp = move |_| {
         is_uploading.set(true);
+        success_message.set(None);
+        errors.set(Vec::new());
         spawn(async move {
             let routines = get_routines(&esp_id_signal(), &routines_signal);
             match save_routines_on_esp(&esp_id_signal(), &routines, esps_signal).await {
@@ -68,7 +70,6 @@ fn render_view(esp_id: String) -> Element {
                     success_message.set(Some(
                         t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
                     ));
-                    errors.set(Vec::new());
                 }
                 Err(error) => {
                     errors.set(vec![error]);
