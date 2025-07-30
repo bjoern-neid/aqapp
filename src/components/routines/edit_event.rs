@@ -90,12 +90,13 @@ pub fn EventInput(
                     ds18b20_temp_event_temp_threshold();
                 event.event_timeout = event_timeout().unwrap_or_default();
             }
-            // Event types only editable in JSON editor - event already set by JSON editor as component input
+            EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {
+                event.event_target_id = new_event_target();
+                event.event_timeout = event_timeout().unwrap_or_default();
+            }
             EventType::AndEvent
             | EventType::OrEvent
             | EventType::NotEvent
-            | EventType::SimpleSensorHighEvent
-            | EventType::SimpleSensorLowEvent
             | EventType::TDSSensorValueEvent => {
                 event = initial_valid_event();
                 event.event_type = new_event_type()
@@ -182,11 +183,19 @@ pub fn EventInput(
                             errors_signal,
                         }
                     },
+                    EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {
+                        rsx! {
+                            SimpleSensorEventInput {
+                                esp_id,
+                                event_target_id: new_event_target,
+                                timeout: event_timeout,
+                                errors_signal,
+                            }
+                        }
+                    }
                     EventType::AndEvent
                     | EventType::OrEvent
                     | EventType::NotEvent
-                    | EventType::SimpleSensorHighEvent
-                    | EventType::SimpleSensorLowEvent
                     | EventType::TDSSensorValueEvent => {
                         render_info_message(
                             t!("EditEvent_EventTypeCanOnlyBeEditedInJsonEditor").as_ref(),
@@ -314,11 +323,30 @@ fn validate_event(event: &Event) -> Vec<String> {
                 );
             }
         }
+        EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {
+            if event.event_target_id.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditRoutine_TargetDevice")
+                    )
+                    .to_string(),
+                );
+            }
+            if event.event_timeout < EVENT_TIMEOUT_MIN {
+                errors.push(
+                    t!(
+                        "Validation_ErrorValueMustBeGreaterThan",
+                        label = t!("EditEvent_Timeout"),
+                        greater = EVENT_TIMEOUT_MIN,
+                    )
+                    .to_string(),
+                );
+            }
+        }
         EventType::AndEvent
         | EventType::OrEvent
         | EventType::NotEvent
-        | EventType::SimpleSensorHighEvent
-        | EventType::SimpleSensorLowEvent
         | EventType::TDSSensorValueEvent => {
             let conversion_error = get_event_conversion_error(event.clone());
             if let Some(error) = conversion_error {
@@ -506,11 +534,6 @@ fn DS128B20TemperatureEventInput(
     .max(DS18B20_TEMPERATURE_THRESHOLD_MAX)
     .data_testid("input-ds18b20-temperature-event-temperature-threshold")
     .clone();
-    let timeout_input_params =
-        ValidatedNumberInputParameters::new(t!("EditEvent_Timeout").to_string(), timeout)
-            .min(EVENT_TIMEOUT_MIN)
-            .data_testid("input-ds18b20-temperature-event-timeout")
-            .clone();
 
     rsx! {
         TargetDeviceSelect {
@@ -526,7 +549,7 @@ fn DS128B20TemperatureEventInput(
         }
         EventOperatorSelect { event_operator_signal: operator }
         ValidatedNumberInput { parameters: temperature_threshold_input_params }
-        ValidatedNumberInput { parameters: timeout_input_params }
+        TimeoutInput { timeout }
     }
 }
 
@@ -559,5 +582,38 @@ fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> 
                     })
             }
         }
+    }
+}
+
+/// Render an input field for specifying the [`Event::event_timeout`].
+#[component]
+fn TimeoutInput(timeout: Signal<Option<Second>>) -> Element {
+    let timeout_input_params =
+        ValidatedNumberInputParameters::new(t!("EditEvent_Timeout").to_string(), timeout)
+            .min(EVENT_TIMEOUT_MIN)
+            .data_testid("input-event-timeout")
+            .clone();
+
+    rsx! {
+        ValidatedNumberInput { parameters: timeout_input_params }
+    }
+}
+
+/// Render input fields specific to [EventType::SimpleSensorHighEvent] and [EventType::SimpleSensorLowEvent].
+#[component]
+fn SimpleSensorEventInput(
+    esp_id: String,
+    event_target_id: Signal<Option<u16>>,
+    timeout: Signal<Option<Second>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    rsx! {
+        TargetDeviceSelect {
+            esp_id: esp_id.clone(),
+            device_type: DeviceType::SimpleSensor,
+            selected_device_id: event_target_id,
+            errors_signal,
+        }
+        TimeoutInput { timeout }
     }
 }

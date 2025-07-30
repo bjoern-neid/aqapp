@@ -293,6 +293,7 @@ pub fn TargetDeviceSelect(
 pub enum DeviceType {
     SimplePump,
     DS18B20Master,
+    SimpleSensor,
     TDSSensor,
     Undefined,
 }
@@ -313,14 +314,13 @@ impl From<ActionType> for DeviceType {
 
 impl From<EventType> for DeviceType {
     fn from(value: EventType) -> Self {
-        // TODO: Implement for SimpleSensor once device type is implemented
         match value {
             EventType::AndEvent => DeviceType::Undefined,
             EventType::OrEvent => DeviceType::Undefined,
             EventType::NotEvent => DeviceType::Undefined,
             EventType::ClockEvent => DeviceType::Undefined,
-            EventType::SimpleSensorHighEvent => DeviceType::Undefined,
-            EventType::SimpleSensorLowEvent => DeviceType::Undefined,
+            EventType::SimpleSensorHighEvent => DeviceType::SimpleSensor,
+            EventType::SimpleSensorLowEvent => DeviceType::SimpleSensor,
             EventType::DS18B20TemperatureEvent => DeviceType::DS18B20Master,
             EventType::TDSSensorValueEvent => DeviceType::TDSSensor,
         }
@@ -336,6 +336,7 @@ fn get_allowed_device_identifiers(
     match device_type {
         DeviceType::SimplePump => get_identifiers_of_simple_pumps(devices),
         DeviceType::DS18B20Master => get_identifiers_of_ds18b20_masters(devices),
+        DeviceType::SimpleSensor => get_identifiers_of_simple_sensors(devices),
         DeviceType::TDSSensor => get_identifiers_of_tds_sensors(devices),
         _ => Vec::new(),
     }
@@ -358,6 +359,16 @@ fn get_identifiers_of_ds18b20_masters(devices: &Devices) -> Vec<(String, u16)> {
         .ds18b20
         .iter()
         .for_each(|master| master_names_and_ids.push((master.name.clone(), master.id)));
+    master_names_and_ids
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all simple sensors available in the given [Devices].
+fn get_identifiers_of_simple_sensors(devices: &Devices) -> Vec<(String, u16)> {
+    let mut master_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .simple_sensors
+        .iter()
+        .for_each(|sensor| master_names_and_ids.push((sensor.name.clone(), sensor.id)));
     master_names_and_ids
 }
 
