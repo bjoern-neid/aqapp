@@ -1,7 +1,7 @@
 //! This module contains the load config view component and helper functions needed only by the view.
 
 use crate::backend::communication::configuration::load_config;
-use crate::backend::persistency::esp::Esp;
+use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::components::error_handling::render_errors;
 use crate::components::persistency::EspSelect;
 use dioxus::prelude::*;
@@ -10,6 +10,7 @@ use rust_i18n::t;
 /// Renders a view which allows uploading a device configuration to an [Esp] via a JSON file.
 #[component]
 pub fn LoadConfig() -> Element {
+    let esps_signal = get_esps_from_context();
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
     let mut config_input = use_signal(|| "".to_string());
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
@@ -22,7 +23,12 @@ pub fn LoadConfig() -> Element {
             return;
         }
         spawn(async move {
-            load_config(config_input.to_string(), selected_esp().unwrap()).await;
+            load_config(
+                config_input.to_string(),
+                selected_esp().unwrap(),
+                esps_signal,
+            )
+            .await;
         });
     };
     rsx! {
@@ -53,7 +59,7 @@ pub fn LoadConfig() -> Element {
                             }
                         }
                     },
-
+                
 
                 }
                 button { onclick: loadCfg, class: "button primary-button", "Upload Config" }

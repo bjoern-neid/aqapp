@@ -1,19 +1,17 @@
 //! This module contains the DS18B20 nodes view component and helper functions needed only by the view.
 
 use super::ADD_DEVICE_PATH;
-use crate::backend::communication::actions::run_action;
 use crate::backend::communication::configuration::get_config_devices_with_discovered_ds18b20_nodes;
 use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
     save_device_config,
 };
+use crate::backend::persistency::esp::get_esps_from_context;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
 use crate::Route;
-use aqlib::api_error::APIError;
-use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
@@ -24,10 +22,10 @@ use rust_i18n::t;
 /// * `temp_sensor_id` The id of the [DS18B20Master] to be shown.
 #[component]
 pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
+    let saved_configs = get_device_configs_from_context();
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    let saved_configs = get_device_configs_from_context();
     match get_device_config(&esp_id, &saved_configs) {
         Some(devices) => match get_ds18b20_master(&temp_sensor_id, &devices) {
             Some(sensor) => {
@@ -53,18 +51,16 @@ pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
 }
 
 fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
+    let mut device_configs_signal = get_device_configs_from_context();
+    let esps_signal = get_esps_from_context();
     let router = router();
-    let mut devices_signal = get_device_configs_from_context();
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut sensor_signal = use_signal(|| ds18b20_master.clone());
     let mut search_nodes_result: Signal<Option<Result<Devices, String>>> = use_signal(|| None);
     let mut is_searching_nodes = use_signal(|| false);
 
-    // Update sensor_signal to trigger reload of component on change of device config
-    // WHen commenting this out, no error
-    // Where is save_esp called?
     use_effect(move || {
-        let devices = get_device_config(&esp_id, &devices_signal).unwrap();
+        let devices = get_device_config(&esp_id, &device_configs_signal).unwrap();
         let ds18b20_master = get_ds18b20_master(&ds18b20_master.id.to_string(), &devices).unwrap();
         sensor_signal.set(ds18b20_master.clone());
     });
@@ -73,16 +69,15 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
         search_nodes_result.set(None);
         is_searching_nodes.set(true);
         spawn(async move {
-            let mut signal = get_device_configs_from_context();
             let result = get_config_devices_with_discovered_ds18b20_nodes(
                 esp_id_signal(),
                 ds18b20_master.id,
+                esps_signal,
             )
             .await;
             search_nodes_result.set(Some(result.clone()));
             if let Ok(active_config) = result {
-                // Commenting out does not prevent error
-                save_device_config(&esp_id_signal(), &active_config, &mut signal);
+                save_device_config(&esp_id_signal(), &active_config, &mut device_configs_signal);
             }
             is_searching_nodes.set(false);
         });
@@ -144,7 +139,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                                             &esp_id_signal(),
                                                             sensor_signal(),
                                                             node_name_signal(),
-                                                            &mut devices_signal,
+                                                            &mut device_configs_signal,
                                                         );
                                                     },
                                                     {t!("Ds18b20View_Remove")}

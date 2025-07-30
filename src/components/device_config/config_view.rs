@@ -4,7 +4,7 @@ use crate::backend::communication::configuration::{get_config_devices, upload_de
 use crate::backend::persistency::device_config::{
     delete_device_config, get_device_config, get_device_configs_from_context, save_device_config,
 };
-use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator,
@@ -28,11 +28,12 @@ pub fn DeviceConfigView(esp_id: String) -> Element {
 }
 
 fn render_view(esp_id: String) -> Element {
+    let esps_signal = get_esps_from_context();
     let mut is_loading = use_signal(|| false);
     let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut current_config: Signal<Option<Devices>> = use_signal(|| None);
 
-    let esp = get_esp(&esp_id);
+    let esp = get_esp(&esp_id, esps_signal);
     let selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
@@ -56,7 +57,7 @@ fn render_view(esp_id: String) -> Element {
         is_loading.set(true);
         spawn(async move {
             let esp_id = selected_esp().unwrap().id;
-            match get_config_devices(esp_id.clone()).await {
+            match get_config_devices(esp_id.clone(), esps_signal).await {
                 Ok(config) => {
                     current_config.set(Some(config.clone()));
                     errors.set(Vec::new());
@@ -109,7 +110,7 @@ fn render_view(esp_id: String) -> Element {
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
             dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
-            match upload_device_config(&current_config().unwrap(), &esp_id).await {
+            match upload_device_config(&current_config().unwrap(), &esp_id, esps_signal).await {
                 Ok(()) => {
                     errors.set(Vec::new());
                 }

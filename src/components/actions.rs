@@ -3,7 +3,7 @@
 use crate::backend::communication::actions::run_action;
 use crate::backend::communication::configuration::get_config_devices;
 use crate::backend::error_handling::UserError;
-use crate::backend::persistency::esp::Esp;
+use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::components::error_handling::{
     render_errors, render_loading_indicator, render_request_result,
 };
@@ -18,6 +18,7 @@ use std::result::Result::Ok;
 /// Renders a view allowing to manually start actions.
 #[component]
 pub fn ActionsView() -> Element {
+    let esps_signal = get_esps_from_context();
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let action_validation_errors: Signal<Vec<String>> = use_signal(Vec::new);
@@ -38,7 +39,8 @@ pub fn ActionsView() -> Element {
             Some(action) => {
                 is_action_running.set(true);
                 spawn(async move {
-                    let run_action_result = run_action(&selected_esp().unwrap().id, &action).await;
+                    let run_action_result =
+                        run_action(&selected_esp().unwrap().id, &action, esps_signal).await;
                     request_result.set(Some(run_action_result));
 
                     is_action_running.set(false);
@@ -55,8 +57,8 @@ pub fn ActionsView() -> Element {
 
     use_effect(move || {
         if let Some(esp) = selected_esp() {
-            spawn(async {
-                let _ = get_config_devices(esp.id).await; // get config on start of ActionView
+            spawn(async move {
+                let _ = get_config_devices(esp.id, esps_signal).await; // get config on start of ActionView
             });
         }
     });

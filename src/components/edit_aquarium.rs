@@ -3,7 +3,9 @@
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
-use crate::backend::persistency::esp::get_esps_not_mapped_to_other_aquariums;
+use crate::backend::persistency::esp::{
+    get_esps_from_context, get_esps_not_mapped_to_other_aquariums,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::Checkbox;
 use crate::components::error_handling::render_errors;
@@ -44,6 +46,7 @@ pub fn EditAquariumView(id: String) -> Element {
 }
 
 fn render_view(aquarium_builder: AquariumBuilder) -> Element {
+    let esps_signal = get_esps_from_context();
     let mut aquarium_builder_signal = use_signal(|| aquarium_builder.clone());
 
     let new_name: Signal<Option<String>> = use_signal(|| Some(aquarium_builder.name));
@@ -145,38 +148,39 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         }
     };
 
-    let esps_rendered = get_esps_not_mapped_to_other_aquariums(aquarium_builder_signal().id)
-        .into_iter()
-        .map(|esp| {
-            let checkbox_id = "checkbox-".to_string() + &esp.id;
-            let esp_name = esp
-                .name
-                .unwrap_or(t!("EditAquarium_UnnamedEsp").to_string());
-            let esp_label = format!("{esp_name} ({esp_ip}", esp_ip = esp.ip);
-            rsx! {
-                div {
-                    input {
-                        id: "{checkbox_id}",
-                        r#type: "checkbox",
-                        checked: "{selected_esps().contains(&esp.id)}",
-                        oninput: move |event| {
-                            let checked = event.parsed::<bool>().ok().unwrap();
-                            let mut selected_devices = selected_esps();
-                            match checked {
-                                true => {
-                                    selected_devices.insert(esp.id.clone());
+    let esps_rendered =
+        get_esps_not_mapped_to_other_aquariums(aquarium_builder_signal().id, esps_signal)
+            .into_iter()
+            .map(|esp| {
+                let checkbox_id = "checkbox-".to_string() + &esp.id;
+                let esp_name = esp
+                    .name
+                    .unwrap_or(t!("EditAquarium_UnnamedEsp").to_string());
+                let esp_label = format!("{esp_name} ({esp_ip}", esp_ip = esp.ip);
+                rsx! {
+                    div {
+                        input {
+                            id: "{checkbox_id}",
+                            r#type: "checkbox",
+                            checked: "{selected_esps().contains(&esp.id)}",
+                            oninput: move |event| {
+                                let checked = event.parsed::<bool>().ok().unwrap();
+                                let mut selected_devices = selected_esps();
+                                match checked {
+                                    true => {
+                                        selected_devices.insert(esp.id.clone());
+                                    }
+                                    false => {
+                                        selected_devices.remove(&esp.id);
+                                    }
                                 }
-                                false => {
-                                    selected_devices.remove(&esp.id);
-                                }
-                            }
-                            selected_esps.set(selected_devices);
-                        },
+                                selected_esps.set(selected_devices);
+                            },
+                        }
+                        label { r#for: "{checkbox_id}", {esp_label} }
                     }
-                    label { r#for: "{checkbox_id}", {esp_label} }
                 }
-            }
-        });
+            });
 
     rsx! {
         div { class: "view-container",

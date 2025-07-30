@@ -1,7 +1,9 @@
 //! This module contains the ESPs view component and helper functions needed only by the view.
 
 use crate::backend::communication::connection::get_esp_status;
-use crate::backend::persistency::esp::{delete_esp, get_existing_esps, EspStatus};
+use crate::backend::persistency::esp::{
+    delete_esp, get_esps_from_context, get_existing_esps, EspStatus,
+};
 use crate::components::input_validation::render_esp_status;
 use crate::components::CONNECT_DEVICE_PATH;
 use crate::Route;
@@ -13,7 +15,8 @@ use std::collections::HashMap;
 #[component]
 pub fn DevicesView() -> Element {
     let router = router();
-    let existing_devices = get_existing_esps();
+    let esps_signal = get_esps_from_context();
+    let existing_devices = get_existing_esps(esps_signal);
     let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(HashMap::new);
 
     rsx! {
@@ -83,7 +86,7 @@ pub fn DevicesView() -> Element {
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            delete_esp(&esp.id);
+                                            delete_esp(&esp.id, esps_signal);
                                         },
                                         {t!("Devices_Delete")}
                                     }
