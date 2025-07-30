@@ -79,12 +79,12 @@ pub struct DeviceBaseAttributesInputParameters {
 impl DeviceBaseAttributesInputParameters {
     /// * `id` The unique id of the device
     /// * `name` The name of the device
-    /// * ``pin_num` The GPIO pin nubmer of the device (if set)
-    /// * ``required_pin_type` The [PinType] required by the device
-    /// * ``demultiplexer_id` The demultiplexer the device is connected to (if set)
-    /// * ``demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
-    /// * ``available_demultiplexers` The demultiplexers available to be used with the device
-    /// * ``esp_id` The id of the [Esp] the device is connected to
+    /// * `pin_num` The GPIO pin nubmer of the device (if set)
+    /// * `required_pin_type` The [PinType] required by the device
+    /// * `demultiplexer_id` The demultiplexer the device is connected to (if set)
+    /// * `demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
+    /// * `available_demultiplexers` The demultiplexers available to be used with the device
+    /// * `esp_id` The id of the [Esp] the device is connected to
     pub fn new(
         id: Option<u16>,
         name: Option<String>,

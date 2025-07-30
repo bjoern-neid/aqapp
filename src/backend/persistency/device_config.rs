@@ -4,6 +4,7 @@ use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
 use aqlib::schemas::devices::simple_pump::SimplePump;
+use aqlib::schemas::devices::simple_sensor::SimpleSensor;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
@@ -226,6 +227,57 @@ impl DS18B20NodeBuilder {
             name: self.name.clone().unwrap_or_default(),
             rom_code: self.rom_code.unwrap_or_default(),
             measure_resolution: self.measure_resolution.clone(),
+        }
+    }
+}
+
+/// A builder used to convert a [SimpleSensor] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct SimpleSensorBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub pin_num: Option<u8>,
+}
+
+impl SimpleSensorBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            pin_num: None,
+        }
+    }
+
+    pub fn from(simple_sensor: &SimpleSensor) -> Self {
+        Self {
+            id: Some(simple_sensor.id),
+            name: Some(simple_sensor.name.clone()),
+            pin_num: Some(simple_sensor.pin_num),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn pin_num(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.pin_num = pin_num;
+        self
+    }
+
+    pub fn build(&mut self) -> SimpleSensor {
+        SimpleSensor {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            pin_num: self.pin_num.unwrap_or_default(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 }

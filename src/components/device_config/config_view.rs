@@ -141,6 +141,7 @@ fn render_view(esp_id: String) -> Element {
                 if current_config().is_some() {
                     SimplePumpsTable { selected_esp, current_config }
                     TemperatureSensorsTable { selected_esp, current_config }
+                    SimpleSensorsTable { selected_esp, current_config }
                     DemultiplexersTable { selected_esp, current_config }
 
                     {
@@ -293,6 +294,73 @@ fn TemperatureSensorsTable(
                                     let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
                                     if let (Some(mut config), Some(index)) = (config, sensor_index) {
                                         config.ds18b20.remove(index);
+                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
+                                    }
+                                },
+                                {t!("DeviceConfig_Remove")}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn SimpleSensorsTable(
+    selected_esp: Signal<Option<Esp>>,
+    current_config: Signal<Option<Devices>>,
+) -> Element {
+    let router = router();
+    let mut saved_configs = get_device_configs_from_context();
+
+    rsx! {
+        label { class: "input-label", {t!("DeviceConfig_SimpleSensors")} }
+
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router
+                    .push(Route::EditSimpleSensorView {
+                        esp_id: selected_esp().unwrap().id,
+                        simple_sensor_id: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
+            {t!("DeviceConfig_AddDevice")}
+        }
+
+        table {
+            tr {
+                th { {t!("DeviceConfig_Name")} }
+                th { {t!("DeviceConfig_Id")} }
+                th { {t!("DeviceConfig_Actions")} }
+            }
+            for sensor in current_config().unwrap().simple_sensors.into_iter() {
+                tr {
+                    td { class: "table-cell-text", "{sensor.name}" }
+                    td { class: "table-cell-text", "{sensor.id}" }
+                    td {
+                        div { class: "table-cell-content",
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::EditSimpleSensorView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            simple_sensor_id: sensor.id.to_string(),
+                                        });
+                                },
+                                {t!("DeviceConfig_Edit")}
+                            }
+                            button {
+                                class: "button button-small button-red",
+                                onclick: move |_| {
+                                    let config = current_config();
+                                    let sensors = current_config().map(|cfg| cfg.simple_sensors);
+                                    let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
+                                    if let (Some(mut config), Some(index)) = (config, sensor_index) {
+                                        config.simple_sensors.remove(index);
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
