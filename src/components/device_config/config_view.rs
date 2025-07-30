@@ -6,6 +6,7 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
+use crate::components::commons::JsonEditor;
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator,
 };
@@ -14,6 +15,7 @@ use crate::Route;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use std::thread::current;
 
 pub const ADD_DEVICE_PATH: &str = "add";
 
@@ -33,12 +35,16 @@ fn render_view(esp_id: String) -> Element {
     let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut current_config: Signal<Option<Devices>> = use_signal(|| None);
 
+    let mut show_json_editor = use_signal(|| false);
+    let config_from_json_editor: Signal<Option<Devices>> = use_signal(|| None);
+
     let esp = get_esp(&esp_id, esps_signal);
     let selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
     let mut is_uploading = use_signal(|| false);
 
+    // Update current config signal on change of selected esp and persisted device configs
     use_effect(move || match selected_esp() {
         Some(esp) => {
             let saved_config = get_device_config(&esp.id, &saved_configs);
@@ -71,6 +77,14 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
+
+    // Update view if JSON editor content is submitted
+    use_effect(move || {
+        if let Some(config) = config_from_json_editor() {
+            save_device_config(&esp_id, &config, &mut saved_configs);
+            show_json_editor.set(false);
+        }
+    });
 
     let mut validate_config = move || {
         let mut validation_errors: Vec<String> = Vec::new();
@@ -126,34 +140,50 @@ fn render_view(esp_id: String) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
-
-                EspSelect { selected_esp }
-
-                {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_errors(errors())}
-
-                button {
-                    class: "button primary-button",
-                    onclick: load_config_from_esp,
-                    {t!("DeviceConfig_LoadConfigFromEsp")}
+                if !show_json_editor() {
+                    EspSelect { selected_esp }
                 }
 
                 if current_config().is_some() {
-                    SimplePumpsTable { selected_esp, current_config }
-                    TemperatureSensorsTable { selected_esp, current_config }
-                    SimpleSensorsTable { selected_esp, current_config }
-                    DemultiplexersTable { selected_esp, current_config }
+                    if show_json_editor() {
+                        JsonEditor {
+                            initial_value: current_config().unwrap(),
+                            valid_value: config_from_json_editor,
+                            show_editor: show_json_editor,
+                        }
+                    } else {
+                        {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
+                        button {
+                            class: "button primary-button",
+                            onclick: load_config_from_esp,
+                            {t!("DeviceConfig_LoadConfigFromEsp")}
+                        }
+                        button {
+                            class: "button button-small primary-button",
+                            r#type: "button",
+                            onclick: move |_| {
+                                show_json_editor.set(true);
+                            },
+                            {t!("DeviceConfig_EditInJsonEditor")}
+                        }
 
-                    {
-                        render_loading_indicator(
-                            is_uploading(),
-                            t!("DeviceConfig_UploadingConfig").as_ref(),
-                        )
-                    }
-                    button {
-                        class: "button primary-button",
-                        onclick: upload_config_to_esp,
-                        {t!("DeviceConfig_UploadToESP")}
+                        SimplePumpsTable { selected_esp, current_config }
+                        TemperatureSensorsTable { selected_esp, current_config }
+                        SimpleSensorsTable { selected_esp, current_config }
+                        DemultiplexersTable { selected_esp, current_config }
+
+                        {
+                            render_loading_indicator(
+                                is_uploading(),
+                                t!("DeviceConfig_UploadingConfig").as_ref(),
+                            )
+                        }
+                        button {
+                            class: "button primary-button",
+                            onclick: upload_config_to_esp,
+                            {t!("DeviceConfig_UploadToESP")}
+                        }
                     }
                 }
             }

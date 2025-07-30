@@ -7,6 +7,7 @@ use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::simple_sensor::SimpleSensor;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::signals::Readable;
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use std::collections::HashMap;
 
@@ -42,7 +43,7 @@ pub fn save_device_config(
     config: &Devices,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) {
-    let mut configs = signal();
+    let mut configs = signal.peek().clone();
     configs.insert(esp_id.to_string(), config.clone());
     dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&configs).unwrap());
     signal.set(configs);
