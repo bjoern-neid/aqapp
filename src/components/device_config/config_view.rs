@@ -8,7 +8,7 @@ use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::JsonEditor;
 use crate::components::error_handling::{
-    render_errors, render_load_screen, render_loading_indicator,
+    render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
 use crate::components::persistency::EspSelect;
 use crate::Route;
@@ -43,15 +43,20 @@ fn render_view(esp_id: String) -> Element {
     let mut saved_configs = get_device_configs_from_context();
 
     let mut is_uploading = use_signal(|| false);
+    let mut upload_config_result: Signal<Option<Result<(), String>>> = use_signal(|| None);
 
     // Update current config signal on change of selected esp and persisted device configs
-    use_effect(move || match selected_esp() {
-        Some(esp) => {
-            let saved_config = get_device_config(&esp.id, &saved_configs);
-            current_config.set(saved_config);
-        }
-        None => {
-            current_config.set(None);
+    use_effect(move || {
+        upload_config_result.set(None);
+        errors.set(Vec::new());
+        match selected_esp() {
+            Some(esp) => {
+                let saved_config = get_device_config(&esp.id, &saved_configs);
+                current_config.set(saved_config);
+            }
+            None => {
+                current_config.set(None);
+            }
         }
     });
 
@@ -124,14 +129,11 @@ fn render_view(esp_id: String) -> Element {
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
             dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
-            match upload_device_config(&current_config().unwrap(), &esp_id, esps_signal).await {
-                Ok(()) => {
-                    errors.set(Vec::new());
-                }
-                Err(err) => errors.set(vec![
-                    t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string()
-                ]),
-            }
+            let upload_result =
+                upload_device_config(&current_config().unwrap(), &esp_id, esps_signal)
+                    .await
+                    .map_err(|err| t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string());
+            upload_config_result.set(Some(upload_result));
             is_uploading.set(false);
         });
     };
@@ -154,6 +156,12 @@ fn render_view(esp_id: String) -> Element {
                         }
                     } else {
                         {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
+                        {
+                            render_request_result(
+                                upload_config_result,
+                                t!("DeviceConfig_UploadSuccessful").to_string(),
+                            )
+                        }
                         button {
                             class: "button primary-button",
                             onclick: load_config_from_esp,
