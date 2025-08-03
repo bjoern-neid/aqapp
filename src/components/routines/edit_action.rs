@@ -131,6 +131,7 @@ pub fn EditActionInput(
                         device_type: new_action_type().into(),
                         selected_device_id: new_action_target,
                         errors_signal,
+                        label: t!("EditRoutine_TargetDevice").to_string(),
                     }
                 }
                 match new_action_type() {
@@ -205,7 +206,7 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
     }
 }
 
-/// Renders a select which allows selecting a device as action target or event target.
+/// Renders a select which allows selecting a device of the given type.
 /// * `esp_id` The id of the ESP whose devices shall be considered
 /// * `device_type` The [DeviceType] for which to list compatible devices
 /// * `selected_device_id` [Signal] which contains the id of the initially selected device. It is also used to retrieve the newly selected one.
@@ -216,6 +217,7 @@ pub fn TargetDeviceSelect(
     device_type: DeviceType,
     selected_device_id: Signal<Option<u16>>,
     errors_signal: Signal<Vec<String>>,
+    label: String,
 ) -> Element {
     // TODO: Handle case where initial target id does not exist for esp anymore - default to None selection
     let initially_selected_target_id = selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED);
@@ -252,7 +254,7 @@ pub fn TargetDeviceSelect(
     });
 
     rsx! {
-        label { class: "input-label", {t!("EditRoutine_TargetDevice")} }
+        label { class: "input-label", {label} }
         select {
             onchange: move |event| {
                 let selected_id = event.parsed::<u16>().ok();

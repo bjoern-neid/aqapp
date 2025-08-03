@@ -541,6 +541,7 @@ fn DS128B20TemperatureEventInput(
             device_type: DeviceType::DS18B20Master,
             selected_device_id: event_target_id,
             errors_signal,
+            label: t!("EditRoutine_TargetDevice").to_string(),
         }
         DS18B20NodeSelect {
             esp_id: esp_id.clone(),
@@ -613,6 +614,7 @@ fn SimpleSensorEventInput(
             device_type: DeviceType::SimpleSensor,
             selected_device_id: event_target_id,
             errors_signal,
+            label: t!("EditRoutine_TargetDevice").to_string(),
         }
         TimeoutInput { timeout }
     }
