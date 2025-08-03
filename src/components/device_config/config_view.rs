@@ -2,7 +2,8 @@
 
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::device_config::{
-    delete_device_config, get_device_config, get_device_configs_from_context, save_device_config,
+    delete_device_config, get_device_config, get_device_config_without_subscribing,
+    get_device_configs_from_context, save_device_config,
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -57,6 +58,17 @@ fn render_view(esp_id: String) -> Element {
             None => {
                 current_config.set(None);
             }
+        }
+    });
+
+    // Save empty config if no device config present yet
+    use_effect(move || {
+        if let Some(esp) = selected_esp() {
+            let saved_config = get_device_config_without_subscribing(&esp.id, &saved_configs);
+            if saved_config.is_none() {
+                let empty_config = Devices::default();
+                save_device_config(&esp.id, &empty_config, &mut saved_configs);
+            };
         }
     });
 
@@ -145,6 +157,11 @@ fn render_view(esp_id: String) -> Element {
                 {render_errors(errors())}
                 if !show_json_editor() {
                     EspSelect { selected_esp }
+                    button {
+                        class: "button primary-button",
+                        onclick: load_config_from_esp,
+                        {t!("DeviceConfig_LoadConfigFromEsp")}
+                    }
                 }
 
                 if current_config().is_some() {
@@ -163,16 +180,12 @@ fn render_view(esp_id: String) -> Element {
                             )
                         }
                         button {
-                            class: "button primary-button",
-                            onclick: load_config_from_esp,
-                            {t!("DeviceConfig_LoadConfigFromEsp")}
-                        }
-                        button {
                             class: "button button-small primary-button",
                             r#type: "button",
                             onclick: move |_| {
                                 show_json_editor.set(true);
                             },
+                            "data-testid": "button-edit-device-config-in-json-editor",
                             {t!("DeviceConfig_EditInJsonEditor")}
                         }
 
@@ -221,10 +234,11 @@ fn SimplePumpsTable(
                         simple_pump_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-simple-pump",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-simple-pumps",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -245,6 +259,7 @@ fn SimplePumpsTable(
                                             simple_pump_id: pump.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-simple-pump",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -258,6 +273,7 @@ fn SimplePumpsTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-simple-pump",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }
@@ -288,10 +304,11 @@ fn TemperatureSensorsTable(
                         temp_sensor_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-temperature-sensor",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-temperature-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -312,6 +329,7 @@ fn TemperatureSensorsTable(
                                             temp_sensor_id: sensor.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-temperature-sensor",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -323,6 +341,7 @@ fn TemperatureSensorsTable(
                                             temp_sensor_id: sensor.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-temperature-sensor-node-config",
                                 {t!("DeviceConfig_Ds18b20Nodes")}
                             }
                             button {
@@ -336,6 +355,7 @@ fn TemperatureSensorsTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-temperature-sensor",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }
@@ -366,10 +386,11 @@ fn SimpleSensorsTable(
                         simple_sensor_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-simple-sensor",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-simple-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -390,6 +411,7 @@ fn SimpleSensorsTable(
                                             simple_sensor_id: sensor.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-simple-sensor",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -403,6 +425,7 @@ fn SimpleSensorsTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-simple-sensor",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }
@@ -433,10 +456,11 @@ fn TdsSensorsTable(
                         tds_sensor_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-tds-sensor",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-tds-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -457,6 +481,7 @@ fn TdsSensorsTable(
                                             tds_sensor_id: sensor.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-tds-sensor",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -470,6 +495,7 @@ fn TdsSensorsTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-tds-sensor",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }
@@ -500,10 +526,11 @@ fn DemultiplexersTable(
                         demultiplexer_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-demultiplexer",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-demultiplexers",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -524,6 +551,7 @@ fn DemultiplexersTable(
                                             demultiplexer_id: demultiplexer.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-demultiplexer",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -540,6 +568,7 @@ fn DemultiplexersTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-demultiplexer",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }

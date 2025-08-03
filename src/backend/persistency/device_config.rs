@@ -39,6 +39,15 @@ pub fn get_device_config(
     signal().get(esp_id).cloned()
 }
 
+/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
+/// In contrast to [`get_device_config`] calling this method does not subscribe to the given [Signal].
+pub fn get_device_config_without_subscribing(
+    esp_id: &str,
+    signal: &Signal<HashMap<String, Devices>>,
+) -> Option<Devices> {
+    signal.peek().get(esp_id).cloned()
+}
+
 /// Persist the given device config for the given ESP.
 pub fn save_device_config(
     esp_id: &str,
