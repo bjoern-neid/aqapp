@@ -96,6 +96,7 @@ fn render_view(
     )
     .min(0.0)
     .step("1".to_string())
+    .data_testid("input-simple-pump-throughput")
     .clone();
 
     let save = move |_| {
@@ -157,7 +158,12 @@ fn render_view(
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
                 ValidatedNumberInput { parameters: throughput_input_params }
 
-                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+                button {
+                    r#type: "submit",
+                    class: "button primary-button",
+                    "data-testid": "button-save-simple-pump",
+                    {t!("EditDevice_Save")}
+                }
             }
         }
     }

@@ -177,10 +177,12 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
         ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), parameters.id)
             .min(0)
             .step("1".to_string())
+            .data_testid("input-device-id")
             .clone();
 
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditEspDevice_Name").to_string(), parameters.name)
+            .data_testid("input-device-name")
             .clone();
 
     // Validate unique id
@@ -351,6 +353,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
     )
     .step("1".to_string())
     .min(0)
+    .data_testid("input-demultiplexer-output-number")
     .clone();
 
     rsx! {
@@ -368,7 +371,12 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
                     Err(_) => parameters.demultiplexer_id.set(None),
                 }
             },
-            option { value: NO_DEMULTIPLEXER_SELECTED, {t!("EditEspDevice_LabelSelectDemultiplexer")} }
+            "data-testid": "select-demultiplexer",
+            option {
+                value: NO_DEMULTIPLEXER_SELECTED,
+                "data-testid": "option-demultiplexer-none-selected",
+                {t!("EditEspDevice_LabelSelectDemultiplexer")}
+            }
             {
                 parameters
                     .available_demultiplexers
@@ -414,7 +422,12 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                     Err(_) => parameters.pin_num.set(None),
                 }
             },
-            option { value: NO_PIN_SELECTED, {t!("EditEspDevice_LabelSelectPinNum")} }
+            "data-testid": "select-pin-num",
+            option {
+                value: NO_PIN_SELECTED,
+                "data-testid": "option-no-pin-selected",
+                {t!("EditEspDevice_LabelSelectPinNum")}
+            }
             {
                 parameters
                     .required_pin_type
@@ -428,6 +441,7 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                                 value: "{pin}",
                                 disabled: "{parameters.occupied_pins.contains(pin)}",
                                 initial_selected: "{initially_selected_pin == *pin}",
+                                "data-testid": "option-pin-".to_owned() + &pin.to_string(),
                                 "{pin_label}"
                             }
                         }

@@ -18,6 +18,7 @@ pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
     rsx! {
         label { class: "input-label", {t!("Persistency_LabelDevice")} }
         select {
+            "data-testid": "select-esp",
             onchange: move |event| {
                 let selected_id = event.value();
                 let esp = get_esp(&selected_id, esps_signal);

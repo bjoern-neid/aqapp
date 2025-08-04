@@ -102,7 +102,12 @@ fn render_view(
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
 
-                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+                button {
+                    r#type: "submit",
+                    class: "button primary-button",
+                    "data-testid": "button-save-ds18b20-master",
+                    {t!("EditDevice_Save")}
+                }
             }
         }
     }

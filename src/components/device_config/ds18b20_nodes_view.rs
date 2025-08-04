@@ -126,7 +126,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                 }
                 label { class: "input-label", {t!("Ds18b20View_Nodes")} }
 
-                table {
+                table { "data-testid": "table-ds18b20-nodes",
                     tr {
                         th { {t!("Ds18b20View_Name")} }
                         th { {t!("Ds18b20View_Actions")} }
@@ -153,6 +153,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                                                 node_name: node_name_signal(),
                                                             });
                                                     },
+                                                    "data-testid": "button-edit-ds18b20-node",
                                                     {t!("Ds18b20View_Edit")}
                                                 }
                                                 button {
@@ -166,6 +167,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                                             &mut device_configs_signal,
                                                         );
                                                     },
+                                                    "data-testid": "button-remove-ds18b20-node",
                                                     {t!("Ds18b20View_Remove")}
                                                 }
                                             }
@@ -187,6 +189,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                 node_name: ADD_DEVICE_PATH.to_string(),
                             });
                     },
+                    "data-testid": "button-add-ds18b20-node",
                     {t!("Ds18b20View_AddNode")}
                 }
 
@@ -208,6 +211,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                 esp_id: esp_id_signal(),
                             });
                     },
+                    "data-testid": "button-ds18b20-nodes-finish",
                     {t!("Ds18b20View_Finish")}
                 }
             }

@@ -194,12 +194,13 @@ fn render_view(
                             select_pins.set(pins);
                         }
                     },
+                    "data-testid": "button-demultiplexer-add-select-pin",
                     {t!("EditDemultipelxer_AddSelectPin")}
                 }
 
                 label { class: "input-label", {t!("EditDemultiplexer_SelectPins")} }
 
-                table {
+                table { "data-testid": "table-demultiplexer-select-pins",
                     tr {
                         th { {t!("EditDemultiplexer_GpioPin")} }
                         th { {t!("EditDemultiplexer_GpioPinActions")} }
@@ -217,6 +218,7 @@ fn render_view(
                                             pins.retain(|x| *x != pin);
                                             select_pins.set(pins);
                                         },
+                                        "data-testid": "button-demultiplexer-remove-select-pin",
                                         {t!("EditDemultiplexer_Remove")}
                                     }
                                 }
@@ -225,7 +227,12 @@ fn render_view(
                     })}
                 }
 
-                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+                button {
+                    r#type: "submit",
+                    class: "button primary-button",
+                    "data-testid": "button-demultiplexer-save",
+                    {t!("EditDevice_Save")}
+                }
             }
         }
     }

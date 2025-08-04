@@ -95,7 +95,9 @@ fn render_view(
     let static_temperature_input_params = ValidatedNumberInputParameters::new(
         t!("EditTdsSensor_StaticTemperatureDegreesCelsius").to_string(),
         new_static_temperature,
-    );
+    )
+    .data_testid("input-tds-sensor-static-temperature")
+    .clone();
 
     let mut validate = move || {
         let mut errors: Vec<String> = Vec::new();
@@ -200,7 +202,12 @@ fn render_view(
                     label: t!("EditTdsSensor_UseStaticTemperature").to_string(),
                 }
 
-                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+                button {
+                    r#type: "submit",
+                    class: "button primary-button",
+                    "data-testid": "button-save-tds-sensor",
+                    {t!("EditDevice_Save")}
+                }
             }
         }
     }
