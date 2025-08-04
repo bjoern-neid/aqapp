@@ -8,6 +8,7 @@ mod edit_device;
 mod home;
 mod loadcfg;
 mod navbar;
+mod notifications;
 mod routines;
 mod util;
 
@@ -21,5 +22,6 @@ pub use edit_device::*;
 pub use home::*;
 pub use loadcfg::*;
 pub use navbar::*;
+pub use notifications::*;
 pub use routines::*;
 pub use util::*;
