@@ -1,5 +1,8 @@
 //! This module contains the edit telegram notification target view component and helper functions needed by the view.
 
+use crate::backend::communication::notifications::{
+    is_telegram_bot_token_valid, is_telegram_chat_id_valid,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets, get_notification_targets_from_context,
@@ -81,8 +84,10 @@ fn render_view(
     let router = router();
     let mut saved_notification_targets = get_notification_targets_from_context();
     let esp_id_signal = use_signal(|| esp_id);
+    let notification_targets_signal = use_signal(|| notification_targets);
 
-    let mut target_builder_signal = use_signal(|| telegram_target_builder.clone());
+    let mut target_builder_signal: Signal<TelegramTargetBuilder> =
+        use_signal(|| telegram_target_builder.clone());
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
@@ -140,7 +145,23 @@ fn render_view(
     .data_testid("input-telegram-target-message-effect-id")
     .clone();
 
-    let mut validate = move || {
+    let mut validate_telegram_api_parameters =
+        async move |builder: TelegramTargetBuilder, errors: &mut Vec<String>| {
+            if !is_telegram_bot_token_valid(&builder.bot_token.clone().unwrap_or_default()).await {
+                errors.push(t!("EditTelegramTarget_BotTokenInvalid").to_string());
+                return;
+            }
+            if !is_telegram_chat_id_valid(
+                &builder.bot_token.unwrap_or_default(),
+                &builder.chat_id.unwrap_or_default(),
+            )
+            .await
+            {
+                errors.push(t!("EditTelegramTarget_ChatIdInvalid").to_string());
+            }
+        };
+
+    let mut validate = async move || {
         let mut builder = TelegramTargetBuilder::new();
         let mut errors: Vec<String> = Vec::new();
 
@@ -169,38 +190,41 @@ fn render_view(
         ) {
             errors.push(t!("EditTelegramTarget_ErrorIdAlradyUsed").to_string());
         }
-
-        // TODO: Validate bot token, chat id via API call
-        target_builder_signal.set(builder);
+        validate_telegram_api_parameters(builder.clone(), &mut errors).await;
         custom_errors.set(errors);
+
+        target_builder_signal.set(builder);
     };
 
     let save = move |_| {
-        validate();
-        if !custom_errors().is_empty() {
-            return;
-        }
-        let mut builder = target_builder_signal();
-
-        let telegram_target = builder.build();
-        if let Some(original_target_id) = target_id_u8 {
-            let old_target_index = notification_targets
-                .telegram_targets
-                .iter()
-                .position(|target| target.id == original_target_id);
-            if let Some(idx) = old_target_index {
-                notification_targets.telegram_targets.remove(idx);
+        spawn(async move {
+            let mut notification_targets = notification_targets_signal();
+            validate().await;
+            if !custom_errors().is_empty() {
+                return;
             }
-        }
+            let mut builder = target_builder_signal();
 
-        notification_targets.telegram_targets.push(telegram_target);
-        save_notification_targets(
-            &esp_id_signal(),
-            &notification_targets,
-            &mut saved_notification_targets,
-        );
-        router.push(Route::NotificationTargetsView {
-            esp_id: esp_id_signal(),
+            let telegram_target = builder.build();
+            if let Some(original_target_id) = target_id_u8 {
+                let old_target_index = notification_targets
+                    .telegram_targets
+                    .iter()
+                    .position(|target| target.id == original_target_id);
+                if let Some(idx) = old_target_index {
+                    notification_targets.telegram_targets.remove(idx);
+                }
+            }
+
+            notification_targets.telegram_targets.push(telegram_target);
+            save_notification_targets(
+                &esp_id_signal(),
+                &notification_targets,
+                &mut saved_notification_targets,
+            );
+            router.push(Route::NotificationTargetsView {
+                esp_id: esp_id_signal(),
+            });
         });
     };
 
