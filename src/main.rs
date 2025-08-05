@@ -78,6 +78,11 @@ enum Route {
     #[nest("/notification-targets")]
     #[route("/:esp_id")]
     NotificationTargetsView { esp_id: String },
+    #[route("/:esp_id/:telegram_target_id")]
+    EditTelegramTargetView {
+        esp_id: String,
+        telegram_target_id: String,
+    },
     #[end_nest]
     #[nest("/aquariums")]
     #[route("/")]

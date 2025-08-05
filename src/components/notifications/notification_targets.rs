@@ -3,24 +3,18 @@
 use crate::backend::communication::notifications::{
     get_notification_targets_from_esp, upload_notification_targets,
 };
-use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::error_handling::UserError;
-use crate::backend::persistency::esp::{self, get_esp};
+use crate::backend::persistency::esp::get_esp;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets, get_notification_targets_from_context, save_notification_targets,
 };
-use crate::backend::persistency::routine::{
-    get_routines, get_routines_from_context, save_routines,
-};
 use crate::components::error_handling::{
-    render_error_view, render_errors, render_load_screen, render_loading_indicator,
-    render_request_result, render_success_message,
+    render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
-use crate::components::{EditRoutineView, ADD_DEVICE_PATH};
+use crate::components::ADD_DEVICE_PATH;
 use crate::Route;
 use aqlib::schemas::notification::telegram_target::TelegramTarget;
-use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -128,7 +122,13 @@ fn TelegramTargetsTable(esp_id: String, telegram_targets: Vec<TelegramTarget>) -
 
         button {
             class: "button primary-button button-small",
-            onclick: move |_| {},
+            onclick: move |_| {
+                router
+                    .push(Route::EditTelegramTargetView {
+                        esp_id: esp_id.clone(),
+                        telegram_target_id: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
             "data-testid": "button-add-telegram-target",
             {t!("NotificationTargets_AddTelegramTarget")}
         }
@@ -145,7 +145,16 @@ fn TelegramTargetsTable(esp_id: String, telegram_targets: Vec<TelegramTarget>) -
                         div { class: "table-cell-content",
                             button {
                                 class: "button button-small primary-button",
-                                onclick: move |_| {},
+                                onclick: {
+                                    let esp_id_clone = esp_id.clone();
+                                    move |_| {
+                                        router
+                                            .push(Route::EditTelegramTargetView {
+                                                esp_id: esp_id_clone.clone(),
+                                                telegram_target_id: target.id.to_string(),
+                                            });
+                                    }
+                                },
                                 "data-testid": "button-edit-telegram-target",
                                 {t!("NotificationTargets_Edit")}
                             }
