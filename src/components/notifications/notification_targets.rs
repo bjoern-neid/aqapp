@@ -12,9 +12,10 @@ use crate::backend::persistency::notifications::{
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
-use crate::components::ADD_DEVICE_PATH;
+use crate::components::{notification_targets, ADD_DEVICE_PATH};
 use crate::Route;
 use aqlib::schemas::notification::telegram_target::TelegramTarget;
+use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -36,9 +37,6 @@ fn render_view(esp_id: String) -> Element {
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut is_loading = use_signal(|| false);
     let mut notification_targets_signal = get_notification_targets_from_context();
-    let current_notification_targets = use_signal(|| {
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default()
-    });
 
     let mut is_uploading = use_signal(|| false);
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
@@ -68,9 +66,11 @@ fn render_view(esp_id: String) -> Element {
     let upload_notification_targets_to_esp = move |_| {
         is_uploading.set(true);
         spawn(async move {
+            let notification_targets =
+                get_notification_targets(&esp_id_signal(), &notification_targets_signal)
+                    .unwrap_or_default();
             let upload_result =
-                upload_notification_targets(&esp_id_signal(), &current_notification_targets())
-                    .await;
+                upload_notification_targets(&esp_id_signal(), &notification_targets).await;
             request_result.set(Some(
                 upload_result.map(|_ok| t!("NotificationTargets_UploadSuccessful").to_string()),
             ));
@@ -92,10 +92,7 @@ fn render_view(esp_id: String) -> Element {
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
-                TelegramTargetsTable {
-                    esp_id: esp_id.clone(),
-                    telegram_targets: current_notification_targets().telegram_targets,
-                }
+                TelegramTargetsTable { esp_id: esp_id.clone() }
                 {
                     render_loading_indicator(
                         is_uploading(),
@@ -113,21 +110,26 @@ fn render_view(esp_id: String) -> Element {
 }
 
 #[component]
-fn TelegramTargetsTable(esp_id: String, telegram_targets: Vec<TelegramTarget>) -> Element {
+fn TelegramTargetsTable(esp_id: String) -> Element {
     let router = router();
     let mut notification_targets_signal = get_notification_targets_from_context();
+    let current_notification_targets =
+        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
 
     rsx! {
         label { class: "input-label", {t!("NotificationTargets_TelegramTargets")} }
 
         button {
             class: "button primary-button button-small",
-            onclick: move |_| {
-                router
-                    .push(Route::EditTelegramTargetView {
-                        esp_id: esp_id.clone(),
-                        telegram_target_id: ADD_DEVICE_PATH.to_string(),
-                    });
+            onclick: {
+                let esp_id_clone = esp_id.clone();
+                move |_| {
+                    router
+                        .push(Route::EditTelegramTargetView {
+                            esp_id: esp_id_clone.clone(),
+                            telegram_target_id: ADD_DEVICE_PATH.to_string(),
+                        });
+                }
             },
             "data-testid": "button-add-telegram-target",
             {t!("NotificationTargets_AddTelegramTarget")}
@@ -138,7 +140,7 @@ fn TelegramTargetsTable(esp_id: String, telegram_targets: Vec<TelegramTarget>) -
                 th { {t!("NotificationTargets_Id")} }
                 th { {t!("NotificationTargets_Actions")} }
             }
-            for target in telegram_targets.into_iter() {
+            for target in current_notification_targets.telegram_targets.into_iter() {
                 tr {
                     td { class: "table-cell-text", "{target.id}" }
                     td {
@@ -160,7 +162,24 @@ fn TelegramTargetsTable(esp_id: String, telegram_targets: Vec<TelegramTarget>) -
                             }
                             button {
                                 class: "button button-small button-red",
-                                onclick: move |_| {},
+                                onclick: {
+                                    let esp_id_clone = esp_id.clone();
+                                    move |_| {
+                                        let mut notification_targets = get_notification_targets(
+                                                &esp_id_clone,
+                                                &notification_targets_signal,
+                                            )
+                                            .unwrap_or_default();
+                                        let mut telegram_targets = notification_targets.telegram_targets.clone();
+                                        telegram_targets.retain(|x| x.id != target.id);
+                                        notification_targets.telegram_targets = telegram_targets;
+                                        save_notification_targets(
+                                            &esp_id_clone,
+                                            &notification_targets,
+                                            &mut notification_targets_signal,
+                                        );
+                                    }
+                                },
                                 "data-testid": "button-delete-telegram-target",
                                 {t!("NotificationTargets_Remove")}
                             }
