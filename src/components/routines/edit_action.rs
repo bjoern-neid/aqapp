@@ -50,7 +50,7 @@ pub fn EditActionInput(
     let new_notify_action_severity_level = use_signal(|| {
         action_to_edit
             .notify_action_severity_level
-            .unwrap_or_default()
+            .unwrap_or(SeverityLevelWrapper::default().into())
     });
     let new_notify_action_source = use_signal(|| action_to_edit.notify_action_source);
     let new_simple_pump_until_event_action_event =
