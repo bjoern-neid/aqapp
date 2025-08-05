@@ -88,8 +88,9 @@ fn render_view(
 
     let mut target_builder_signal: Signal<TelegramTargetBuilder> =
         use_signal(|| telegram_target_builder.clone());
-
-    let mut custom_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
+    let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
+    let use_advanced_options =
+        use_signal(|| should_enable_advanced_options(&telegram_target_builder));
 
     let new_id = use_signal(|| telegram_target_builder.id);
     let id_input_params =
@@ -145,7 +146,7 @@ fn render_view(
     .data_testid("input-telegram-target-message-effect-id")
     .clone();
 
-    let mut validate_telegram_api_parameters =
+    let validate_telegram_api_parameters =
         async move |builder: TelegramTargetBuilder, errors: &mut Vec<String>| {
             if !is_telegram_bot_token_valid(&builder.bot_token.clone().unwrap_or_default()).await {
                 errors.push(t!("EditTelegramTarget_BotTokenInvalid").to_string());
@@ -161,6 +162,30 @@ fn render_view(
             }
         };
 
+    let set_advanced_parameters = move |builder: &mut TelegramTargetBuilder| {
+        if !use_advanced_options() {
+            return;
+        }
+        if let Some(id) = new_business_connection_id() {
+            builder.business_connection_id(id);
+        }
+        if let Some(id) = new_message_thread_id() {
+            builder.message_thread_id(id);
+        }
+        if new_disable_notification() {
+            builder.disable_notification(true);
+        }
+        if new_protect_content() {
+            builder.protect_content(true);
+        }
+        if new_allow_paid_broadcast() {
+            builder.allow_paid_broadcast(true);
+        }
+        if let Some(id) = new_message_effect_id() {
+            builder.message_effect_id(id);
+        }
+    };
+
     let mut validate = async move || {
         let mut builder = TelegramTargetBuilder::new();
         let mut errors: Vec<String> = Vec::new();
@@ -168,18 +193,7 @@ fn render_view(
         builder.id(new_id().unwrap_or_default());
         builder.bot_token(new_bot_token().unwrap_or_default());
         builder.chat_id(new_chat_id().unwrap_or_default());
-        if let Some(id) = new_business_connection_id() {
-            builder.business_connection_id(id);
-        }
-        if let Some(id) = new_message_thread_id() {
-            builder.message_thread_id(id);
-        }
-        builder.disable_notification(new_disable_notification());
-        builder.protect_content(new_protect_content());
-        builder.allow_paid_broadcast(new_allow_paid_broadcast());
-        if let Some(id) = new_message_effect_id() {
-            builder.message_effect_id(id);
-        }
+        set_advanced_parameters(&mut builder);
 
         let existing_notification_targets =
             get_notification_targets(&esp_id_signal(), &saved_notification_targets);
@@ -238,21 +252,29 @@ fn render_view(
                 ValidatedNumberInput { parameters: id_input_params }
                 ValidatedTextInput { parameters: bot_token_input_params }
                 ValidatedTextInput { parameters: chat_id_input_params }
-                ValidatedTextInput { parameters: business_connection_id_input_params }
-                ValidatedNumberInput { parameters: message_thread_input_params }
+
                 Checkbox {
-                    checked: new_disable_notification,
-                    label: t!("EditTelegramTarget_DisableNotification").to_string(),
+                    checked: use_advanced_options,
+                    label: t!("EditTelegramTarget_UseAdvandedOptions").to_string(),
                 }
-                Checkbox {
-                    checked: new_protect_content,
-                    label: t!("EditTelegramTarget_ProtectContent").to_string(),
+                if use_advanced_options() {
+                    ValidatedTextInput { parameters: business_connection_id_input_params }
+                    ValidatedNumberInput { parameters: message_thread_input_params }
+                    ValidatedTextInput { parameters: message_effect_id_input_params }
+                    Checkbox {
+                        checked: new_disable_notification,
+                        label: t!("EditTelegramTarget_DisableNotification").to_string(),
+                    }
+                    Checkbox {
+                        checked: new_protect_content,
+                        label: t!("EditTelegramTarget_ProtectContent").to_string(),
+                    }
+                    Checkbox {
+                        checked: new_allow_paid_broadcast,
+                        label: t!("EditTelegramTarget_AllowPaidBroadcast").to_string(),
+                    }
                 }
-                Checkbox {
-                    checked: new_allow_paid_broadcast,
-                    label: t!("EditTelegramTarget_AllowPaidBroadcast").to_string(),
-                }
-                ValidatedTextInput { parameters: message_effect_id_input_params }
+
 
                 button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
             }
@@ -270,4 +292,14 @@ fn get_telegram_target(
         .iter()
         .find(|target| target.id == target_id_u8)
         .cloned()
+}
+
+/// Returns [true] if the given [TelegramTargetBuilder] contains any settings belonging to the advanced options.
+fn should_enable_advanced_options(telegram_target_builder: &TelegramTargetBuilder) -> bool {
+    telegram_target_builder.business_connection_id.is_some()
+        || telegram_target_builder.message_thread_id.is_some()
+        || telegram_target_builder.message_effect_id.is_some()
+        || telegram_target_builder.disable_notification.is_some()
+        || telegram_target_builder.protect_content.is_some()
+        || telegram_target_builder.allow_paid_broadcast.is_some()
 }
