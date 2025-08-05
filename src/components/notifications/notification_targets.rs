@@ -41,7 +41,6 @@ fn render_view(esp_id: String) -> Element {
     let mut is_uploading = use_signal(|| false);
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
 
-    // TODO: Check if current_notification_targets signal is updated
     let load_notification_targets_from_esp = move |_| {
         is_loading.set(true);
         spawn(async move {

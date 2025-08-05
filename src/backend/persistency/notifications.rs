@@ -175,3 +175,19 @@ pub fn get_existing_notification_target_ids(notification_targets: &NotificationT
         .for_each(|target| existing_ids.push(target.id));
     existing_ids
 }
+
+/// Returns whether or not the given id is already used by another notification target.
+/// * `ignored_id` An optional id that is is allowed to be used by an existing target.
+pub fn is_notification_target_id_unique(
+    id: u8,
+    ignored_id: Option<u8>,
+    notification_targets: &NotificationTargets,
+) -> bool {
+    if let Some(ignore) = ignored_id {
+        if id == ignore {
+            return true;
+        }
+    }
+    let existing_ids = get_existing_notification_target_ids(notification_targets);
+    !existing_ids.contains(&id)
+}

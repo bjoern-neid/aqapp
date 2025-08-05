@@ -2,8 +2,8 @@
 
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
-    get_notification_targets, get_notification_targets_from_context, save_notification_targets,
-    TelegramTargetBuilder,
+    get_notification_targets, get_notification_targets_from_context,
+    is_notification_target_id_unique, save_notification_targets, TelegramTargetBuilder,
 };
 use crate::components::commons::Checkbox;
 use crate::components::error_handling::{
@@ -158,6 +158,16 @@ fn render_view(
         builder.allow_paid_broadcast(new_allow_paid_broadcast());
         if let Some(id) = new_message_effect_id() {
             builder.message_effect_id(id);
+        }
+
+        let existing_notification_targets =
+            get_notification_targets(&esp_id_signal(), &saved_notification_targets);
+        if !is_notification_target_id_unique(
+            new_id().unwrap_or_default(),
+            target_id_u8,
+            &existing_notification_targets.unwrap_or_default(),
+        ) {
+            errors.push(t!("EditTelegramTarget_ErrorIdAlradyUsed").to_string());
         }
 
         // TODO: Validate bot token, chat id via API call
