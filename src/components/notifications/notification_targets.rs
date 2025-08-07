@@ -7,12 +7,13 @@ use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::get_esp;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
-    get_notification_targets, get_notification_targets_from_context, save_notification_targets,
+    get_notification_targets, get_notification_targets_from_context,
+    get_notification_targets_without_subscribing, save_notification_targets,
 };
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
-use crate::components::{notification_targets, ADD_DEVICE_PATH};
+use crate::components::{notification_targets, MenuView, ADD_DEVICE_PATH};
 use crate::Route;
 use aqlib::schemas::notification::telegram_target::TelegramTarget;
 use aqlib::schemas::notification::NotificationTargets;
@@ -40,6 +41,25 @@ fn render_view(esp_id: String) -> Element {
 
     let mut is_uploading = use_signal(|| false);
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
+
+    let initial_default_notification_target =
+        get_notification_targets(&esp_id, &notification_targets_signal)
+            .unwrap_or_default()
+            .default_id;
+    let default_notification_target_id = use_signal(|| initial_default_notification_target);
+    // Update default notification target on change
+    use_effect(move || {
+        let new_default_target = default_notification_target_id();
+        let mut notification_targets =
+            get_notification_targets_without_subscribing(&esp_id, &notification_targets_signal)
+                .unwrap_or_default();
+        notification_targets.default_id = new_default_target;
+        save_notification_targets(
+            &esp_id_signal(),
+            &notification_targets,
+            &mut notification_targets_signal,
+        );
+    });
 
     let load_notification_targets_from_esp = move |_| {
         is_loading.set(true);
@@ -91,7 +111,13 @@ fn render_view(esp_id: String) -> Element {
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
-                TelegramTargetsTable { esp_id: esp_id.clone() }
+                label { class: "input-label", {t!("NotificationTargets_DefaultTarget")} }
+                NotificationTargetSelect {
+                    esp_id: esp_id_signal(),
+                    selected_notification_target: default_notification_target_id,
+                }
+
+                TelegramTargetsTable { esp_id: esp_id_signal() }
                 {
                     render_loading_indicator(
                         is_uploading(),
@@ -106,6 +132,62 @@ fn render_view(esp_id: String) -> Element {
             }
         }
     }
+}
+
+/// Renders a select which allows selecting any of the notification targets present for the given ESP id.
+/// * `esp_id` The id of the ESP of which the notification targets shall be listed
+/// * `selected_notification_target` Signal containing the initially selected notification target. Is replaced with the newly selected one if a selection occurs
+#[component]
+fn NotificationTargetSelect(esp_id: String, selected_notification_target: Signal<u8>) -> Element {
+    let initially_selected_target = selected_notification_target();
+    let notification_targets_signal = get_notification_targets_from_context();
+    let notification_targets =
+        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+    let identifiers = get_identifiers_of_notification_targets(&notification_targets);
+    rsx! {
+        select {
+            onchange: move |event| {
+                let selected_id = event.parsed::<u8>().unwrap_or(initially_selected_target);
+                selected_notification_target.set(selected_id);
+            },
+            "data-testid": "select-notification-target",
+            {
+                identifiers
+                    .iter()
+                    .map(|(id, target_type)| {
+                        let label = format!("{id} ({target_type})");
+                        rsx! {
+                            option {
+                                key: "{id}",
+                                value: "{id}",
+                                initial_selected: "{initially_selected_target == *id}",
+                                "{label}"
+                            }
+                        }
+                    })
+            }
+        }
+    }
+}
+
+fn get_identifiers_of_notification_targets(
+    notification_targets: &NotificationTargets,
+) -> Vec<(u8, String)> {
+    let mut identifiers: Vec<(u8, String)> = Vec::new();
+    identifiers.push((
+        notification_targets.serial_target.id,
+        t!("NotificationTargets_SerialTarget").to_string(),
+    ));
+    notification_targets
+        .telegram_targets
+        .iter()
+        .for_each(|target| {
+            identifiers.push((
+                target.id,
+                t!("NotificationTargets_TelegramTarget").to_string(),
+            ))
+        });
+    identifiers
 }
 
 #[component]

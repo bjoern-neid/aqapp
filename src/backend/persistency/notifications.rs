@@ -3,6 +3,7 @@
 use aqlib::schemas::notification::telegram_target::{SendMessageConfiguration, TelegramTarget};
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::signals::Readable;
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use std::collections::HashMap;
 
@@ -33,13 +34,22 @@ pub fn get_notification_targets(
     signal().get(esp_id).cloned()
 }
 
+/// Returns the persisted [NotificationTargets] for the given ESP id or [None] if the no notification targets were saved for this ESP yet.
+/// In contrast to [`get_notification_targets`] calling this method does not subscribe to the provided signal.
+pub fn get_notification_targets_without_subscribing(
+    esp_id: &str,
+    signal: &Signal<HashMap<String, NotificationTargets>>,
+) -> Option<NotificationTargets> {
+    signal.peek().clone().get(esp_id).cloned()
+}
+
 /// Persist the given notification targets for the given ESP.
 pub fn save_notification_targets(
     esp_id: &str,
     notification_targets: &NotificationTargets,
     signal: &mut Signal<HashMap<String, NotificationTargets>>,
 ) {
-    let mut persisted_notification_targets = signal();
+    let mut persisted_notification_targets = signal.peek().clone();
     persisted_notification_targets.insert(esp_id.to_string(), notification_targets.clone());
     dioxus::logger::tracing::info!(
         "{}",
