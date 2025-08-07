@@ -10,7 +10,7 @@ use crate::backend::persistency::notifications::{
 };
 use crate::components::commons::Checkbox;
 use crate::components::error_handling::{
-    render_error, render_error_view, render_errors, render_load_screen,
+    render_error, render_error_view, render_errors, render_load_screen, render_loading_indicator,
 };
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::components::util::input_validation::{
@@ -78,13 +78,14 @@ fn render_view(
     esp_id: String,
     telegram_target_id: String,
     telegram_target_builder: TelegramTargetBuilder,
-    mut notification_targets: NotificationTargets,
+    notification_targets: NotificationTargets,
 ) -> Element {
     let target_id_u8 = telegram_target_id.parse::<u8>().ok();
     let router = router();
     let mut saved_notification_targets = get_notification_targets_from_context();
     let esp_id_signal = use_signal(|| esp_id);
     let notification_targets_signal = use_signal(|| notification_targets);
+    let mut is_validating = use_signal(|| false);
 
     let mut target_builder_signal: Signal<TelegramTargetBuilder> =
         use_signal(|| telegram_target_builder.clone());
@@ -187,6 +188,7 @@ fn render_view(
     };
 
     let mut validate = async move || {
+        is_validating.set(true);
         let mut builder = TelegramTargetBuilder::new();
         let mut errors: Vec<String> = Vec::new();
 
@@ -208,6 +210,7 @@ fn render_view(
         custom_errors.set(errors);
 
         target_builder_signal.set(builder);
+        is_validating.set(false);
     };
 
     let save = move |_| {
@@ -248,6 +251,12 @@ fn render_view(
             form { class: "view-content form-content", onsubmit: save,
 
                 {render_errors(custom_errors())}
+                {
+                    render_loading_indicator(
+                        is_validating(),
+                        t!("EditTelegramTarget_Validating").as_ref(),
+                    )
+                }
 
                 ValidatedNumberInput { parameters: id_input_params }
                 ValidatedTextInput { parameters: bot_token_input_params }

@@ -165,6 +165,7 @@ EditTelegramTarget_ErrorIdAlradyUsed: "The chosen id is already used by another 
 EditTelegramTarget_BotTokenInvalid: "The entered bot token is invalid or the Telegram API can not be reached"
 EditTelegramTarget_ChatIdInvalid: "The entered chat id is invalid or the Telegram API can not be reached"
 EditTelegramTarget_UseAdvandedOptions: "Use advanced options (not validated - might break notification target)"
+EditTelegramTarget_Validating: "Validating..."
 ErrorHandling_MsgLoading: "Loading..."
 ErrorHandling_EspNotFound: "The given ESP can not be found"
 ErrorHandling_RequestExecutionFailed: "Executing the following request failed:"
