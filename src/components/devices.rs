@@ -52,6 +52,7 @@ pub fn DevicesView() -> Element {
                                                     });
                                             }
                                         },
+                                        "data-testid": "button-esp-edit",
                                         {t!("Devices_Edit")}
                                     }
                                     button {
@@ -65,6 +66,7 @@ pub fn DevicesView() -> Element {
                                                     });
                                             }
                                         },
+                                        "data-testid": "button-esp-wifi-setup",
                                         {t!("Devices_WifiSetup")}
                                     }
                                     button {
@@ -78,13 +80,29 @@ pub fn DevicesView() -> Element {
                                                     });
                                             }
                                         },
+                                        "data-testid": "button-esp-routines",
                                         {t!("Devices_Routines")}
+                                    }
+                                    button {
+                                        class: "button button-small primary-button",
+                                        onclick: {
+                                            let id = esp.id.clone();
+                                            move |_| {
+                                                router
+                                                    .push(Route::NotificationTargetsView {
+                                                        esp_id: id.clone(),
+                                                    });
+                                            }
+                                        },
+                                        "data-testid": "button-esp-notification-targets",
+                                        {t!("Devices_NotificationTargets")}
                                     }
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
                                             delete_esp(&esp.id);
                                         },
+                                        "data-testid": "button-esp-delete",
                                         {t!("Devices_Delete")}
                                     }
                                 }

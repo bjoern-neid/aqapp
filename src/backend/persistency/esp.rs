@@ -201,6 +201,7 @@ fn unmap_esp(esp_id: &str) {
     }
 }
 
+// TODO: On delete of esp delete respective device configs, routines, notification targets
 /// Delete the [Esp] with the given id from the persistent storage if it exists.
 pub fn delete_esp(id: &str) {
     unmap_esp(id);

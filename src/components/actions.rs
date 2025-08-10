@@ -21,7 +21,7 @@ pub fn ActionsView() -> Element {
     let selected_esp: Signal<Option<Esp>> = use_signal(|| None);
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let action_validation_errors: Signal<Vec<String>> = use_signal(Vec::new);
-    let mut request_result: Signal<Option<Result<(), UserError>>> = use_signal(|| None);
+    let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
     let mut is_action_running = use_signal(|| false);
     let valid_action_to_run: Signal<Option<Action>> = use_signal(|| None);
 
@@ -39,7 +39,9 @@ pub fn ActionsView() -> Element {
                 is_action_running.set(true);
                 spawn(async move {
                     let run_action_result = run_actions(&selected_esp().unwrap().id, &action).await;
-                    request_result.set(Some(run_action_result));
+                    request_result.set(Some(
+                        run_action_result.map(|_ok| t!("Actions_RunningSuccessful").to_string()),
+                    ));
 
                     is_action_running.set(false);
                 });
@@ -73,12 +75,7 @@ pub fn ActionsView() -> Element {
                     )
                 }
                 {render_errors(custom_errors())}
-                {
-                    render_request_result(
-                        request_result,
-                        t!("Actions_RunningSuccessful").to_string(),
-                    )
-                }
+                {render_request_result(request_result)}
 
                 EspSelect { selected_esp }
 

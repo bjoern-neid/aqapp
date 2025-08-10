@@ -9,7 +9,7 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use crate::components::EventInput;
+use crate::components::{EventInput, NotificationTargetsCheckboxSelect};
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::devices::Devices;
@@ -50,7 +50,7 @@ pub fn EditActionInput(
     let new_notify_action_severity_level = use_signal(|| {
         action_to_edit
             .notify_action_severity_level
-            .unwrap_or_default()
+            .unwrap_or(SeverityLevelWrapper::default().into())
     });
     let new_notify_action_source = use_signal(|| action_to_edit.notify_action_source);
     let new_simple_pump_until_event_action_event =
@@ -145,12 +145,14 @@ pub fn EditActionInput(
                                 esp_id: esp_id.clone(),
                                 action_target_id: new_action_target(),
                                 ds18b20_node: new_ds18b20_notify_temperature_action_node_name,
+                                notification_target_ids: new_notification_target_ids,
                             }
                         }
                     }
                     ActionType::DS18B20SearchNodesAction => rsx! {},
                     ActionType::NotifyAction => rsx! {
                         NotifyActionInput {
+                            esp_id: esp_id.clone(),
                             message: new_notify_action_message,
                             severity_level: new_notify_action_severity_level,
                             source: new_notify_action_source,
@@ -395,13 +397,16 @@ fn DS18B20NotifyTemperatureActionInput(
     esp_id: String,
     action_target_id: Option<u16>,
     ds18b20_node: Signal<Option<String>>,
+    notification_target_ids: Signal<Vec<u8>>,
 ) -> Element {
     rsx! {
         DS18B20NodeSelect {
-            esp_id,
+            esp_id: esp_id.clone(),
             device_id: action_target_id,
             selected_node: ds18b20_node,
         }
+        label { class: "input-label", {t!("EditAction_NotificationTargets")} }
+        NotificationTargetsCheckboxSelect { esp_id, selected_targets: notification_target_ids }
     }
 }
 
@@ -484,6 +489,7 @@ pub fn DS18B20NodeSelect(
 /// * `notification_target_ids` [Signal] which contains the initial notification target ids. It is also used to retrieve the newly selected ones.
 #[component]
 fn NotifyActionInput(
+    esp_id: String,
     message: Signal<Option<String>>,
     severity_level: Signal<SeverityLevel>,
     source: Signal<Option<String>>,
@@ -501,6 +507,8 @@ fn NotifyActionInput(
         ValidatedTextInput { parameters: message_input_params }
         SeverityLevelSelect { selected_severity_level: severity_level }
         ValidatedTextInput { parameters: source_input_params }
+        label { class: "input-label", {t!("EditAction_NotificationTargets")} }
+        NotificationTargetsCheckboxSelect { esp_id, selected_targets: notification_target_ids }
     }
 }
 
