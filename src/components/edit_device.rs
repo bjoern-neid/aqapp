@@ -51,6 +51,7 @@ pub fn EditDeviceView(id: String) -> Element {
     }
 }
 
+// TODO: If connect new device, initialize device configs, routines, notification targets with empty default locally - remove other initialization logic
 fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let esps_signal = get_esps_from_context();
     let mut esp_signal = use_signal(|| esp.clone());

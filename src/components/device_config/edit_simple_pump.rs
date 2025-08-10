@@ -9,7 +9,10 @@ use crate::components::error_handling::{render_error, render_error_view, render_
 use crate::components::util::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters,
 };
-use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
+use crate::components::{
+    DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, DeviceNotificationSettings,
+    NotificationSettings, PinType,
+};
 use crate::Route;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::simple_pump::SimplePump;
@@ -99,6 +102,12 @@ fn render_view(
     .data_testid("input-simple-pump-throughput")
     .clone();
 
+    let notification_settings = DeviceNotificationSettings::new(
+        esp_id.clone(),
+        pump_builder_signal().preferred_notification_target_ids,
+        pump_builder_signal().suppress_notifications,
+    );
+
     let save = move |_| {
         if let Some(error) = (base_attributes_input_params.error)() {
             custom_error.set(Some(error));
@@ -129,6 +138,10 @@ fn render_view(
         } else {
             builder.demultiplexer_data(None);
         }
+        builder.preferred_notification_target_ids(
+            (notification_settings.preferred_notification_targets)()
+        );
+        builder.suppress_notifications((notification_settings.suppress_notifications)());
 
         let simple_pump = builder.build();
         if let Some(original_pump_id) = pump_id_u16 {
@@ -157,6 +170,8 @@ fn render_view(
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
                 ValidatedNumberInput { parameters: throughput_input_params }
+                NotificationSettings { notification_settings }
+
 
                 button {
                     r#type: "submit",

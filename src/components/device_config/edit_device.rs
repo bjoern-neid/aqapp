@@ -10,7 +10,9 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
+use crate::components::NotificationTargetsCheckboxSelect;
 use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
+use dioxus::dioxus_core::ElementId;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -447,6 +449,49 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                         }
                     })
             }
+        }
+    }
+}
+
+/// Contains values and signals to edit the notification settings of a device.
+#[derive(Props, PartialEq, Clone)]
+pub struct DeviceNotificationSettings {
+    /// The id of the ESP of which notification targets are available for selection
+    pub esp_id: String,
+    /// Signal containing the preferred notification targets for the device
+    pub preferred_notification_targets: Signal<Vec<u8>>,
+    /// Signal containing whether or not to suppress notifications for the device
+    pub suppress_notifications: Signal<bool>,
+}
+
+impl DeviceNotificationSettings {
+    /// Creates a new instance of the settings with the given initial values.
+    pub fn new(
+        esp_id: String,
+        initial_preferred_notification_targets: Vec<u8>,
+        initial_suppress_notifications: bool,
+    ) -> Self {
+        DeviceNotificationSettings {
+            esp_id,
+            preferred_notification_targets: use_signal(|| initial_preferred_notification_targets),
+            suppress_notifications: use_signal(|| initial_suppress_notifications),
+        }
+    }
+}
+
+/// Renders a selection to choose the preferred notification targets for a device as well as the option to suppress notifications.
+/// * `notification_settings` Contains the initially used notification settings. Updated on selection changes.
+#[component]
+pub fn NotificationSettings(notification_settings: DeviceNotificationSettings) -> Element {
+    rsx! {
+        label { class: "input-label", {t!("EditEspDevice_PreferredNotificationTargets")} }
+        NotificationTargetsCheckboxSelect {
+            esp_id: notification_settings.esp_id,
+            selected_targets: notification_settings.preferred_notification_targets,
+        }
+        Checkbox {
+            checked: notification_settings.suppress_notifications,
+            label: t!("EditEspDevice_SuppressNotifications").to_string(),
         }
     }
 }

@@ -1,8 +1,7 @@
 //! This module contains functions used to send requests to the ESP in order to connect to ESPs.
 
-use crate::backend::persistency::esp::{
-    get_esp, save_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS,
-};
+use crate::backend::communication::commons::get_esp_or_error;
+use crate::backend::persistency::esp::{get_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS};
 use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
@@ -29,13 +28,7 @@ pub async fn scan_wifi(
 ) -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
 
-    let esp_option = get_esp(esp_id, esps_signal);
-    if esp_option.is_none() {
-        let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
-        return Err(error_msg);
-    }
-
-    let mut esp = esp_option.unwrap();
+    let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     // WiFi scan takes longer than default timeout
     esp.timeout(SCAN_WIFI_TIMEOUT_SECONDS, esps_signal);
     let aq_server = esp.get_instance(esps_signal).lock().unwrap();
@@ -154,17 +147,14 @@ pub async fn set_server_name(
     name: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), String> {
-    if let Some(mut esp) = get_esp(esp_id, esps_signal) {
-        return esp
-            .get_instance(esps_signal)
-            .lock()
-            .unwrap()
-            .post_server_name(name)
-            .await
-            .map_err(|err| err.to_string());
-    }
-    let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
-    return Err(error_msg);
+    let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
+    return esp
+        .get_instance(esps_signal)
+        .lock()
+        .unwrap()
+        .post_server_name(name)
+        .await
+        .map_err(|err| err.to_string());
 }
 
 /// Returns the name saved on the ESP with the given IP or [None] if no ESP is reachable with the given IP.

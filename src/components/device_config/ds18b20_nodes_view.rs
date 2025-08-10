@@ -73,7 +73,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let router = router();
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut sensor_signal = use_signal(|| ds18b20_master.clone());
-    let mut search_nodes_result: Signal<Option<Result<Devices, String>>> = use_signal(|| None);
+    let mut search_nodes_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_searching_nodes = use_signal(|| false);
 
     use_effect(move || {
@@ -99,7 +99,11 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                 esps_signal,
             )
             .await;
-            search_nodes_result.set(Some(result.clone()));
+            search_nodes_result.set(Some(
+                result
+                    .clone()
+                    .map(|_ok| t!("Ds18b20View_SearchNodesSuccessful").to_string()),
+            ));
             if let Ok(active_config) = result {
                 save_device_config(&esp_id_signal(), &active_config, &mut device_configs_signal);
             }
@@ -112,12 +116,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
 
             div { class: "view-content form-content",
 
-                {
-                    render_request_result(
-                        search_nodes_result,
-                        t!("Ds18b20View_SearchNodesSuccessful").to_string(),
-                    )
-                }
+                {render_request_result(search_nodes_result)}
                 {
                     render_loading_indicator(
                         is_searching_nodes(),

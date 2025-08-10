@@ -74,18 +74,15 @@ pub fn render_success_message(message: Option<String>) -> Element {
 }
 
 /// Render the success message if the given result contains an [Ok] value and the error message otherwise.
-pub fn render_request_result<T, E>(
-    result_signal: Signal<Option<Result<T, E>>>,
-    success_message: String,
-) -> Element
+pub fn render_request_result<T, E>(result_signal: Signal<Option<Result<T, E>>>) -> Element
 where
-    T: Clone,
+    T: ToString + Clone,
     E: ToString + Clone,
 {
     let result_value = result_signal.read().clone();
     match result_value {
         Some(result) => match result {
-            Ok(_) => render_success_message(Some(success_message)),
+            Ok(success) => render_success_message(Some(success.to_string())),
             Err(error) => render_error(Some(error.to_string())),
         },
         None => rsx! {},

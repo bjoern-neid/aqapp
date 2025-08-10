@@ -75,6 +75,8 @@ pub struct SimplePumpBuilder {
     pub throughput: Option<f32>,
     pub pin_num: Option<u8>,
     pub demultiplexer_data: Option<DemultiplexerData>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
 }
 
 impl SimplePumpBuilder {
@@ -85,6 +87,8 @@ impl SimplePumpBuilder {
             throughput: None,
             pin_num: None,
             demultiplexer_data: None,
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 
@@ -95,6 +99,10 @@ impl SimplePumpBuilder {
             throughput: Some(simple_pump.throughput),
             pin_num: simple_pump.pin_num,
             demultiplexer_data: simple_pump.demultiplexer_data.clone(),
+            preferred_notification_target_ids: simple_pump
+                .preferred_notification_target_ids
+                .clone(),
+            suppress_notifications: simple_pump.suppress_notifications,
         }
     }
 
@@ -126,6 +134,19 @@ impl SimplePumpBuilder {
         self
     }
 
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
     pub fn build(&mut self) -> SimplePump {
         SimplePump {
             id: self.id.unwrap_or_default(),
@@ -133,8 +154,8 @@ impl SimplePumpBuilder {
             throughput: self.throughput.unwrap_or_default(),
             pin_num: self.pin_num,
             demultiplexer_data: self.demultiplexer_data.clone(),
-            preferred_notification_target_ids: Vec::new(),
-            suppress_notifications: false,
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }
@@ -146,6 +167,8 @@ pub struct DS18B20Builder {
     pub name: Option<String>,
     pub pin_num: Option<u8>,
     pub nodes: Vec<DS18B20Node>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
 }
 
 impl DS18B20Builder {
@@ -155,6 +178,8 @@ impl DS18B20Builder {
             name: None,
             pin_num: None,
             nodes: Vec::new(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 
@@ -164,6 +189,8 @@ impl DS18B20Builder {
             name: Some(sensor.name.clone()),
             pin_num: Some(sensor.pin_num),
             nodes: sensor.nodes.clone(),
+            preferred_notification_target_ids: sensor.preferred_notification_target_ids.clone(),
+            suppress_notifications: sensor.suppress_notifications,
         }
     }
 
@@ -182,14 +209,27 @@ impl DS18B20Builder {
         self
     }
 
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
     pub fn build(&mut self) -> DS18B20Master {
         DS18B20Master {
             id: self.id.unwrap_or_default(),
             name: self.name.clone().unwrap_or_default(),
             pin_num: self.pin_num.unwrap_or_default(),
             nodes: self.nodes.clone(),
-            preferred_notification_target_ids: Vec::new(),
-            suppress_notifications: false,
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }

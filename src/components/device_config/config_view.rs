@@ -44,7 +44,7 @@ fn render_view(esp_id: String) -> Element {
     let mut saved_configs = get_device_configs_from_context();
 
     let mut is_uploading = use_signal(|| false);
-    let mut upload_config_result: Signal<Option<Result<(), String>>> = use_signal(|| None);
+    let mut upload_config_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
 
     // Update current config signal on change of selected esp and persisted device configs
     use_effect(move || {
@@ -144,6 +144,7 @@ fn render_view(esp_id: String) -> Element {
             let upload_result =
                 upload_device_config(&current_config().unwrap(), &esp_id, esps_signal)
                     .await
+                    .map(|_ok| t!("DeviceConfig_UploadSuccessful").to_string())
                     .map_err(|err| t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string());
             upload_config_result.set(Some(upload_result));
             is_uploading.set(false);
@@ -173,12 +174,7 @@ fn render_view(esp_id: String) -> Element {
                         }
                     } else {
                         {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
-                        {
-                            render_request_result(
-                                upload_config_result,
-                                t!("DeviceConfig_UploadSuccessful").to_string(),
-                            )
-                        }
+                        {render_request_result(upload_config_result)}
                         button {
                             class: "button button-small primary-button",
                             r#type: "button",

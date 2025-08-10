@@ -3,6 +3,7 @@
 mod backend;
 mod components;
 use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
+use crate::backend::persistency::notifications::init_notification_targets_context;
 use crate::backend::persistency::routine::init_routines_context;
 use backend::persistency::aquarium::init_aquariums_context;
 use backend::persistency::device_config::init_device_configs_context;
@@ -84,6 +85,15 @@ enum Route {
         routine_name: String,
     },
     #[end_nest]
+    #[nest("/notification-targets")]
+    #[route("/:esp_id")]
+    NotificationTargetsView { esp_id: String },
+    #[route("/:esp_id/:telegram_target_id")]
+    EditTelegramTargetView {
+        esp_id: String,
+        telegram_target_id: String,
+    },
+    #[end_nest]
     #[nest("/aquariums")]
     #[route("/")]
     AquariumsView,
@@ -103,6 +113,7 @@ fn App() -> Element {
     init_esps_context();
     init_device_configs_context();
     init_routines_context();
+    init_notification_targets_context();
     initialize_storage_loaded_signal();
 
     rsx! {

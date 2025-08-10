@@ -83,7 +83,11 @@ pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
             oninput: move |event| {
                 let input = event.value();
                 input_value.set(input.clone());
-                parameters.valid_value.set(Some(input))
+                if input.is_empty() {
+                    parameters.valid_value.set(None);
+                } else {
+                    parameters.valid_value.set(Some(input))
+                }
             },
 
             "data-testid": parameters.data_testid,

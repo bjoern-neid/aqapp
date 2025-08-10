@@ -1,10 +1,10 @@
 //! This module contains functions used to send requests to the ESP in order to handle the device configuration.
 
-use crate::backend::communication::actions::run_action;
+use crate::backend::communication::actions::run_actions;
+use crate::backend::communication::commons::get_esp_or_error;
 use crate::backend::persistency::esp::{get_esp, Esp};
 use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
 use aqlib::schemas::devices::Devices;
-use aqlib::*;
 use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -41,17 +41,14 @@ pub async fn upload_device_config(
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), String> {
-    if let Some(mut esp) = get_esp(&esp_id, esps_signal) {
-        return esp
-            .get_instance(esps_signal)
-            .lock()
-            .unwrap()
-            .post_config_devices(&config)
-            .await
-            .map_err(|err| err.to_string());
-    }
-    let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
-    Err(error_msg)
+    let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
+    return esp
+        .get_instance(esps_signal)
+        .lock()
+        .unwrap()
+        .post_config_devices(&config)
+        .await
+        .map_err(|err| err.to_string());
 }
 
 /// Retrieves the [Devices] saved on the ESP with the given id.
@@ -62,11 +59,7 @@ pub async fn get_config_devices(
 ) -> Result<Devices, String> {
     dioxus::logger::tracing::info!("get_config_devices function entered");
 
-    let esp_option = get_esp(&esp_id, esps_signal);
-    if esp_option.is_none() {
-        return Err(t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string());
-    }
-    let mut esp = esp_option.unwrap();
+    let mut esp = get_esp_or_error(&esp_id, esps_signal).map_err(|err| err.to_string())?;
     let aq_server = esp.get_instance(esps_signal).lock().unwrap();
 
     match aq_server.get_config_devices().await {
@@ -109,7 +102,7 @@ pub async fn get_config_devices_with_discovered_ds18b20_nodes(
     let search_nodes_action = DS18B20SearchNodesAction {
         action_target_id: ds18b20_master_id,
     };
-    run_action(&esp_id, &search_nodes_action.into(), esps_signal)
+    run_actions(&esp_id, &search_nodes_action.into(), esps_signal)
         .await
         .map_err(|err| err.to_string())?;
     get_config_devices_active(esp_id, esps_signal).await
