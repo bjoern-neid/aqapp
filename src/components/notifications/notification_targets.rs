@@ -271,3 +271,50 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
         }
     }
 }
+
+/// Renders checkboxes which allow selecting any of the notification targets present for the given ESP id.
+/// Multi selection is possible.
+/// * `esp_id` The id of the ESP of which the notification targets shall be listed
+/// * `selected_targets` Signal containing the initially selected notification targets. Is replaced with the newly selected ones if a selection occurs
+#[component]
+pub fn NotificationTargetsCheckboxSelect(
+    esp_id: String,
+    selected_targets: Signal<Vec<u8>>,
+) -> Element {
+    let notification_targets_signal = get_notification_targets_from_context();
+    let notification_targets =
+        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+    let identifiers = get_identifiers_of_notification_targets(&notification_targets);
+
+    let notification_targets_rendered = identifiers.into_iter().map(|(id, target_type)| {
+        let checkbox_id = "checkbox".to_string() + &id.to_string();
+        let label = format!("{id} ({target_type}");
+        rsx! {
+            div {
+                input {
+                    id: "{checkbox_id}",
+                    r#type: "checkbox",
+                    checked: "{selected_targets().contains(&id)}",
+                    oninput: move |event| {
+                        let checked = event.parsed::<bool>().unwrap_or_default();
+                        let mut current_selected_targets = selected_targets();
+                        match checked {
+                            true => {
+                                current_selected_targets.push(id);
+                            }
+                            false => {
+                                current_selected_targets.retain(|elem| *elem != id);
+                            }
+                        }
+                        selected_targets.set(current_selected_targets);
+                    },
+                }
+                label { r#for: "{checkbox_id}", {label} }
+            }
+        }
+    });
+
+    rsx! {
+        {notification_targets_rendered}
+    }
+}
