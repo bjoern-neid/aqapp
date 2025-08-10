@@ -18,7 +18,9 @@ use aqlib::schemas::event::simple_sensor_low_event::SimpleSensorLowEvent;
 use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
 use aqlib::schemas::event::Event;
 use aqlib::units::{DegreesCelsius, Second};
-use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
+use chrono::{
+    offset, Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike, Utc,
+};
 use dioxus::prelude::*;
 use rust_i18n::t;
 use strum::IntoEnumIterator;
@@ -213,7 +215,8 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
     let clock_event: ClockEvent = ClockEvent::try_from(event).ok()?;
     let date = NaiveDate::from_ymd_opt(clock_event.year, clock_event.month, clock_event.day)?;
     let time = NaiveTime::from_hms_opt(clock_event.hour, clock_event.minute, clock_event.second)?;
-    Some(NaiveDateTime::new(date, time))
+    let datetime = NaiveDateTime::new(date, time);
+    Some(datetime)
 }
 
 /// Checks if the given [Event] has valid values for all fields required by the [`Event::event_type`].
@@ -413,7 +416,7 @@ fn ClockEventInput(
         FrequencySelect { frequency }
         DateTimePicker {
             label: t!("EditEvent_ClockEventFirstTrigger").to_string(),
-            date_time: first_trigger,
+            date_time_utc: first_trigger,
         }
     }
 }
@@ -488,26 +491,35 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
 }
 
 /// Render an input which allows picking a date and time.
+/// The picker shows the selected time in the local timezone of the user. Values of the `date_time_utc` signal are always in UTC.
 /// * `label` Label used for the picker.
-/// * `date_time` [Signal] which contains the initial timestamp. It is also used to retrieve the newly selected one. Contains [None] if no valid timestamp is set.
+/// * `date_time_utc` [Signal] which contains the initial timestamp. It is also used to retrieve the newly selected one. Always contains time in UTC. Contains [None] if no valid timestamp is set.
 #[component]
-fn DateTimePicker(label: String, date_time: Signal<Option<NaiveDateTime>>) -> Element {
-    let initial_date_time = date_time()
+fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -> Element {
+    let local_offset_to_utc = chrono::Local::now().offset().local_minus_utc();
+    let timezone_offset_duration = Duration::seconds(local_offset_to_utc.into());
+
+    let initial_local_datetime = date_time_utc()
+        .map(|datetime| datetime + timezone_offset_duration)
         .map(|datetime| datetime.format(DATETIME_FORMAT).to_string())
         .unwrap_or_default();
-    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time()));
+
+    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time_utc()));
 
     rsx! {
         label { class: "input-label", {label} }
         input {
             r#type: "datetime-local",
-            value: {initial_date_time},
+            value: {initial_local_datetime},
             onchange: move |event| {
                 let datetime_string = event.value();
                 dioxus::logger::tracing::info!("{:?}", datetime_string.clone());
                 match NaiveDateTime::parse_from_str(&datetime_string, DATETIME_FORMAT) {
-                    Ok(datatime) => date_time.set(Some(datatime)),
-                    Err(_) => date_time.set(None),
+                    Ok(local_datetime) => {
+                        let utc_datetime = local_datetime - timezone_offset_duration;
+                        date_time_utc.set(Some(utc_datetime));
+                    }
+                    Err(_) => date_time_utc.set(None),
                 }
             },
             "data-testid": "input-datetime",
