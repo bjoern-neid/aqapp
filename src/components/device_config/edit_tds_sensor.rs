@@ -5,7 +5,7 @@ use crate::backend::persistency::device_config::{
     get_device_config, get_device_configs_from_context, save_device_config, TDSSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
-use crate::components::commons::Checkbox;
+use crate::components::commons::{Checkbox, CheckboxWithTestId};
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
 use crate::components::{
@@ -197,9 +197,10 @@ fn render_view(
                         selected_node: new_temperature_sensor_node_name,
                     }
                 }
-                Checkbox {
+                CheckboxWithTestId {
                     checked: use_static_temperature,
                     label: t!("EditTdsSensor_UseStaticTemperature").to_string(),
+                    test_id: "checkbox-tds-sensor-use-static-temperature",
                 }
 
                 button {
@@ -236,6 +237,7 @@ fn AttenuationSelect(attenuation_signal: Signal<Attenuation>) -> Element {
                     Err(_) => attenuation_signal.set(Attenuation::default()),
                 }
             },
+            "data-testid": "select-tds-sensor-attenuation",
             {
                 Attenuation::iter()
                     .map(|attenuation| {
@@ -268,6 +270,7 @@ fn ResolutionSelect(resolution_signal: Signal<Resolution>) -> Element {
                     Err(_) => resolution_signal.set(Resolution::default()),
                 }
             },
+            "data-testid": "select-tds-sensor-resolution",
             {
                 Resolution::iter()
                     .map(|resolution| {

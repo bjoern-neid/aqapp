@@ -114,6 +114,54 @@ test('edit simple sensor', async ({ page }) => {
     await expect(page.getByTestId('table-simple-sensors')).not.toContainText('SimpleSensor1');
 });
 
+test('edit TDS sensor', async ({ page }) => {
+    await page.addInitScript(({ constants }) => {
+        localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
+        localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_FOR_SINGLE_ESP);
+    }, { constants: constants });
+
+    await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+
+    // Add TDS sensor
+    await page.getByTestId('button-add-tds-sensor').click();
+    await page.getByTestId('input-device-id').click();
+    await page.getByTestId('input-device-id').fill('3');
+    await page.getByTestId('input-device-name').click();
+    await page.getByTestId('input-device-name').fill('TDS_Sensor1');
+    await page.getByTestId('select-pin-num').selectOption('5');
+    await page.getByTestId('select-tds-sensor-attenuation').selectOption('DB2_5');
+    await page.getByTestId('select-tds-sensor-resolution').selectOption('R10');
+    await page.getByTestId('select-target-device').selectOption('2');
+    await page.getByTestId('select-ds18b20-node').selectOption('TempSensorNode1');
+    await page.getByTestId('button-save-tds-sensor').click();
+    await expect(page.getByTestId('table-tds-sensors')).toContainText('TDS_Sensor1');
+
+    // Assert TDS sensor has expected values
+    await page.getByTestId('button-edit-tds-sensor').click();
+    await expect(page.getByTestId('input-device-id')).toHaveValue('3');
+    await expect(page.getByTestId('input-device-name')).toHaveValue('TDS_Sensor1');
+    await expect(page.getByTestId('select-pin-num')).toHaveValue('5');
+    await expect(page.getByTestId('select-tds-sensor-attenuation')).toHaveValue('DB2_5');
+    await expect(page.getByTestId('select-tds-sensor-resolution')).toHaveValue('R10');
+    await expect(page.getByTestId('select-target-device')).toHaveValue('2');
+    await expect(page.getByTestId('select-ds18b20-node')).toHaveValue('TempSensorNode1');
+    await expect(page.getByTestId('checkbox-tds-sensor-use-static-temperature')).not.toBeChecked();
+
+    // Static temperature setting
+    await page.getByTestId('checkbox-tds-sensor-use-static-temperature').check();
+    await page.getByTestId('input-tds-sensor-static-temperature').click();
+    await page.getByTestId('input-tds-sensor-static-temperature').fill('20');
+    await page.getByTestId('button-save-tds-sensor').click();
+    await page.getByTestId('button-edit-tds-sensor').click();
+    await expect(page.getByTestId('checkbox-tds-sensor-use-static-temperature')).toBeChecked();
+    await expect(page.getByTestId('input-tds-sensor-static-temperature')).toHaveValue('20');
+    await page.getByTestId('button-save-tds-sensor').click();
+
+    // Remove TDS sensor
+    await page.getByTestId('button-remove-tds-sensor').click();
+    await expect(page.getByTestId('table-tds-sensors')).not.toContainText('TDS_Sensor1');
+});
+
 test('edit demultiplexer', async ({ page }) => {
     await page.addInitScript(({ constants }) => {
         localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
