@@ -19,7 +19,7 @@ use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
 use aqlib::schemas::event::Event;
 use aqlib::units::{DegreesCelsius, Second};
 use chrono::{
-    offset, Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike, Utc,
+    offset, Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike, Utc,
 };
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -501,8 +501,16 @@ fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -
 
     let initial_local_datetime = date_time_utc()
         .map(|datetime| datetime + timezone_offset_duration)
-        .map(|datetime| datetime.format(DATETIME_FORMAT).to_string())
-        .unwrap_or_default();
+        .unwrap_or(Local::now().naive_local());
+    let initial_local_datetime_string = initial_local_datetime.format(DATETIME_FORMAT).to_string();
+    let mut datetime_string = use_signal(|| initial_local_datetime_string);
+
+    use_effect(move || {
+        let initial_utc_datetime = initial_local_datetime - timezone_offset_duration;
+        if date_time_utc.peek().clone().is_none() {
+            date_time_utc.set(Some(initial_utc_datetime));
+        }
+    });
 
     use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time_utc()));
 
@@ -510,11 +518,12 @@ fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -
         label { class: "input-label", {label} }
         input {
             r#type: "datetime-local",
-            value: {initial_local_datetime},
+            value: {datetime_string},
             onchange: move |event| {
-                let datetime_string = event.value();
-                dioxus::logger::tracing::info!("{:?}", datetime_string.clone());
-                match NaiveDateTime::parse_from_str(&datetime_string, DATETIME_FORMAT) {
+                let new_datetime_string = event.value();
+                datetime_string.set(new_datetime_string.clone());
+                dioxus::logger::tracing::info!("{:?}", new_datetime_string.clone());
+                match NaiveDateTime::parse_from_str(&new_datetime_string, DATETIME_FORMAT) {
                     Ok(local_datetime) => {
                         let utc_datetime = local_datetime - timezone_offset_duration;
                         date_time_utc.set(Some(utc_datetime));
