@@ -24,3 +24,10 @@ This makes it easier to find the cause of failing tests.
 1. Open a terminal in the directory containing this README file
 2. Run `npx playwright test --ui`
 3. In the opened GUI window, choose individual tests to run or run all of them
+
+## Secrets used in tests
+Some tests require secret parameters like API tokens to be run.
+Those are to be stored in a file called `secrets.js` inside the `playwright_tests` directory.
+This file is not intended to be committed to the VCS.
+In order to run tests on a new machine please either copy a valid and existing `secrets.js` file to the directory or create a new one.
+If creating a new file the respective tokens must be manually generated (e.g. for Telegram notification tests).
