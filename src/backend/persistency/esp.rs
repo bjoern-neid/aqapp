@@ -1,6 +1,12 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
 use super::aquarium::{get_existing_aquariums, save_aquarium, Aquarium};
+use crate::backend::persistency::device_config::delete_device_config;
+use crate::backend::persistency::notifications::delete_notification_targets;
+use crate::backend::persistency::routine::delete_routines;
+use aqlib::schemas::devices::Devices;
+use aqlib::schemas::notification::NotificationTargets;
+use aqlib::schemas::routine::Routine;
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
@@ -197,14 +203,22 @@ fn unmap_esp(esp_id: &str) {
         save_aquarium(&aquarium);
     }
 }
-
-// TODO: On delete of esp delete respective device configs, routines, notification targets
 /// Delete the [Esp] with the given id from the persistent storage if it exists.
-pub fn delete_esp(id: &str, mut esps_signal: Signal<HashMap<String, Esp>>) {
+pub fn delete_esp(
+    id: &str,
+    mut esps_signal: Signal<HashMap<String, Esp>>,
+    mut device_configs_signal: Signal<HashMap<String, Devices>>,
+    mut routines_signal: Signal<HashMap<String, Vec<Routine>>>,
+    mut notification_targets_signal: Signal<HashMap<String, NotificationTargets>>,
+) {
     unmap_esp(id);
     let mut esps = get_existing_esps(esps_signal);
     esps.remove(id);
     esps_signal.set(esps);
+
+    delete_device_config(id, &mut device_configs_signal);
+    delete_routines(id, &mut routines_signal);
+    delete_notification_targets(id, &mut notification_targets_signal);
 }
 
 /// Returns the [Aquarium] the [Esp] with the given id id mapped to.
