@@ -5,11 +5,18 @@ use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::communication::connection::search_for_esps;
 use crate::backend::communication::connection::{get_esp_status, get_server_name, set_server_name};
 use crate::backend::persistency::aquarium::*;
+use crate::backend::persistency::device_config::{
+    get_device_configs_from_context, save_device_config,
+};
 use crate::backend::persistency::esp::{
     get_aquarium_mapped_to_esp, get_esp, get_esps_from_context, save_esp, Esp, EspBuilder,
     EspStatus,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
+use crate::backend::persistency::notifications::{
+    get_notification_targets_from_context, save_notification_targets,
+};
+use crate::backend::persistency::routine::{get_routines_from_context, save_routines};
 use crate::backend::utilities::is_app_compiled_for_wasm;
 use crate::components::error_handling::{render_errors, render_loading_indicator};
 use crate::components::input_validation::render_esp_status;
@@ -17,6 +24,8 @@ use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
+use aqlib::schemas::devices::Devices;
+use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::BTreeMap;
@@ -51,9 +60,12 @@ pub fn EditDeviceView(id: String) -> Element {
     }
 }
 
-// TODO: If connect new device, initialize device configs, routines, notification targets with empty default locally - remove other initialization logic
 fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let esps_signal = get_esps_from_context();
+    let mut device_configs_signal = get_device_configs_from_context();
+    let mut routines_signal = get_routines_from_context();
+    let mut notification_targets_signal = get_notification_targets_from_context();
+
     let mut esp_signal = use_signal(|| esp.clone());
     let mut esp_status = use_signal(|| EspStatus::Unknown);
 
@@ -101,6 +113,17 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         }
     };
 
+    let mut init_local_storage_for_new_esp = move || {
+        let esp_id = esp_signal().id;
+        save_device_config(&esp_id, &Devices::default(), &mut device_configs_signal);
+        save_routines(&esp_id, &Vec::new(), &mut routines_signal);
+        save_notification_targets(
+            &esp_id,
+            &NotificationTargets::default(),
+            &mut notification_targets_signal,
+        );
+    };
+
     let save = move |_evt| {
         spawn(async move {
             is_saving.set(true);
@@ -117,6 +140,9 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                 save_aquarium(&aquarium);
             }
 
+            if is_connect_new_device {
+                init_local_storage_for_new_esp();
+            }
             if let Some(name) = esp_builder.name {
                 let set_name_result = set_server_name(&esp_builder.id, &name, esps_signal).await;
                 if let Err(message) = set_name_result {

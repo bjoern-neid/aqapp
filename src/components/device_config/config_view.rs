@@ -2,8 +2,8 @@
 
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::device_config::{
-    delete_device_config, get_device_config, get_device_config_without_subscribing,
-    get_device_configs_from_context, save_device_config,
+    get_device_config, get_device_config_without_subscribing, get_device_configs_from_context,
+    save_device_config,
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -16,7 +16,6 @@ use crate::Route;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::thread::current;
 
 pub const ADD_DEVICE_PATH: &str = "add";
 
@@ -58,17 +57,6 @@ fn render_view(esp_id: String) -> Element {
             None => {
                 current_config.set(None);
             }
-        }
-    });
-
-    // Save empty config if no device config present yet
-    use_effect(move || {
-        if let Some(esp) = selected_esp() {
-            let saved_config = get_device_config_without_subscribing(&esp.id, &saved_configs);
-            if saved_config.is_none() {
-                let empty_config = Devices::default();
-                save_device_config(&esp.id, &empty_config, &mut saved_configs);
-            };
         }
     });
 
