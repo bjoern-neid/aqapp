@@ -85,8 +85,9 @@ pub fn EditActionInput(
                 action.simple_pump_until_event_action_event =
                     new_simple_pump_until_event_action_event();
             }
-            // TODO: Implement
-            ActionType::TDSSensorNotifyValueAction => {}
+            ActionType::TDSSensorNotifyValueAction => {
+                action.notification_target_ids = new_notification_target_ids();
+            }
             // Not to be used in actions / routines view, only for triggering sensor calibration
             ActionType::TDSSensorCalibrationAction => {}
         }
@@ -167,7 +168,9 @@ pub fn EditActionInput(
                             errors_signal: event_validation_errors,
                         }
                     },
-                    ActionType::TDSSensorNotifyValueAction => rsx! {},
+                    ActionType::TDSSensorNotifyValueAction => rsx! {
+                        TDSSensorNotifyValueActionInput { esp_id, notification_target_ids: new_notification_target_ids }
+                    },
                     ActionType::TDSSensorCalibrationAction => rsx! {},
                 }
             }
@@ -221,7 +224,6 @@ pub fn TargetDeviceSelect(
     errors_signal: Signal<Vec<String>>,
     label: String,
 ) -> Element {
-    // TODO: Handle case where initial target id does not exist for esp anymore - default to None selection
     let initially_selected_target_id = selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
@@ -528,9 +530,13 @@ fn NotifyActionInput(
 /// Render input fields specific to [ActionType::TDSSensorNotifyValueAction].
 /// * `notification_target_ids` [Signal] which contains the initial notification target ids. It is also used to retrieve the newly selected ones.
 #[component]
-fn TDSSensorNotifyValueActionInput(notification_target_ids: Signal<Vec<u8>>) -> Element {
-    // TODO: Implement when notification support is implemented
-    rsx! {}
+fn TDSSensorNotifyValueActionInput(
+    esp_id: String,
+    notification_target_ids: Signal<Vec<u8>>,
+) -> Element {
+    rsx! {
+        NotificationTargetsCheckboxSelect { esp_id, selected_targets: notification_target_ids }
+    }
 }
 
 /// Renders a select which allows selecting the [SeverityLevel] for a [NotifyAction].
@@ -608,7 +614,7 @@ impl From<ActionTypeWrapper> for ActionType {
             }
             ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
             ActionTypeWrapper::SimplePumpUntilEventAction => ActionType::SimplePumpUntilEventAction,
-            ActionTypeWrapper::TDSSensorNotifyValueAction => ActionType::TDSSensorCalibrationAction,
+            ActionTypeWrapper::TDSSensorNotifyValueAction => ActionType::TDSSensorNotifyValueAction,
         }
     }
 }

@@ -192,7 +192,7 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
-        // TODO: Implement
+        // No other fields except action target id - already validated above
         ActionType::TDSSensorNotifyValueAction => {}
         // Not to be used in routine view
         ActionType::TDSSensorCalibrationAction => {}
