@@ -4,7 +4,9 @@ use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::commons::get_esp_or_error;
 use crate::backend::persistency::esp::{get_esp, Esp};
 use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
+use aqlib::schemas::action::tds_sensor_calibration_action::TDSSensorCalibrationAction;
 use aqlib::schemas::devices::Devices;
+use aqlib::units::MicroSiemensPerCentimeter;
 use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -91,7 +93,7 @@ pub async fn get_config_devices_active(
     Err(error_msg)
 }
 
-/// Try to discover nodes of the given DS18B20 master and returns the active device configuration containing the nodes.
+/// Tries to discover nodes of the given DS18B20 master and returns the active device configuration containing the nodes.
 /// In order for nodes to be discovered no nodes must be manually configured for the given master.
 /// Returns an [Err] if an ESP with the given id does not exist or the active device config could not be retrieved.
 pub async fn get_config_devices_with_discovered_ds18b20_nodes(
@@ -103,6 +105,24 @@ pub async fn get_config_devices_with_discovered_ds18b20_nodes(
         action_target_id: ds18b20_master_id,
     };
     run_actions(&esp_id, &search_nodes_action.into(), esps_signal)
+        .await
+        .map_err(|err| err.to_string())?;
+    get_config_devices_active(esp_id, esps_signal).await
+}
+
+/// Tries to calibrate the given TDS sensor and returns the active device configuration containing the calibrated sensor.
+/// Returns an [Err] if an ESP with the given id does not exist or the active device config could not be retrieved.
+pub async fn get_config_devices_with_calibrated_tds_sensor(
+    esp_id: String,
+    tds_sensor_id: u16,
+    electrical_conductivity: MicroSiemensPerCentimeter,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<Devices, String> {
+    let calibration_action = TDSSensorCalibrationAction {
+        action_target_id: tds_sensor_id,
+        electrical_conductivity,
+    };
+    run_actions(&esp_id, &calibration_action.into(), esps_signal)
         .await
         .map_err(|err| err.to_string())?;
     get_config_devices_active(esp_id, esps_signal).await

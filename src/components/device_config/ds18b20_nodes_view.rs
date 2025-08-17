@@ -62,7 +62,7 @@ async fn get_ds18b20_master_from_esp(
 ) -> Result<DS18B20Master, String> {
     let device_config_on_esp = get_config_devices(esp_id, esps_signal)
         .await
-        .map_err(|_err| t!("ErrorHandling_EspNotRachable").to_string())?;
+        .map_err(|_err| t!("ErrorHandling_EspNotReachable").to_string())?;
     get_ds18b20_master(&ds18b20_master_id.to_string(), &device_config_on_esp)
         .ok_or(t!("Ds18b20View_MasterNotPresentOnEspNodeSearchNotPossible").to_string())
 }

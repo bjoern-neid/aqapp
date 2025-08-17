@@ -481,6 +481,18 @@ fn TdsSensorsTable(
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::TDSSensorCalibrationView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            tds_sensor_id: sensor.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-tds-sensor-calibration",
+                                {t!("DeviceConfig_TDSSensorCalibrate")}
+                            }
+                            button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
                                     let config = current_config();

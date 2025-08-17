@@ -663,6 +663,16 @@ pub fn remove_ds18b20_node(
     ds18b20_master
 }
 
+/// Returns the [TDSSensor] with the given id from the `device_config`. If no such sensor exists, [None] is returned.
+pub fn get_tds_sensor(tds_sensor_id: &str, device_config: &Devices) -> Option<TDSSensor> {
+    let sensor_id_u16 = tds_sensor_id.parse::<u16>().ok()?;
+    device_config
+        .tds_sensors
+        .iter()
+        .find(|sensor| sensor.id == sensor_id_u16)
+        .cloned()
+}
+
 /// Returns a [Vec] containing all ids assigned to devices in the given configuration.
 pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
     let mut existing_ids: Vec<u16> = Vec::new();
