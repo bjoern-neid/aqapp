@@ -17,10 +17,8 @@ use aqlib::schemas::event::simple_sensor_high_event::SimpleSensorHighEvent;
 use aqlib::schemas::event::simple_sensor_low_event::SimpleSensorLowEvent;
 use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
 use aqlib::schemas::event::Event;
-use aqlib::units::{DegreesCelsius, Second};
-use chrono::{
-    offset, Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike, Utc,
-};
+use aqlib::units::{DegreesCelsius, PartsPerMillion, Second};
+use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use dioxus::prelude::*;
 use rust_i18n::t;
 use strum::IntoEnumIterator;
@@ -30,6 +28,7 @@ const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
 const DS18B20_TEMPERATURE_THRESHOLD_MIN: DegreesCelsius = 1.;
 const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
 const EVENT_TIMEOUT_MIN: Second = 1;
+const TDS_THRESHOLD_MIN: PartsPerMillion = 0.0;
 
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
 /// * `event_to_edit` The event which shall be edited.
@@ -67,6 +66,13 @@ pub fn EventInput(
     let mut ds18b20_temp_event_temp_threshold =
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
     let mut event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
+    let mut tds_value_event_operator = use_signal(|| {
+        event_to_edit
+            .tds_sensor_value_event_operator
+            .or_else(|| Some(EventOperator::default()))
+    });
+    let mut tds_value_event_tds_threshold =
+        use_signal(|| event_to_edit.tds_sensor_value_event_tds_threshold);
 
     let create_event = move || {
         let mut event = Event::default();
@@ -96,10 +102,13 @@ pub fn EventInput(
                 event.event_target_id = new_event_target();
                 event.event_timeout = event_timeout().unwrap_or_default();
             }
-            EventType::AndEvent
-            | EventType::OrEvent
-            | EventType::NotEvent
-            | EventType::TDSSensorValueEvent => {
+            EventType::TDSSensorValueEvent => {
+                event.event_target_id = new_event_target();
+                event.tds_sensor_value_event_operator = tds_value_event_operator();
+                event.tds_sensor_value_event_tds_threshold = tds_value_event_tds_threshold();
+                event.event_timeout = event_timeout().unwrap_or_default();
+            }
+            EventType::AndEvent | EventType::OrEvent | EventType::NotEvent => {
                 event = initial_valid_event();
                 event.event_type = new_event_type()
             }
@@ -142,6 +151,8 @@ pub fn EventInput(
             ds18b20_temp_event_operator.set(event.ds18b20_temperature_event_operator);
             ds18b20_temp_event_temp_threshold
                 .set(event.ds18b20_temperature_event_temperature_threshold);
+            tds_value_event_operator.set(event.tds_sensor_value_event_operator);
+            tds_value_event_tds_threshold.set(event.tds_sensor_value_event_tds_threshold);
             event_timeout.set(Some(event.event_timeout));
 
             errors_signal.set(Vec::new());
@@ -195,10 +206,19 @@ pub fn EventInput(
                             }
                         }
                     }
-                    EventType::AndEvent
-                    | EventType::OrEvent
-                    | EventType::NotEvent
-                    | EventType::TDSSensorValueEvent => {
+                    EventType::TDSSensorValueEvent => {
+                        rsx! {
+                            TDSSensorValueEventInput {
+                                esp_id,
+                                event_target_id: new_event_target,
+                                operator: tds_value_event_operator,
+                                tds_threshold: tds_value_event_tds_threshold,
+                                timeout: event_timeout,
+                                errors_signal,
+                            }
+                        }
+                    }
+                    EventType::AndEvent | EventType::OrEvent | EventType::NotEvent => {
                         render_info_message(
                             t!("EditEvent_EventTypeCanOnlyBeEditedInJsonEditor").as_ref(),
                         )
@@ -223,6 +243,28 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
 /// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
 fn validate_event(event: &Event) -> Vec<String> {
     let mut errors: Vec<String> = Vec::new();
+    if event.event_type != EventType::ClockEvent {
+        if event.event_target_id.is_none() {
+            errors.push(
+                t!(
+                    "Validation_ErrorOptionMustBeSome",
+                    label = t!("EditRoutine_TargetDevice")
+                )
+                .to_string(),
+            );
+        }
+        if event.event_timeout < EVENT_TIMEOUT_MIN {
+            errors.push(
+                t!(
+                    "Validation_ErrorValueMustBeGreaterThan",
+                    label = t!("EditEvent_Timeout"),
+                    greater = EVENT_TIMEOUT_MIN,
+                )
+                .to_string(),
+            );
+        }
+    }
+
     match event.event_type {
         EventType::ClockEvent => {
             match event.clock_event_frequency {
@@ -261,15 +303,6 @@ fn validate_event(event: &Event) -> Vec<String> {
             }
         }
         EventType::DS18B20TemperatureEvent => {
-            if event.event_target_id.is_none() {
-                errors.push(
-                    t!(
-                        "Validation_ErrorOptionMustBeSome",
-                        label = t!("EditRoutine_TargetDevice")
-                    )
-                    .to_string(),
-                );
-            }
             if event.ds18b20_temperature_event_node_name.is_none() {
                 errors.push(
                     t!(
@@ -314,43 +347,29 @@ fn validate_event(event: &Event) -> Vec<String> {
                     );
                 }
             }
-
-            if event.event_timeout < EVENT_TIMEOUT_MIN {
-                errors.push(
-                    t!(
-                        "Validation_ErrorValueMustBeGreaterThan",
-                        label = t!("EditEvent_Timeout"),
-                        greater = EVENT_TIMEOUT_MIN,
-                    )
-                    .to_string(),
-                );
-            }
         }
-        EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {
-            if event.event_target_id.is_none() {
+        EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {}
+        EventType::TDSSensorValueEvent => {
+            if event.tds_sensor_value_event_operator.is_none() {
                 errors.push(
                     t!(
                         "Validation_ErrorOptionMustBeSome",
-                        label = t!("EditRoutine_TargetDevice")
+                        label = t!("EditEvent_EventOperator")
                     )
                     .to_string(),
                 );
             }
-            if event.event_timeout < EVENT_TIMEOUT_MIN {
+            if event.tds_sensor_value_event_tds_threshold.is_none() {
                 errors.push(
                     t!(
-                        "Validation_ErrorValueMustBeGreaterThan",
-                        label = t!("EditEvent_Timeout"),
-                        greater = EVENT_TIMEOUT_MIN,
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditEvent_TdsThreshold")
                     )
                     .to_string(),
                 );
             }
         }
-        EventType::AndEvent
-        | EventType::OrEvent
-        | EventType::NotEvent
-        | EventType::TDSSensorValueEvent => {
+        EventType::AndEvent | EventType::OrEvent | EventType::NotEvent => {
             let conversion_error = get_event_conversion_error(event.clone());
             if let Some(error) = conversion_error {
                 errors.push(error.to_string());
@@ -637,6 +656,38 @@ fn SimpleSensorEventInput(
             errors_signal,
             label: t!("EditRoutine_TargetDevice").to_string(),
         }
+        TimeoutInput { timeout }
+    }
+}
+
+/// Render input fields specific to [EventType::TDSSensorValueEvent].
+#[component]
+fn TDSSensorValueEventInput(
+    esp_id: String,
+    event_target_id: Signal<Option<u16>>,
+    operator: Signal<Option<EventOperator>>,
+    tds_threshold: Signal<Option<PartsPerMillion>>,
+    timeout: Signal<Option<Second>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    let tds_threshold_input_params = ValidatedNumberInputParameters::new(
+        t!("EditEvent_TdsThreshold").to_string(),
+        tds_threshold,
+    )
+    .min(TDS_THRESHOLD_MIN)
+    .data_testid("input-tds-value-event-tds-threshold")
+    .clone();
+
+    rsx! {
+        TargetDeviceSelect {
+            esp_id: esp_id.clone(),
+            device_type: DeviceType::TDSSensor,
+            selected_device_id: event_target_id,
+            errors_signal,
+            label: t!("EditRoutine_TargetDevice").to_string(),
+        }
+        EventOperatorSelect { event_operator_signal: operator }
+        ValidatedNumberInput { parameters: tds_threshold_input_params }
         TimeoutInput { timeout }
     }
 }
