@@ -65,7 +65,12 @@ pub fn EventInput(
     });
     let mut ds18b20_temp_event_temp_threshold =
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
-    let mut event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
+    let initial_event_timeout = if event_to_edit.event_timeout == 0 {
+        EVENT_TIMEOUT_MIN
+    } else {
+        event_to_edit.event_timeout
+    };
+    let mut event_timeout = use_signal(|| Some(initial_event_timeout));
     let mut tds_value_event_operator = use_signal(|| {
         event_to_edit
             .tds_sensor_value_event_operator
