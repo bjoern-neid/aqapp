@@ -11,6 +11,23 @@ use std::any::type_name;
 /// * `label` - The label shown next to the checkbox.
 #[component]
 pub fn Checkbox(checked: Signal<bool>, label: String) -> Element {
+    CheckboxWithTestId(CheckboxWithTestIdProps {
+        checked,
+        label,
+        test_id: None,
+    })
+}
+
+/// A component showing a simple checkbox.
+/// * `checked` - [Signal] containing whether the box is currently checked.
+/// * `label` - The label shown next to the checkbox.
+/// * `test_id` - The data-testid attribute for the checkbox.
+#[component]
+pub fn CheckboxWithTestId(
+    checked: Signal<bool>,
+    label: String,
+    test_id: Option<String>,
+) -> Element {
     let checkbox_id = "checkbox-".to_string() + &label;
     rsx! {
         div {
@@ -19,6 +36,7 @@ pub fn Checkbox(checked: Signal<bool>, label: String) -> Element {
                 id: checkbox_id,
                 r#type: "checkbox",
                 checked: checked(),
+                "data-testid": {test_id},
                 onchange: move |event| {
                     let is_checked = event.parsed::<bool>().ok().unwrap();
                     checked.set(is_checked);

@@ -1,7 +1,7 @@
 //! This module contains the routines view component and helper functions needed only by the view.
 
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
-use crate::backend::persistency::esp::{self, get_esp};
+use crate::backend::persistency::esp::{self, get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routines, get_routines_from_context, save_routines,
@@ -20,10 +20,11 @@ use rust_i18n::t;
 /// * `esp_id` The id of the [Esp] of which the [Routine]s shall be shown.
 #[component]
 pub fn RoutinesView(esp_id: String) -> Element {
+    let esps_signal = get_esps_from_context();
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    if get_esp(&esp_id).is_none() {
+    if get_esp(&esp_id, esps_signal).is_none() {
         let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
         return render_error_view(error_msg);
     }
@@ -31,6 +32,7 @@ pub fn RoutinesView(esp_id: String) -> Element {
 }
 
 fn render_view(esp_id: String) -> Element {
+    let esps_signal = get_esps_from_context();
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut is_loading = use_signal(|| false);
     let mut success_message: Signal<Option<String>> = use_signal(|| None);
@@ -41,7 +43,7 @@ fn render_view(esp_id: String) -> Element {
     let load_routines_from_esp = move |_| {
         is_loading.set(true);
         spawn(async move {
-            match get_routines_from_esp(&esp_id_signal()).await {
+            match get_routines_from_esp(&esp_id_signal(), esps_signal).await {
                 Ok(routines_on_esp) => {
                     errors.set(Vec::new());
                     success_message
@@ -59,14 +61,15 @@ fn render_view(esp_id: String) -> Element {
 
     let upload_routines_to_esp = move |_| {
         is_uploading.set(true);
+        success_message.set(None);
+        errors.set(Vec::new());
         spawn(async move {
             let routines = get_routines(&esp_id_signal(), &routines_signal);
-            match save_routines_on_esp(&esp_id_signal(), &routines).await {
+            match save_routines_on_esp(&esp_id_signal(), &routines, esps_signal).await {
                 Ok(()) => {
                     success_message.set(Some(
                         t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
                     ));
-                    errors.set(Vec::new());
                 }
                 Err(error) => {
                     errors.set(vec![error]);

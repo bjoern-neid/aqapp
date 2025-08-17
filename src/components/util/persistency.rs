@@ -1,7 +1,7 @@
 //! This module contains functions used to render reusable UI components which allow interaction with the persistent storage signals.
 
 use crate::backend::persistency::aquarium::{get_aquarium, get_existing_aquariums, Aquarium};
-use crate::backend::persistency::esp::{get_esp, get_existing_esps, Esp};
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context, get_existing_esps, Esp};
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -10,16 +10,18 @@ use rust_i18n::t;
 /// * `selected_esp` - [Signal] containing the selected [Esp] or [None] if none is selected.
 #[component]
 pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
-    let esps = get_existing_esps().esps;
+    let esps_signal = get_esps_from_context();
+    let esps = get_existing_esps(esps_signal);
     let initially_selected_id = selected_esp()
         .map(|esp| esp.id)
         .unwrap_or("default".to_string());
     rsx! {
         label { class: "input-label", {t!("Persistency_LabelDevice")} }
         select {
+            "data-testid": "select-esp",
             onchange: move |event| {
                 let selected_id = event.value();
-                let esp = get_esp(&selected_id);
+                let esp = get_esp(&selected_id, esps_signal);
                 selected_esp.set(esp);
             },
             option { value: "", {t!("Persistency_LabelSelectDevice")} }

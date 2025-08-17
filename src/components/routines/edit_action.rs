@@ -85,8 +85,9 @@ pub fn EditActionInput(
                 action.simple_pump_until_event_action_event =
                     new_simple_pump_until_event_action_event();
             }
-            // TODO: Implement
-            ActionType::TDSSensorNotifyValueAction => {}
+            ActionType::TDSSensorNotifyValueAction => {
+                action.notification_target_ids = new_notification_target_ids();
+            }
             // Not to be used in actions / routines view, only for triggering sensor calibration
             ActionType::TDSSensorCalibrationAction => {}
         }
@@ -131,6 +132,7 @@ pub fn EditActionInput(
                         device_type: new_action_type().into(),
                         selected_device_id: new_action_target,
                         errors_signal,
+                        label: t!("EditRoutine_TargetDevice").to_string(),
                     }
                 }
                 match new_action_type() {
@@ -166,7 +168,9 @@ pub fn EditActionInput(
                             errors_signal: event_validation_errors,
                         }
                     },
-                    ActionType::TDSSensorNotifyValueAction => rsx! {},
+                    ActionType::TDSSensorNotifyValueAction => rsx! {
+                        TDSSensorNotifyValueActionInput { esp_id, notification_target_ids: new_notification_target_ids }
+                    },
                     ActionType::TDSSensorCalibrationAction => rsx! {},
                 }
             }
@@ -207,7 +211,7 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
     }
 }
 
-/// Renders a select which allows selecting a device as action target or event target.
+/// Renders a select which allows selecting a device of the given type.
 /// * `esp_id` The id of the ESP whose devices shall be considered
 /// * `device_type` The [DeviceType] for which to list compatible devices
 /// * `selected_device_id` [Signal] which contains the id of the initially selected device. It is also used to retrieve the newly selected one.
@@ -218,8 +222,8 @@ pub fn TargetDeviceSelect(
     device_type: DeviceType,
     selected_device_id: Signal<Option<u16>>,
     errors_signal: Signal<Vec<String>>,
+    label: String,
 ) -> Element {
-    // TODO: Handle case where initial target id does not exist for esp anymore - default to None selection
     let initially_selected_target_id = selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
@@ -254,7 +258,7 @@ pub fn TargetDeviceSelect(
     });
 
     rsx! {
-        label { class: "input-label", {t!("EditRoutine_TargetDevice")} }
+        label { class: "input-label", {label} }
         select {
             onchange: move |event| {
                 let selected_id = event.parsed::<u16>().ok();
@@ -295,6 +299,7 @@ pub fn TargetDeviceSelect(
 pub enum DeviceType {
     SimplePump,
     DS18B20Master,
+    SimpleSensor,
     TDSSensor,
     Undefined,
 }
@@ -315,14 +320,13 @@ impl From<ActionType> for DeviceType {
 
 impl From<EventType> for DeviceType {
     fn from(value: EventType) -> Self {
-        // TODO: Implement for SimpleSensor once device type is implemented
         match value {
             EventType::AndEvent => DeviceType::Undefined,
             EventType::OrEvent => DeviceType::Undefined,
             EventType::NotEvent => DeviceType::Undefined,
             EventType::ClockEvent => DeviceType::Undefined,
-            EventType::SimpleSensorHighEvent => DeviceType::Undefined,
-            EventType::SimpleSensorLowEvent => DeviceType::Undefined,
+            EventType::SimpleSensorHighEvent => DeviceType::SimpleSensor,
+            EventType::SimpleSensorLowEvent => DeviceType::SimpleSensor,
             EventType::DS18B20TemperatureEvent => DeviceType::DS18B20Master,
             EventType::TDSSensorValueEvent => DeviceType::TDSSensor,
         }
@@ -338,6 +342,7 @@ fn get_allowed_device_identifiers(
     match device_type {
         DeviceType::SimplePump => get_identifiers_of_simple_pumps(devices),
         DeviceType::DS18B20Master => get_identifiers_of_ds18b20_masters(devices),
+        DeviceType::SimpleSensor => get_identifiers_of_simple_sensors(devices),
         DeviceType::TDSSensor => get_identifiers_of_tds_sensors(devices),
         _ => Vec::new(),
     }
@@ -360,6 +365,16 @@ fn get_identifiers_of_ds18b20_masters(devices: &Devices) -> Vec<(String, u16)> {
         .ds18b20
         .iter()
         .for_each(|master| master_names_and_ids.push((master.name.clone(), master.id)));
+    master_names_and_ids
+}
+
+/// Returns a [Vec] containing tuples of (name, id) for all simple sensors available in the given [Devices].
+fn get_identifiers_of_simple_sensors(devices: &Devices) -> Vec<(String, u16)> {
+    let mut master_names_and_ids: Vec<(String, u16)> = Vec::new();
+    devices
+        .simple_sensors
+        .iter()
+        .for_each(|sensor| master_names_and_ids.push((sensor.name.clone(), sensor.id)));
     master_names_and_ids
 }
 
@@ -515,9 +530,13 @@ fn NotifyActionInput(
 /// Render input fields specific to [ActionType::TDSSensorNotifyValueAction].
 /// * `notification_target_ids` [Signal] which contains the initial notification target ids. It is also used to retrieve the newly selected ones.
 #[component]
-fn TDSSensorNotifyValueActionInput(notification_target_ids: Signal<Vec<u8>>) -> Element {
-    // TODO: Implement when notification support is implemented
-    rsx! {}
+fn TDSSensorNotifyValueActionInput(
+    esp_id: String,
+    notification_target_ids: Signal<Vec<u8>>,
+) -> Element {
+    rsx! {
+        NotificationTargetsCheckboxSelect { esp_id, selected_targets: notification_target_ids }
+    }
 }
 
 /// Renders a select which allows selecting the [SeverityLevel] for a [NotifyAction].
@@ -595,7 +614,7 @@ impl From<ActionTypeWrapper> for ActionType {
             }
             ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
             ActionTypeWrapper::SimplePumpUntilEventAction => ActionType::SimplePumpUntilEventAction,
-            ActionTypeWrapper::TDSSensorNotifyValueAction => ActionType::TDSSensorCalibrationAction,
+            ActionTypeWrapper::TDSSensorNotifyValueAction => ActionType::TDSSensorNotifyValueAction,
         }
     }
 }

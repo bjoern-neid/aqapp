@@ -2,14 +2,20 @@
 
 use crate::backend::communication::commons::get_esp_or_error;
 use crate::backend::error_handling::UserError;
-use crate::backend::persistency::esp::get_esp;
+use crate::backend::persistency::esp::Esp;
 use aqlib::schemas::action::Action;
+use dioxus::signals::Signal;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 /// Attempts to run the given [Action] on the ESP with the given id.
-pub async fn run_actions(esp_id: &str, action: &Action) -> Result<(), UserError> {
-    let mut esp = get_esp_or_error(esp_id)?;
-    let aq_server = esp.get_instance().lock().unwrap();
+pub async fn run_actions(
+    esp_id: &str,
+    action: &Action,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<(), UserError> {
+    let mut esp = get_esp_or_error(esp_id, esps_signal)?;
+    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
 
     dioxus::logger::tracing::info!("Action: {:?}", action);
     match aq_server.post_action_run(action).await {

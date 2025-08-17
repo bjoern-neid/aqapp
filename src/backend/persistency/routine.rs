@@ -1,6 +1,5 @@
 //! This module contains structs and functions used to persist locally edited [Routine]s on the user's device.
 
-use crate::backend::persistency::esp::get_esp;
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::event::Event;
@@ -193,7 +192,7 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
-        // TODO: Implement
+        // No other fields except action target id - already validated above
         ActionType::TDSSensorNotifyValueAction => {}
         // Not to be used in routine view
         ActionType::TDSSensorCalibrationAction => {}

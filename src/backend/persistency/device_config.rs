@@ -4,8 +4,12 @@ use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
 use aqlib::schemas::devices::simple_pump::SimplePump;
+use aqlib::schemas::devices::simple_sensor::SimpleSensor;
+use aqlib::schemas::devices::tds_sensor::{Attenuation, Calibration, Resolution, TDSSensor};
 use aqlib::schemas::devices::Devices;
+use aqlib::units::DegreesCelsius;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::signals::Readable;
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use std::collections::HashMap;
 
@@ -35,13 +39,22 @@ pub fn get_device_config(
     signal().get(esp_id).cloned()
 }
 
+/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
+/// In contrast to [`get_device_config`] calling this method does not subscribe to the given [Signal].
+pub fn get_device_config_without_subscribing(
+    esp_id: &str,
+    signal: &Signal<HashMap<String, Devices>>,
+) -> Option<Devices> {
+    signal.peek().get(esp_id).cloned()
+}
+
 /// Persist the given device config for the given ESP.
 pub fn save_device_config(
     esp_id: &str,
     config: &Devices,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) {
-    let mut configs = signal();
+    let mut configs = signal.peek().clone();
     configs.insert(esp_id.to_string(), config.clone());
     dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&configs).unwrap());
     signal.set(configs);
@@ -270,6 +283,174 @@ impl DS18B20NodeBuilder {
     }
 }
 
+/// A builder used to convert a [SimpleSensor] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct SimpleSensorBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub pin_num: Option<u8>,
+}
+
+impl SimpleSensorBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            pin_num: None,
+        }
+    }
+
+    pub fn from(simple_sensor: &SimpleSensor) -> Self {
+        Self {
+            id: Some(simple_sensor.id),
+            name: Some(simple_sensor.name.clone()),
+            pin_num: Some(simple_sensor.pin_num),
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn pin_num(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.pin_num = pin_num;
+        self
+    }
+
+    pub fn build(&mut self) -> SimpleSensor {
+        SimpleSensor {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            pin_num: self.pin_num.unwrap_or_default(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+}
+
+/// A builder used to convert a [TDSSensor] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct TDSSensorBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub pin_num: Option<u8>,
+    pub calibration_value: Option<f32>,
+    pub attenuation: Attenuation,
+    pub calibration: Calibration,
+    pub resolution: Resolution,
+    pub temperature_sensor_id: Option<u16>,
+    pub temperature_sensor_node_name: Option<String>,
+    pub static_temperature: Option<DegreesCelsius>,
+}
+
+impl TDSSensorBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            pin_num: None,
+            calibration_value: None,
+            attenuation: Attenuation::default(),
+            calibration: Calibration::default(),
+            resolution: Resolution::default(),
+            temperature_sensor_id: None,
+            temperature_sensor_node_name: None,
+            static_temperature: None,
+        }
+    }
+
+    pub fn from(tds_sensor: &TDSSensor) -> Self {
+        Self {
+            id: Some(tds_sensor.id),
+            name: Some(tds_sensor.name.clone()),
+            pin_num: Some(tds_sensor.pin_num),
+            calibration_value: tds_sensor.calibration_value,
+            attenuation: tds_sensor.attenuation.clone(),
+            calibration: tds_sensor.calibration.clone(),
+            resolution: tds_sensor.resolution.clone(),
+            temperature_sensor_id: tds_sensor.temperature_sensor_id,
+            temperature_sensor_node_name: tds_sensor.temperature_sensor_node_name.clone(),
+            static_temperature: tds_sensor.static_temperature,
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn pin_num(&mut self, pin_num: u8) -> &mut Self {
+        self.pin_num = Some(pin_num);
+        self
+    }
+
+    pub fn calibration_value(&mut self, calibration_value: f32) -> &mut Self {
+        self.calibration_value = Some(calibration_value);
+        self
+    }
+
+    pub fn attenuation(&mut self, attenuation: Attenuation) -> &mut Self {
+        self.attenuation = attenuation;
+        self
+    }
+
+    pub fn calibration(&mut self, calibration: Calibration) -> &mut Self {
+        self.calibration = calibration;
+        self
+    }
+
+    pub fn resolution(&mut self, resolution: Resolution) -> &mut Self {
+        self.resolution = resolution;
+        self
+    }
+
+    pub fn temperature_sensor_id(&mut self, temperature_sensor_id: u16) -> &mut Self {
+        self.temperature_sensor_id = Some(temperature_sensor_id);
+        self
+    }
+
+    pub fn temperature_sensor_node_name(
+        &mut self,
+        temperature_sensor_node_name: String,
+    ) -> &mut Self {
+        self.temperature_sensor_node_name = Some(temperature_sensor_node_name);
+        self
+    }
+
+    pub fn static_temperature(&mut self, static_temperature: f32) -> &mut Self {
+        self.static_temperature = Some(static_temperature);
+        self
+    }
+
+    pub fn build(&mut self) -> TDSSensor {
+        TDSSensor {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            pin_num: self.pin_num.unwrap_or_default(),
+            calibration_value: self.calibration_value,
+            attenuation: self.attenuation.clone(),
+            calibration: self.calibration.clone(),
+            resolution: self.resolution.clone(),
+            temperature_sensor_id: self.temperature_sensor_id,
+            temperature_sensor_node_name: self.temperature_sensor_node_name.clone(),
+            static_temperature: self.static_temperature,
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+}
+
 /// A builder used to convert a [Demultiplexer] to a format to display its attributes in a view and vice versa.
 #[derive(Clone)]
 pub struct DemultiplexerBuilder {
@@ -480,6 +661,16 @@ pub fn remove_ds18b20_node(
         );
     }
     ds18b20_master
+}
+
+/// Returns the [TDSSensor] with the given id from the `device_config`. If no such sensor exists, [None] is returned.
+pub fn get_tds_sensor(tds_sensor_id: &str, device_config: &Devices) -> Option<TDSSensor> {
+    let sensor_id_u16 = tds_sensor_id.parse::<u16>().ok()?;
+    device_config
+        .tds_sensors
+        .iter()
+        .find(|sensor| sensor.id == sensor_id_u16)
+        .cloned()
 }
 
 /// Returns a [Vec] containing all ids assigned to devices in the given configuration.

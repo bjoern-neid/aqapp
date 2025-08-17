@@ -1,7 +1,7 @@
 //! This module contains the edit routine view as well as components and functions only used inside this view.
 
 use crate::backend::persistency::error_handling::PersistencyError;
-use crate::backend::persistency::esp::get_esp;
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
@@ -50,10 +50,11 @@ impl Default for EditActionParameters {
 /// * `routine_name` The name of the routine to be edited. If a new routine shall be added, [ADD_DEVICE_PATH] shall be passed.
 #[component]
 pub fn EditRoutineView(esp_id: String, routine_name: String) -> Element {
+    let esps_signal = get_esps_from_context();
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    if get_esp(&esp_id).is_none() {
+    if get_esp(&esp_id, esps_signal).is_none() {
         let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
         return render_error_view(error_msg);
     }

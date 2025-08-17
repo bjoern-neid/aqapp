@@ -17,8 +17,8 @@ use aqlib::schemas::event::simple_sensor_high_event::SimpleSensorHighEvent;
 use aqlib::schemas::event::simple_sensor_low_event::SimpleSensorLowEvent;
 use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
 use aqlib::schemas::event::Event;
-use aqlib::units::{DegreesCelsius, Second};
-use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
+use aqlib::units::{DegreesCelsius, PartsPerMillion, Second};
+use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use dioxus::prelude::*;
 use rust_i18n::t;
 use strum::IntoEnumIterator;
@@ -28,6 +28,7 @@ const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
 const DS18B20_TEMPERATURE_THRESHOLD_MIN: DegreesCelsius = 1.;
 const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
 const EVENT_TIMEOUT_MIN: Second = 1;
+const TDS_THRESHOLD_MIN: PartsPerMillion = 0.0;
 
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
 /// * `event_to_edit` The event which shall be edited.
@@ -64,7 +65,19 @@ pub fn EventInput(
     });
     let mut ds18b20_temp_event_temp_threshold =
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
-    let mut event_timeout = use_signal(|| Some(event_to_edit.event_timeout));
+    let initial_event_timeout = if event_to_edit.event_timeout == 0 {
+        EVENT_TIMEOUT_MIN
+    } else {
+        event_to_edit.event_timeout
+    };
+    let mut event_timeout = use_signal(|| Some(initial_event_timeout));
+    let mut tds_value_event_operator = use_signal(|| {
+        event_to_edit
+            .tds_sensor_value_event_operator
+            .or_else(|| Some(EventOperator::default()))
+    });
+    let mut tds_value_event_tds_threshold =
+        use_signal(|| event_to_edit.tds_sensor_value_event_tds_threshold);
 
     let create_event = move || {
         let mut event = Event::default();
@@ -90,13 +103,17 @@ pub fn EventInput(
                     ds18b20_temp_event_temp_threshold();
                 event.event_timeout = event_timeout().unwrap_or_default();
             }
-            // Event types only editable in JSON editor - event already set by JSON editor as component input
-            EventType::AndEvent
-            | EventType::OrEvent
-            | EventType::NotEvent
-            | EventType::SimpleSensorHighEvent
-            | EventType::SimpleSensorLowEvent
-            | EventType::TDSSensorValueEvent => {
+            EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {
+                event.event_target_id = new_event_target();
+                event.event_timeout = event_timeout().unwrap_or_default();
+            }
+            EventType::TDSSensorValueEvent => {
+                event.event_target_id = new_event_target();
+                event.tds_sensor_value_event_operator = tds_value_event_operator();
+                event.tds_sensor_value_event_tds_threshold = tds_value_event_tds_threshold();
+                event.event_timeout = event_timeout().unwrap_or_default();
+            }
+            EventType::AndEvent | EventType::OrEvent | EventType::NotEvent => {
                 event = initial_valid_event();
                 event.event_type = new_event_type()
             }
@@ -139,6 +156,8 @@ pub fn EventInput(
             ds18b20_temp_event_operator.set(event.ds18b20_temperature_event_operator);
             ds18b20_temp_event_temp_threshold
                 .set(event.ds18b20_temperature_event_temperature_threshold);
+            tds_value_event_operator.set(event.tds_sensor_value_event_operator);
+            tds_value_event_tds_threshold.set(event.tds_sensor_value_event_tds_threshold);
             event_timeout.set(Some(event.event_timeout));
 
             errors_signal.set(Vec::new());
@@ -182,12 +201,29 @@ pub fn EventInput(
                             errors_signal,
                         }
                     },
-                    EventType::AndEvent
-                    | EventType::OrEvent
-                    | EventType::NotEvent
-                    | EventType::SimpleSensorHighEvent
-                    | EventType::SimpleSensorLowEvent
-                    | EventType::TDSSensorValueEvent => {
+                    EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {
+                        rsx! {
+                            SimpleSensorEventInput {
+                                esp_id,
+                                event_target_id: new_event_target,
+                                timeout: event_timeout,
+                                errors_signal,
+                            }
+                        }
+                    }
+                    EventType::TDSSensorValueEvent => {
+                        rsx! {
+                            TDSSensorValueEventInput {
+                                esp_id,
+                                event_target_id: new_event_target,
+                                operator: tds_value_event_operator,
+                                tds_threshold: tds_value_event_tds_threshold,
+                                timeout: event_timeout,
+                                errors_signal,
+                            }
+                        }
+                    }
+                    EventType::AndEvent | EventType::OrEvent | EventType::NotEvent => {
                         render_info_message(
                             t!("EditEvent_EventTypeCanOnlyBeEditedInJsonEditor").as_ref(),
                         )
@@ -204,13 +240,36 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
     let clock_event: ClockEvent = ClockEvent::try_from(event).ok()?;
     let date = NaiveDate::from_ymd_opt(clock_event.year, clock_event.month, clock_event.day)?;
     let time = NaiveTime::from_hms_opt(clock_event.hour, clock_event.minute, clock_event.second)?;
-    Some(NaiveDateTime::new(date, time))
+    let datetime = NaiveDateTime::new(date, time);
+    Some(datetime)
 }
 
 /// Checks if the given [Event] has valid values for all fields required by the [`Event::event_type`].
 /// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
 fn validate_event(event: &Event) -> Vec<String> {
     let mut errors: Vec<String> = Vec::new();
+    if event.event_type != EventType::ClockEvent {
+        if event.event_target_id.is_none() {
+            errors.push(
+                t!(
+                    "Validation_ErrorOptionMustBeSome",
+                    label = t!("EditRoutine_TargetDevice")
+                )
+                .to_string(),
+            );
+        }
+        if event.event_timeout < EVENT_TIMEOUT_MIN {
+            errors.push(
+                t!(
+                    "Validation_ErrorValueMustBeGreaterThan",
+                    label = t!("EditEvent_Timeout"),
+                    greater = EVENT_TIMEOUT_MIN,
+                )
+                .to_string(),
+            );
+        }
+    }
+
     match event.event_type {
         EventType::ClockEvent => {
             match event.clock_event_frequency {
@@ -249,15 +308,6 @@ fn validate_event(event: &Event) -> Vec<String> {
             }
         }
         EventType::DS18B20TemperatureEvent => {
-            if event.event_target_id.is_none() {
-                errors.push(
-                    t!(
-                        "Validation_ErrorOptionMustBeSome",
-                        label = t!("EditRoutine_TargetDevice")
-                    )
-                    .to_string(),
-                );
-            }
             if event.ds18b20_temperature_event_node_name.is_none() {
                 errors.push(
                     t!(
@@ -302,24 +352,29 @@ fn validate_event(event: &Event) -> Vec<String> {
                     );
                 }
             }
-
-            if event.event_timeout < EVENT_TIMEOUT_MIN {
+        }
+        EventType::SimpleSensorHighEvent | EventType::SimpleSensorLowEvent => {}
+        EventType::TDSSensorValueEvent => {
+            if event.tds_sensor_value_event_operator.is_none() {
                 errors.push(
                     t!(
-                        "Validation_ErrorValueMustBeGreaterThan",
-                        label = t!("EditEvent_Timeout"),
-                        greater = EVENT_TIMEOUT_MIN,
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditEvent_EventOperator")
+                    )
+                    .to_string(),
+                );
+            }
+            if event.tds_sensor_value_event_tds_threshold.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("EditEvent_TdsThreshold")
                     )
                     .to_string(),
                 );
             }
         }
-        EventType::AndEvent
-        | EventType::OrEvent
-        | EventType::NotEvent
-        | EventType::SimpleSensorHighEvent
-        | EventType::SimpleSensorLowEvent
-        | EventType::TDSSensorValueEvent => {
+        EventType::AndEvent | EventType::OrEvent | EventType::NotEvent => {
             let conversion_error = get_event_conversion_error(event.clone());
             if let Some(error) = conversion_error {
                 errors.push(error.to_string());
@@ -385,7 +440,7 @@ fn ClockEventInput(
         FrequencySelect { frequency }
         DateTimePicker {
             label: t!("EditEvent_ClockEventFirstTrigger").to_string(),
-            date_time: first_trigger,
+            date_time_utc: first_trigger,
         }
     }
 }
@@ -460,26 +515,44 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
 }
 
 /// Render an input which allows picking a date and time.
+/// The picker shows the selected time in the local timezone of the user. Values of the `date_time_utc` signal are always in UTC.
 /// * `label` Label used for the picker.
-/// * `date_time` [Signal] which contains the initial timestamp. It is also used to retrieve the newly selected one. Contains [None] if no valid timestamp is set.
+/// * `date_time_utc` [Signal] which contains the initial timestamp. It is also used to retrieve the newly selected one. Always contains time in UTC. Contains [None] if no valid timestamp is set.
 #[component]
-fn DateTimePicker(label: String, date_time: Signal<Option<NaiveDateTime>>) -> Element {
-    let initial_date_time = date_time()
-        .map(|datetime| datetime.format(DATETIME_FORMAT).to_string())
-        .unwrap_or_default();
-    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time()));
+fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -> Element {
+    let local_offset_to_utc = chrono::Local::now().offset().local_minus_utc();
+    let timezone_offset_duration = Duration::seconds(local_offset_to_utc.into());
+
+    let initial_local_datetime = date_time_utc()
+        .map(|datetime| datetime + timezone_offset_duration)
+        .unwrap_or(Local::now().naive_local());
+    let initial_local_datetime_string = initial_local_datetime.format(DATETIME_FORMAT).to_string();
+    let mut datetime_string = use_signal(|| initial_local_datetime_string);
+
+    use_effect(move || {
+        let initial_utc_datetime = initial_local_datetime - timezone_offset_duration;
+        if date_time_utc.peek().clone().is_none() {
+            date_time_utc.set(Some(initial_utc_datetime));
+        }
+    });
+
+    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time_utc()));
 
     rsx! {
         label { class: "input-label", {label} }
         input {
             r#type: "datetime-local",
-            value: {initial_date_time},
+            value: {datetime_string},
             onchange: move |event| {
-                let datetime_string = event.value();
-                dioxus::logger::tracing::info!("{:?}", datetime_string.clone());
-                match NaiveDateTime::parse_from_str(&datetime_string, DATETIME_FORMAT) {
-                    Ok(datatime) => date_time.set(Some(datatime)),
-                    Err(_) => date_time.set(None),
+                let new_datetime_string = event.value();
+                datetime_string.set(new_datetime_string.clone());
+                dioxus::logger::tracing::info!("{:?}", new_datetime_string.clone());
+                match NaiveDateTime::parse_from_str(&new_datetime_string, DATETIME_FORMAT) {
+                    Ok(local_datetime) => {
+                        let utc_datetime = local_datetime - timezone_offset_duration;
+                        date_time_utc.set(Some(utc_datetime));
+                    }
+                    Err(_) => date_time_utc.set(None),
                 }
             },
             "data-testid": "input-datetime",
@@ -506,11 +579,6 @@ fn DS128B20TemperatureEventInput(
     .max(DS18B20_TEMPERATURE_THRESHOLD_MAX)
     .data_testid("input-ds18b20-temperature-event-temperature-threshold")
     .clone();
-    let timeout_input_params =
-        ValidatedNumberInputParameters::new(t!("EditEvent_Timeout").to_string(), timeout)
-            .min(EVENT_TIMEOUT_MIN)
-            .data_testid("input-ds18b20-temperature-event-timeout")
-            .clone();
 
     rsx! {
         TargetDeviceSelect {
@@ -518,6 +586,7 @@ fn DS128B20TemperatureEventInput(
             device_type: DeviceType::DS18B20Master,
             selected_device_id: event_target_id,
             errors_signal,
+            label: t!("EditRoutine_TargetDevice").to_string(),
         }
         DS18B20NodeSelect {
             esp_id: esp_id.clone(),
@@ -526,7 +595,7 @@ fn DS128B20TemperatureEventInput(
         }
         EventOperatorSelect { event_operator_signal: operator }
         ValidatedNumberInput { parameters: temperature_threshold_input_params }
-        ValidatedNumberInput { parameters: timeout_input_params }
+        TimeoutInput { timeout }
     }
 }
 
@@ -559,5 +628,71 @@ fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> 
                     })
             }
         }
+    }
+}
+
+/// Render an input field for specifying the [`Event::event_timeout`].
+#[component]
+fn TimeoutInput(timeout: Signal<Option<Second>>) -> Element {
+    let timeout_input_params =
+        ValidatedNumberInputParameters::new(t!("EditEvent_Timeout").to_string(), timeout)
+            .min(EVENT_TIMEOUT_MIN)
+            .data_testid("input-event-timeout")
+            .clone();
+
+    rsx! {
+        ValidatedNumberInput { parameters: timeout_input_params }
+    }
+}
+
+/// Render input fields specific to [EventType::SimpleSensorHighEvent] and [EventType::SimpleSensorLowEvent].
+#[component]
+fn SimpleSensorEventInput(
+    esp_id: String,
+    event_target_id: Signal<Option<u16>>,
+    timeout: Signal<Option<Second>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    rsx! {
+        TargetDeviceSelect {
+            esp_id: esp_id.clone(),
+            device_type: DeviceType::SimpleSensor,
+            selected_device_id: event_target_id,
+            errors_signal,
+            label: t!("EditRoutine_TargetDevice").to_string(),
+        }
+        TimeoutInput { timeout }
+    }
+}
+
+/// Render input fields specific to [EventType::TDSSensorValueEvent].
+#[component]
+fn TDSSensorValueEventInput(
+    esp_id: String,
+    event_target_id: Signal<Option<u16>>,
+    operator: Signal<Option<EventOperator>>,
+    tds_threshold: Signal<Option<PartsPerMillion>>,
+    timeout: Signal<Option<Second>>,
+    errors_signal: Signal<Vec<String>>,
+) -> Element {
+    let tds_threshold_input_params = ValidatedNumberInputParameters::new(
+        t!("EditEvent_TdsThreshold").to_string(),
+        tds_threshold,
+    )
+    .min(TDS_THRESHOLD_MIN)
+    .data_testid("input-tds-value-event-tds-threshold")
+    .clone();
+
+    rsx! {
+        TargetDeviceSelect {
+            esp_id: esp_id.clone(),
+            device_type: DeviceType::TDSSensor,
+            selected_device_id: event_target_id,
+            errors_signal,
+            label: t!("EditRoutine_TargetDevice").to_string(),
+        }
+        EventOperatorSelect { event_operator_signal: operator }
+        ValidatedNumberInput { parameters: tds_threshold_input_params }
+        TimeoutInput { timeout }
     }
 }

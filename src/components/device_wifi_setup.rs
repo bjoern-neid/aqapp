@@ -1,7 +1,7 @@
 //! This module contains the ESP WiFi configuration view component and helper functions needed only by the view.
 
 use crate::backend::communication::connection::{connect_wifi, scan_wifi};
-use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{render_error_view, render_load_screen};
 use dioxus::logger::tracing;
@@ -11,10 +11,11 @@ use rust_i18n::t;
 /// Renders a view containing input fields to edit the WiFi configuration of an [Esp].
 #[component]
 pub fn DeviceWifiSetupView(id: String) -> Element {
+    let esps_signal = get_esps_from_context();
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    let device = get_esp(&id);
+    let device = get_esp(&id, esps_signal);
     match device {
         Some(esp) => {
             return render_view(esp);
@@ -27,6 +28,7 @@ pub fn DeviceWifiSetupView(id: String) -> Element {
 }
 
 fn render_view(esp: Esp) -> Element {
+    let esps_signal = get_esps_from_context();
     dioxus::logger::tracing::info!("Device wifi setup module");
     let mut response = use_signal(|| "Click to start a request".to_string());
     let esp_id = use_signal(|| esp.id);
@@ -49,7 +51,7 @@ fn render_view(esp: Esp) -> Element {
                         ssid_list.set(Vec::new());
                         spawn(async move {
                             response.set(t!("DeviceWifiSetup_ScanningForNetworks").to_string());
-                            match scan_wifi(&esp_id()).await {
+                            match scan_wifi(&esp_id(), esps_signal).await {
                                 Ok(ssids) => {
                                     ssid_list.set(ssids);
                                     response.set("WiFi scan completed.".to_string());
@@ -98,7 +100,7 @@ fn render_view(esp: Esp) -> Element {
                         let password = wifi_input_clone();
                         let ssid = selected_ssid();
                         spawn(async move {
-                            match connect_wifi(password, ssid, &esp_id()).await {
+                            match connect_wifi(password, ssid, &esp_id(), esps_signal).await {
                                 Ok(_) => tracing::info!("Wifi Connection is Ok"),
                                 Err(err_msg) => tracing::info!("Wifi Connection failed"),
                             }

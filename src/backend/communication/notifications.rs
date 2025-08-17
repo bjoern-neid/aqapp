@@ -3,9 +3,12 @@
 
 use crate::backend::communication::commons::get_esp_or_error;
 use crate::backend::error_handling::UserError;
+use crate::backend::persistency::esp::Esp;
 use aqlib::schemas::notification::NotificationTargets;
+use dioxus::signals::Signal;
 use reqwest::StatusCode;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 const TELEGRAM_BOT_API_URL: &str = "https://api.telegram.org/bot";
 
@@ -13,9 +16,10 @@ const TELEGRAM_BOT_API_URL: &str = "https://api.telegram.org/bot";
 /// Returns an [Err] if an ESP with the given id does not exist or the notification targets could not be retrieved.
 pub async fn get_notification_targets_from_esp(
     esp_id: &str,
+    esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<NotificationTargets, UserError> {
-    let mut esp = get_esp_or_error(esp_id)?;
-    let aq_server = esp.get_instance().lock().unwrap();
+    let mut esp = get_esp_or_error(esp_id, esps_signal)?;
+    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
 
     aq_server
         .get_config_notification_targets()
@@ -31,9 +35,10 @@ pub async fn get_notification_targets_from_esp(
 pub async fn upload_notification_targets(
     esp_id: &str,
     notification_targets: &NotificationTargets,
+    esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), UserError> {
-    let mut esp = get_esp_or_error(&esp_id)?;
-    let aq_server = esp.get_instance().lock().unwrap();
+    let mut esp = get_esp_or_error(&esp_id, esps_signal)?;
+    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
 
     aq_server
         .post_config_notification_targets(notification_targets)

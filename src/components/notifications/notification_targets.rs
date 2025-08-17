@@ -4,7 +4,7 @@ use crate::backend::communication::notifications::{
     get_notification_targets_from_esp, upload_notification_targets,
 };
 use crate::backend::error_handling::UserError;
-use crate::backend::persistency::esp::get_esp;
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets, get_notification_targets_from_context,
@@ -13,9 +13,8 @@ use crate::backend::persistency::notifications::{
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
-use crate::components::{notification_targets, MenuView, ADD_DEVICE_PATH};
+use crate::components::ADD_DEVICE_PATH;
 use crate::Route;
-use aqlib::schemas::notification::telegram_target::TelegramTarget;
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -27,7 +26,8 @@ pub fn NotificationTargetsView(esp_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    if get_esp(&esp_id).is_none() {
+    let esps_signal = get_esps_from_context();
+    if get_esp(&esp_id, esps_signal).is_none() {
         let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
         return render_error_view(error_msg);
     }
@@ -38,6 +38,7 @@ fn render_view(esp_id: String) -> Element {
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut is_loading = use_signal(|| false);
     let mut notification_targets_signal = get_notification_targets_from_context();
+    let esps_signal = get_esps_from_context();
 
     let mut is_uploading = use_signal(|| false);
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
@@ -65,7 +66,7 @@ fn render_view(esp_id: String) -> Element {
         is_loading.set(true);
         spawn(async move {
             let notification_targets_result =
-                get_notification_targets_from_esp(&esp_id_signal()).await;
+                get_notification_targets_from_esp(&esp_id_signal(), esps_signal).await;
             request_result.set(Some(
                 notification_targets_result
                     .clone()
@@ -89,7 +90,8 @@ fn render_view(esp_id: String) -> Element {
                 get_notification_targets(&esp_id_signal(), &notification_targets_signal)
                     .unwrap_or_default();
             let upload_result =
-                upload_notification_targets(&esp_id_signal(), &notification_targets).await;
+                upload_notification_targets(&esp_id_signal(), &notification_targets, esps_signal)
+                    .await;
             request_result.set(Some(
                 upload_result.map(|_ok| t!("NotificationTargets_UploadSuccessful").to_string()),
             ));

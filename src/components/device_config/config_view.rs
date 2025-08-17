@@ -2,12 +2,14 @@
 
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::device_config::{
-    delete_device_config, get_device_config, get_device_configs_from_context, save_device_config,
+    get_device_config, get_device_config_without_subscribing, get_device_configs_from_context,
+    save_device_config,
 };
-use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
+use crate::components::commons::JsonEditor;
 use crate::components::error_handling::{
-    render_errors, render_load_screen, render_loading_indicator,
+    render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
 use crate::components::persistency::EspSelect;
 use crate::Route;
@@ -28,23 +30,33 @@ pub fn DeviceConfigView(esp_id: String) -> Element {
 }
 
 fn render_view(esp_id: String) -> Element {
+    let esps_signal = get_esps_from_context();
     let mut is_loading = use_signal(|| false);
     let mut errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut current_config: Signal<Option<Devices>> = use_signal(|| None);
 
-    let esp = get_esp(&esp_id);
+    let mut show_json_editor = use_signal(|| false);
+    let config_from_json_editor: Signal<Option<Devices>> = use_signal(|| None);
+
+    let esp = get_esp(&esp_id, esps_signal);
     let selected_esp: Signal<Option<Esp>> = use_signal(|| esp);
     let mut saved_configs = get_device_configs_from_context();
 
     let mut is_uploading = use_signal(|| false);
+    let mut upload_config_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
 
-    use_effect(move || match selected_esp() {
-        Some(esp) => {
-            let saved_config = get_device_config(&esp.id, &saved_configs);
-            current_config.set(saved_config);
-        }
-        None => {
-            current_config.set(None);
+    // Update current config signal on change of selected esp and persisted device configs
+    use_effect(move || {
+        upload_config_result.set(None);
+        errors.set(Vec::new());
+        match selected_esp() {
+            Some(esp) => {
+                let saved_config = get_device_config(&esp.id, &saved_configs);
+                current_config.set(saved_config);
+            }
+            None => {
+                current_config.set(None);
+            }
         }
     });
 
@@ -56,7 +68,7 @@ fn render_view(esp_id: String) -> Element {
         is_loading.set(true);
         spawn(async move {
             let esp_id = selected_esp().unwrap().id;
-            match get_config_devices(esp_id.clone()).await {
+            match get_config_devices(esp_id.clone(), esps_signal).await {
                 Ok(config) => {
                     current_config.set(Some(config.clone()));
                     errors.set(Vec::new());
@@ -70,6 +82,14 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
+
+    // Update view if JSON editor content is submitted
+    use_effect(move || {
+        if let Some(config) = config_from_json_editor() {
+            save_device_config(&esp_id, &config, &mut saved_configs);
+            show_json_editor.set(false);
+        }
+    });
 
     let mut validate_config = move || {
         let mut validation_errors: Vec<String> = Vec::new();
@@ -109,14 +129,12 @@ fn render_view(esp_id: String) -> Element {
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
             dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
-            match upload_device_config(&current_config().unwrap(), &esp_id).await {
-                Ok(()) => {
-                    errors.set(Vec::new());
-                }
-                Err(err) => errors.set(vec![
-                    t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string()
-                ]),
-            }
+            let upload_result =
+                upload_device_config(&current_config().unwrap(), &esp_id, esps_signal)
+                    .await
+                    .map(|_ok| t!("DeviceConfig_UploadSuccessful").to_string())
+                    .map_err(|err| t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string());
+            upload_config_result.set(Some(upload_result));
             is_uploading.set(false);
         });
     };
@@ -125,33 +143,53 @@ fn render_view(esp_id: String) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
-
-                EspSelect { selected_esp }
-
-                {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_errors(errors())}
-
-                button {
-                    class: "button primary-button",
-                    onclick: load_config_from_esp,
-                    {t!("DeviceConfig_LoadConfigFromEsp")}
+                if !show_json_editor() {
+                    EspSelect { selected_esp }
+                    button {
+                        class: "button primary-button",
+                        onclick: load_config_from_esp,
+                        {t!("DeviceConfig_LoadConfigFromEsp")}
+                    }
                 }
 
                 if current_config().is_some() {
-                    SimplePumpsTable { selected_esp, current_config }
-                    TemperatureSensorsTable { selected_esp, current_config }
-                    DemultiplexersTable { selected_esp, current_config }
+                    if show_json_editor() {
+                        JsonEditor {
+                            initial_value: current_config().unwrap(),
+                            valid_value: config_from_json_editor,
+                            show_editor: show_json_editor,
+                        }
+                    } else {
+                        {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
+                        {render_request_result(upload_config_result)}
+                        button {
+                            class: "button button-small primary-button",
+                            r#type: "button",
+                            onclick: move |_| {
+                                show_json_editor.set(true);
+                            },
+                            "data-testid": "button-edit-device-config-in-json-editor",
+                            {t!("DeviceConfig_EditInJsonEditor")}
+                        }
 
-                    {
-                        render_loading_indicator(
-                            is_uploading(),
-                            t!("DeviceConfig_UploadingConfig").as_ref(),
-                        )
-                    }
-                    button {
-                        class: "button primary-button",
-                        onclick: upload_config_to_esp,
-                        {t!("DeviceConfig_UploadToESP")}
+                        SimplePumpsTable { selected_esp, current_config }
+                        TemperatureSensorsTable { selected_esp, current_config }
+                        SimpleSensorsTable { selected_esp, current_config }
+                        TdsSensorsTable { selected_esp, current_config }
+                        DemultiplexersTable { selected_esp, current_config }
+
+                        {
+                            render_loading_indicator(
+                                is_uploading(),
+                                t!("DeviceConfig_UploadingConfig").as_ref(),
+                            )
+                        }
+                        button {
+                            class: "button primary-button",
+                            onclick: upload_config_to_esp,
+                            {t!("DeviceConfig_UploadToESP")}
+                        }
                     }
                 }
             }
@@ -180,10 +218,11 @@ fn SimplePumpsTable(
                         simple_pump_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-simple-pump",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-simple-pumps",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -204,6 +243,7 @@ fn SimplePumpsTable(
                                             simple_pump_id: pump.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-simple-pump",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -217,6 +257,7 @@ fn SimplePumpsTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-simple-pump",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }
@@ -247,10 +288,11 @@ fn TemperatureSensorsTable(
                         temp_sensor_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-temperature-sensor",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-temperature-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -271,6 +313,7 @@ fn TemperatureSensorsTable(
                                             temp_sensor_id: sensor.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-temperature-sensor",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -282,6 +325,7 @@ fn TemperatureSensorsTable(
                                             temp_sensor_id: sensor.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-temperature-sensor-node-config",
                                 {t!("DeviceConfig_Ds18b20Nodes")}
                             }
                             button {
@@ -295,6 +339,159 @@ fn TemperatureSensorsTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-temperature-sensor",
+                                {t!("DeviceConfig_Remove")}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn SimpleSensorsTable(
+    selected_esp: Signal<Option<Esp>>,
+    current_config: Signal<Option<Devices>>,
+) -> Element {
+    let router = router();
+    let mut saved_configs = get_device_configs_from_context();
+
+    rsx! {
+        label { class: "input-label", {t!("DeviceConfig_SimpleSensors")} }
+
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router
+                    .push(Route::EditSimpleSensorView {
+                        esp_id: selected_esp().unwrap().id,
+                        simple_sensor_id: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
+            "data-testid": "button-add-simple-sensor",
+            {t!("DeviceConfig_AddDevice")}
+        }
+
+        table { "data-testid": "table-simple-sensors",
+            tr {
+                th { {t!("DeviceConfig_Name")} }
+                th { {t!("DeviceConfig_Id")} }
+                th { {t!("DeviceConfig_Actions")} }
+            }
+            for sensor in current_config().unwrap().simple_sensors.into_iter() {
+                tr {
+                    td { class: "table-cell-text", "{sensor.name}" }
+                    td { class: "table-cell-text", "{sensor.id}" }
+                    td {
+                        div { class: "table-cell-content",
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::EditSimpleSensorView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            simple_sensor_id: sensor.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-edit-simple-sensor",
+                                {t!("DeviceConfig_Edit")}
+                            }
+                            button {
+                                class: "button button-small button-red",
+                                onclick: move |_| {
+                                    let config = current_config();
+                                    let sensors = current_config().map(|cfg| cfg.simple_sensors);
+                                    let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
+                                    if let (Some(mut config), Some(index)) = (config, sensor_index) {
+                                        config.simple_sensors.remove(index);
+                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
+                                    }
+                                },
+                                "data-testid": "button-remove-simple-sensor",
+                                {t!("DeviceConfig_Remove")}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn TdsSensorsTable(
+    selected_esp: Signal<Option<Esp>>,
+    current_config: Signal<Option<Devices>>,
+) -> Element {
+    let router = router();
+    let mut saved_configs = get_device_configs_from_context();
+
+    rsx! {
+        label { class: "input-label", {t!("DeviceConfig_TdsSensors")} }
+
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router
+                    .push(Route::EditTdsSensorView {
+                        esp_id: selected_esp().unwrap().id,
+                        tds_sensor_id: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
+            "data-testid": "button-add-tds-sensor",
+            {t!("DeviceConfig_AddDevice")}
+        }
+
+        table { "data-testid": "table-tds-sensors",
+            tr {
+                th { {t!("DeviceConfig_Name")} }
+                th { {t!("DeviceConfig_Id")} }
+                th { {t!("DeviceConfig_Actions")} }
+            }
+            for sensor in current_config().unwrap().tds_sensors.into_iter() {
+                tr {
+                    td { class: "table-cell-text", "{sensor.name}" }
+                    td { class: "table-cell-text", "{sensor.id}" }
+                    td {
+                        div { class: "table-cell-content",
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::EditTdsSensorView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            tds_sensor_id: sensor.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-edit-tds-sensor",
+                                {t!("DeviceConfig_Edit")}
+                            }
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::TDSSensorCalibrationView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            tds_sensor_id: sensor.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-tds-sensor-calibration",
+                                {t!("DeviceConfig_TDSSensorCalibrate")}
+                            }
+                            button {
+                                class: "button button-small button-red",
+                                onclick: move |_| {
+                                    let config = current_config();
+                                    let sensors = current_config().map(|cfg| cfg.tds_sensors);
+                                    let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
+                                    if let (Some(mut config), Some(index)) = (config, sensor_index) {
+                                        config.tds_sensors.remove(index);
+                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
+                                    }
+                                },
+                                "data-testid": "button-remove-tds-sensor",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }
@@ -325,10 +522,11 @@ fn DemultiplexersTable(
                         demultiplexer_id: ADD_DEVICE_PATH.to_string(),
                     });
             },
+            "data-testid": "button-add-demultiplexer",
             {t!("DeviceConfig_AddDevice")}
         }
 
-        table {
+        table { "data-testid": "table-demultiplexers",
             tr {
                 th { {t!("DeviceConfig_Name")} }
                 th { {t!("DeviceConfig_Id")} }
@@ -349,6 +547,7 @@ fn DemultiplexersTable(
                                             demultiplexer_id: demultiplexer.id.to_string(),
                                         });
                                 },
+                                "data-testid": "button-edit-demultiplexer",
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
@@ -365,6 +564,7 @@ fn DemultiplexersTable(
                                         save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
                                     }
                                 },
+                                "data-testid": "button-remove-demultiplexer",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }

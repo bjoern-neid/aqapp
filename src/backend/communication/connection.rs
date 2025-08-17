@@ -1,9 +1,7 @@
 //! This module contains functions used to send requests to the ESP in order to connect to ESPs.
 
 use crate::backend::communication::commons::get_esp_or_error;
-use crate::backend::persistency::esp::{
-    get_esp, save_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS,
-};
+use crate::backend::persistency::esp::{get_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS};
 use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
@@ -12,8 +10,9 @@ use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::*;
 use dioxus::logger::tracing;
+use dioxus::signals::Signal;
 use rust_i18n::t;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr};
 use std::result::Result::Ok;
 use std::time::Duration;
@@ -23,18 +22,21 @@ use tokio_with_wasm::alias as tokio;
 const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
 const WIFI_SCAN_POST_GET_WAIT_TIME_SECONDS: u64 = 3;
 
-pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
+pub async fn scan_wifi(
+    esp_id: &str,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<Vec<String>, String> {
     dioxus::logger::tracing::info!("scan wifi function entered");
 
-    let mut esp = get_esp_or_error(esp_id).map_err(|err| err.to_string())?;
+    let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     // WiFi scan takes longer than default timeout
-    esp.timeout(SCAN_WIFI_TIMEOUT_SECONDS);
-    let aq_server = esp.get_instance().lock().unwrap();
+    esp.timeout(SCAN_WIFI_TIMEOUT_SECONDS, esps_signal);
+    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
 
     let mut result = Ok(Vec::new());
     if let Err(err) = aq_server.post_wifi_scan().await {
         drop(aq_server);
-        esp.reset_timeout();
+        esp.reset_timeout(esps_signal);
         return create_wifi_scan_error(&err);
     }
 
@@ -58,7 +60,7 @@ pub async fn scan_wifi(esp_id: &str) -> Result<Vec<String>, String> {
         }
     }
     drop(aq_server);
-    esp.reset_timeout();
+    esp.reset_timeout(esps_signal);
     result
 }
 
@@ -67,18 +69,23 @@ fn create_wifi_scan_error(error: &APIError) -> Result<Vec<String>, String> {
     Err(error_msg)
 }
 
-pub async fn connect_wifi(password: String, ssid: String, esp_id: &str) -> Result<(), String> {
+pub async fn connect_wifi(
+    password: String,
+    ssid: String,
+    esp_id: &str,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<(), String> {
     dioxus::logger::tracing::info!("connect_wifi function entered");
     dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);
 
-    let esp_option = get_esp(&esp_id);
+    let esp_option = get_esp(&esp_id, esps_signal);
     if esp_option.is_none() {
         let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
         return Err(error_msg);
     }
 
     let mut esp = esp_option.unwrap();
-    let aq_server = esp.get_instance().lock().unwrap();
+    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
 
     let ap_config = WifiApConfiguration {
         ssid: Some("second-esp".to_string()),
@@ -135,10 +142,14 @@ pub async fn search_for_esps() -> Result<HashSet<IpAddr>, APIError> {
         })?
 }
 
-pub async fn set_server_name(esp_id: &str, name: &str) -> Result<(), String> {
-    let mut esp = get_esp_or_error(esp_id).map_err(|err| err.to_string())?;
+pub async fn set_server_name(
+    esp_id: &str,
+    name: &str,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<(), String> {
+    let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     return esp
-        .get_instance()
+        .get_instance(esps_signal)
         .lock()
         .unwrap()
         .post_server_name(name)

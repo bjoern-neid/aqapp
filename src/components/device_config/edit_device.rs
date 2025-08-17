@@ -81,12 +81,12 @@ pub struct DeviceBaseAttributesInputParameters {
 impl DeviceBaseAttributesInputParameters {
     /// * `id` The unique id of the device
     /// * `name` The name of the device
-    /// * ``pin_num` The GPIO pin nubmer of the device (if set)
-    /// * ``required_pin_type` The [PinType] required by the device
-    /// * ``demultiplexer_id` The demultiplexer the device is connected to (if set)
-    /// * ``demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
-    /// * ``available_demultiplexers` The demultiplexers available to be used with the device
-    /// * ``esp_id` The id of the [Esp] the device is connected to
+    /// * `pin_num` The GPIO pin nubmer of the device (if set)
+    /// * `required_pin_type` The [PinType] required by the device
+    /// * `demultiplexer_id` The demultiplexer the device is connected to (if set)
+    /// * `demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
+    /// * `available_demultiplexers` The demultiplexers available to be used with the device
+    /// * `esp_id` The id of the [Esp] the device is connected to
     pub fn new(
         id: Option<u16>,
         name: Option<String>,
@@ -179,10 +179,12 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
         ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), parameters.id)
             .min(0)
             .step("1".to_string())
+            .data_testid("input-device-id")
             .clone();
 
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditEspDevice_Name").to_string(), parameters.name)
+            .data_testid("input-device-name")
             .clone();
 
     // Validate unique id
@@ -353,6 +355,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
     )
     .step("1".to_string())
     .min(0)
+    .data_testid("input-demultiplexer-output-number")
     .clone();
 
     rsx! {
@@ -370,7 +373,12 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
                     Err(_) => parameters.demultiplexer_id.set(None),
                 }
             },
-            option { value: NO_DEMULTIPLEXER_SELECTED, {t!("EditEspDevice_LabelSelectDemultiplexer")} }
+            "data-testid": "select-demultiplexer",
+            option {
+                value: NO_DEMULTIPLEXER_SELECTED,
+                "data-testid": "option-demultiplexer-none-selected",
+                {t!("EditEspDevice_LabelSelectDemultiplexer")}
+            }
             {
                 parameters
                     .available_demultiplexers
@@ -416,7 +424,12 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                     Err(_) => parameters.pin_num.set(None),
                 }
             },
-            option { value: NO_PIN_SELECTED, {t!("EditEspDevice_LabelSelectPinNum")} }
+            "data-testid": "select-pin-num",
+            option {
+                value: NO_PIN_SELECTED,
+                "data-testid": "option-no-pin-selected",
+                {t!("EditEspDevice_LabelSelectPinNum")}
+            }
             {
                 parameters
                     .required_pin_type
@@ -430,6 +443,7 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                                 value: "{pin}",
                                 disabled: "{parameters.occupied_pins.contains(pin)}",
                                 initial_selected: "{initially_selected_pin == *pin}",
+                                "data-testid": "option-pin-".to_owned() + &pin.to_string(),
                                 "{pin_label}"
                             }
                         }

@@ -141,11 +141,15 @@ fn render_view(
     let builder_signal = use_signal(|| node_builder);
 
     let name_input_params =
-        ValidatedTextInputParameters::new(t!("EditDs18b20Node_Name").to_string(), new_name);
+        ValidatedTextInputParameters::new(t!("EditDs18b20Node_Name").to_string(), new_name)
+            .data_testid("input-ds18b20-node-name")
+            .clone();
     let rom_code_input_params = ValidatedNumberInputParameters::new(
         t!("EditDs18b20Node_RomCode").to_string(),
         new_rom_code,
-    );
+    )
+    .data_testid("input-ds18b20-node-rom-code")
+    .clone();
 
     let router = router();
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
@@ -211,7 +215,12 @@ fn render_view(
                 ValidatedNumberInput { parameters: rom_code_input_params }
                 MeasureResolutionSelect { measure_resolution_signal: new_measure_resolution }
 
-                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+                button {
+                    r#type: "submit",
+                    class: "button primary-button",
+                    "data-testid": "button-save-ds18b20-node",
+                    {t!("EditDevice_Save")}
+                }
             }
         }
     }
@@ -231,6 +240,7 @@ fn MeasureResolutionSelect(measure_resolution_signal: Signal<MeasureResolution>)
                     Err(_) => measure_resolution_signal.set(MeasureResolution::default()),
                 }
             },
+            "data-testid": "select-ds18b20-node-measure-resolution",
             {
                 MeasureResolutionDecimalPlaces::iter()
                     .map(|res| {
