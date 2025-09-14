@@ -241,20 +241,32 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                 errors_signal: action_validation_errors,
                                 is_parallel_action: edit_action_params_signal().sequential_index != ADD_ACTION_INDEX,
                             }
-                            button {
-                                class: "button button-small primary-button",
-                                r#type: "button",
-                                onclick: move |_| {
-                                    match valid_edited_action() {
-                                        Some(action) => {
-                                            let _ = submit_edited_action(action);
-                                            custom_errors.set(Vec::new());
+                            div { class: "horizontal-container",
+                                button {
+                                    class: "button button-small primary-button",
+                                    r#type: "button",
+                                    onclick: move |_| {
+                                        match valid_edited_action() {
+                                            Some(action) => {
+                                                let _ = submit_edited_action(action);
+                                                custom_errors.set(Vec::new());
+                                            }
+                                            None => custom_errors.set(action_validation_errors()),
                                         }
-                                        None => custom_errors.set(action_validation_errors()),
-                                    }
-                                },
-                                "data-testid": "button-routine-submit-action",
-                                {t!("EditRoutine_Submit")}
+                                    },
+                                    "data-testid": "button-routine-submit-action",
+                                    {t!("EditRoutine_Submit")}
+                                }
+                                button {
+                                    class: "button button-small button-red",
+                                    r#type: "button",
+                                    onclick: move |_| {
+                                        custom_errors.set(Vec::new());
+                                        edit_action_params_signal.set(EditActionParameters::default());
+                                    },
+                                    "data-testid": "button-routine-discard-action",
+                                    {t!("EditRoutine_DiscardChanges")}
+                                }
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
