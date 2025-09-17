@@ -236,7 +236,11 @@ pub fn render_esp_status(status: EspStatus) -> Element {
 
     rsx! {
         td {
-            div { class: "table-cell-content msg msg-small {color_class}", "{status_text}" }
+            div {
+                class: "table-cell-content msg msg-small {color_class}",
+                "data-testid": "esp-status-message",
+                "{status_text}"
+            }
         }
     }
 }

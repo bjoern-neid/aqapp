@@ -33,7 +33,7 @@ pub fn DevicesView() -> Element {
 
                 label { class: "input-label", {t!("Devices_MyDevices")} }
 
-                table {
+                table { "data-testid": "table-esps",
                     tr {
                         th { {t!("Devices_IpAddress")} }
                         th { {t!("Devices_Name")} }
@@ -135,6 +135,7 @@ pub fn DevicesView() -> Element {
                                 id: CONNECT_DEVICE_PATH.to_string(),
                             });
                     },
+                    "data-testid": "button-esp-add",
                     {t!("Devices_ConnectToNewDevice")}
                 }
 
@@ -158,6 +159,7 @@ pub fn DevicesView() -> Element {
                             }
                         });
                     },
+                    "data-testid": "button-esps-check-availability",
                     {t!("Devices_CheckAvailability")}
                 }
             }

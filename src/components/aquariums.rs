@@ -21,7 +21,7 @@ pub fn AquariumsView() -> Element {
 
                 label { class: "input-label", {t!("Aquariums_MyAquariums")} }
 
-                table {
+                table { "data-testid": "table-aquariums",
                     tr {
                         th { {t!("Aquariums_Name")} }
                         th { {t!("Aquariums_Actions")} }
@@ -42,6 +42,7 @@ pub fn AquariumsView() -> Element {
                                                     });
                                             }
                                         },
+                                        "data-testid": "button-aquarium-edit",
                                         {t!("Aquariums_Edit")}
                                     }
                                     button {
@@ -49,6 +50,7 @@ pub fn AquariumsView() -> Element {
                                         onclick: move |_| {
                                             delete_aquarium(&aquarium.id);
                                         },
+                                        "data-testid": "button-aquarium-delete",
                                         {t!("Aquariums_Delete")}
                                     }
                                 }
@@ -65,6 +67,7 @@ pub fn AquariumsView() -> Element {
                                 id: { ADD_AQUARIUM_PATH.to_string() },
                             });
                     },
+                    "data-testid": "button-aquarium-add",
                     {t!("Aquariums_AddNewAquarium")}
                 }
             }

@@ -62,6 +62,7 @@ pub fn AquariumSelect(selected_aquarium: Signal<Option<Aquarium>>) -> Element {
                 let aquarium = get_aquarium(&selected_id);
                 selected_aquarium.set(aquarium);
             },
+            "data-testid": "select-aquarium",
             option { value: "default", {t!("Persistency_LabelSelectAquarium")} }
             {aquariums.iter().map(|(id, aquarium)| rsx! {
                 option {
