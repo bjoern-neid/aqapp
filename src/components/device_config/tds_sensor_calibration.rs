@@ -1,4 +1,4 @@
-//! This module contains the TDS sensor calibration view view component and helper functions needed only by the view.
+//! This module contains the TDS sensor calibration view view component and helper functions needed by the view.
 
 use crate::backend::communication::configuration::{
     get_config_devices, get_config_devices_with_calibrated_tds_sensor,

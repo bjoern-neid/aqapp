@@ -1,4 +1,4 @@
-//! This module contains the DS18B20 nodes view component and helper functions needed only by the view.
+//! This module contains the DS18B20 nodes view component and helper functions needed by the view.
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::communication::configuration::{

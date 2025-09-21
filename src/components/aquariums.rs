@@ -1,4 +1,4 @@
-//! This module contains the aquariums view component and helper functions needed only by the view.
+//! This module contains the aquariums view component and helper functions needed by the view.
 
 use crate::backend::persistency::aquarium::*;
 use crate::components::ADD_AQUARIUM_PATH;

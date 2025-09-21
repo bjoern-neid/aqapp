@@ -1,4 +1,4 @@
-//! This module contains the edit DS18B20 node view component and helper functions needed only by the view.
+//! This module contains the edit DS18B20 node view component and helper functions needed by the view.
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{

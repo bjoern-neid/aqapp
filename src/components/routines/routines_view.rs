@@ -1,4 +1,4 @@
-//! This module contains the routines view component and helper functions needed only by the view.
+//! This module contains the routines view component and helper functions needed by the view.
 
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::persistency::esp::{self, get_esp, get_esps_from_context};

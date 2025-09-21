@@ -1,4 +1,4 @@
-//! This module contains the device configuration view component and helper functions needed only by the view.
+//! This module contains the device configuration view component and helper functions needed by the view.
 
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::device_config::{

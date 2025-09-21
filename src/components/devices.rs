@@ -1,4 +1,4 @@
-//! This module contains the ESPs view component and helper functions needed only by the view.
+//! This module contains the ESPs view component and helper functions needed by the view.
 
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::device_config::get_device_configs_from_context;

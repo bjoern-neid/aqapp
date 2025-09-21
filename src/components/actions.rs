@@ -1,4 +1,4 @@
-//! This module contains the actions view component and helper functions needed only by the view.
+//! This module contains the actions view component and helper functions needed by the view.
 
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::configuration::get_config_devices;

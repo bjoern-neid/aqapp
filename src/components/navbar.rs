@@ -1,4 +1,4 @@
-//! This module contains the navbar view component and helper functions needed only by the view.
+//! This module contains the navbar view component and helper functions needed by the view.
 
 use crate::Route;
 use dioxus::prelude::*;

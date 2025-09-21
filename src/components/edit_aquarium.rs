@@ -1,4 +1,4 @@
-//! This module contains the edit aquarium view component and helper functions needed only by the view.
+//! This module contains the edit aquarium view component and helper functions needed by the view.
 
 use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;

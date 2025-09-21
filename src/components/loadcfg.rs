@@ -1,4 +1,4 @@
-//! This module contains the load config view component and helper functions needed only by the view.
+//! This module contains the load config view component and helper functions needed by the view.
 
 use crate::backend::communication::configuration::load_config;
 use crate::backend::persistency::esp::{get_esps_from_context, Esp};
@@ -59,7 +59,6 @@ pub fn LoadConfig() -> Element {
                             }
                         }
                     },
-                
 
                 }
                 button { onclick: loadCfg, class: "button primary-button", "Upload Config" }

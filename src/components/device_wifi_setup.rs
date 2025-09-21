@@ -1,4 +1,4 @@
-//! This module contains the ESP WiFi configuration view component and helper functions needed only by the view.
+//! This module contains the ESP WiFi configuration view component and helper functions needed by the view.
 
 use crate::backend::communication::connection::{connect_wifi, scan_wifi};
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
