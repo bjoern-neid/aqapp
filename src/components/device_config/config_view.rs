@@ -147,11 +147,6 @@ fn render_view(esp_id: String) -> Element {
                 {render_errors(errors())}
                 if !show_json_editor() {
                     EspSelect { selected_esp }
-                    button {
-                        class: "button primary-button",
-                        onclick: load_config_from_esp,
-                        {t!("DeviceConfig_LoadConfigFromEsp")}
-                    }
                 }
 
                 if current_config().is_some() {
@@ -162,6 +157,11 @@ fn render_view(esp_id: String) -> Element {
                             show_editor: show_json_editor,
                         }
                     } else {
+                        button {
+                            class: "button primary-button",
+                            onclick: load_config_from_esp,
+                            {t!("DeviceConfig_LoadConfigFromEsp")}
+                        }
                         {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                         {render_request_result(upload_config_result)}
                         button {
