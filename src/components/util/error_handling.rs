@@ -21,7 +21,7 @@ pub fn render_load_screen() -> Element {
     rsx! {
         div { class: "view-container",
             div { class: "view-content",
-                div { class: "msg info-msg", {t!("ErrorHandling_MsgLoading")} }
+                {render_loading_indicator(true, t!("ErrorHandling_MsgLoading").as_ref())}
             }
         }
     }
