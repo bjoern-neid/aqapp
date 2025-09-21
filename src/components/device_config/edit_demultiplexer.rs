@@ -164,6 +164,9 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label",
+                    {t!("EditDemultiplexer_DemultiplexerConfiguration")}
+                }
 
                 {render_errors(custom_errors())}
 

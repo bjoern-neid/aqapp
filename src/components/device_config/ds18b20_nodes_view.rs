@@ -115,6 +115,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("Ds18b20View_Ds18b20Nodes")} }
 
                 {render_request_result(search_nodes_result)}
                 {

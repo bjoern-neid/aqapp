@@ -84,6 +84,7 @@ fn render_view(esp_id: String) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("Routines_EspRoutines")} }
 
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_errors(errors())}

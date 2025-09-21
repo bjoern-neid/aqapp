@@ -208,6 +208,7 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditDs18b20Node_DS18B20NodeConfiguration")} }
 
                 {render_errors(custom_errors())}
 

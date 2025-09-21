@@ -31,7 +31,7 @@ pub fn DevicesView() -> Element {
 
             div { class: "view-content form-content",
 
-                label { class: "input-label", {t!("Devices_MyDevices")} }
+                label { class: "view-heading-label", {t!("Devices_MyDevices")} }
 
                 table { "data-testid": "table-esps",
                     tr {

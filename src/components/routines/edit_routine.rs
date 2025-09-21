@@ -203,6 +203,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     rsx! {
         div { class: "view-container",
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditRoutine_RoutineConfiguration")} }
                 {render_errors(custom_errors())}
                 if show_json_editor() {
                     JsonEditor {

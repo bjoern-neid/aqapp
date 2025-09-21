@@ -69,6 +69,7 @@ pub fn ActionsView() -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("Actions_RunActions")} }
 
                 {
                     render_loading_indicator(

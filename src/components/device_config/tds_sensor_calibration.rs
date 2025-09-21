@@ -116,6 +116,7 @@ fn render_view(esp_id: String, tds_sensor: TDSSensor) -> Element {
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: calibrate,
+                label { class: "view-heading-label", {t!("TDSSensorCalibration_TDSSensorCalibration")} }
 
                 {render_request_result(calibration_result)}
                 {

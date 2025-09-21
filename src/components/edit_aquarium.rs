@@ -202,6 +202,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                         router.push(Route::AquariumsView);
                     }
                 },
+                label { class: "view-heading-label", {t!("EditAquarium_AquariumConfiguration")} }
 
                 {render_errors(custom_errors())}
 

@@ -19,7 +19,7 @@ pub fn AquariumsView() -> Element {
 
             div { class: "view-content form-content",
 
-                label { class: "input-label", {t!("Aquariums_MyAquariums")} }
+                label { class: "view-heading-label", {t!("Aquariums_MyAquariums")} }
 
                 table { "data-testid": "table-aquariums",
                     tr {

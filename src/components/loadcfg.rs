@@ -35,6 +35,7 @@ pub fn LoadConfig() -> Element {
 
         div { class: "view-container",
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("LoadConfig_LoadConfigFile")} }
 
                 {render_errors(custom_errors())}
 

@@ -174,6 +174,7 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditTdsSensor_TdsSensorConfiguration")} }
 
                 {render_errors(custom_errors())}
 

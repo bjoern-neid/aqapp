@@ -177,6 +177,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditDevice_EspConfiguration")} }
 
                 {render_errors(custom_errors_signal())}
 

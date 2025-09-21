@@ -143,6 +143,7 @@ fn render_view(esp_id: String) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("DeviceConfig_DeviceConfiguration")} }
                 {render_errors(errors())}
                 if !show_json_editor() {
                     EspSelect { selected_esp }

@@ -121,6 +121,7 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditSimpleSensor_SimpleSensorConfiguration")} }
 
                 {render_error(custom_error())}
 
