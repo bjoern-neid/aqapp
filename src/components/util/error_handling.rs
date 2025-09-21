@@ -31,7 +31,10 @@ pub fn render_load_screen() -> Element {
 pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
     rsx! {
         if is_loading {
-            div { class: "msg info-msg", {text} }
+            div { class: "flex-container-row msg info-msg",
+                div { class: "loader" }
+                div { {text} }
+            }
         }
     }
 }

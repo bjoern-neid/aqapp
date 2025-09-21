@@ -535,6 +535,31 @@ select option:disabled {
     flex: 1;
 }
 
+.flex-container-row {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-primary);
+}
+
+.loader {
+    width: 1rem;
+    height: 1rem;
+    border: 0.3rem solid white;
+    border-bottom-color: transparent;
+    border-radius: 50%;
+    animation: rotation 1s linear infinite;
+}
+
+@keyframes rotation {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
 /* Additional styling for small screens, e.g. mobile phones */
 @media only screen and (max-width: 768px) {
 
