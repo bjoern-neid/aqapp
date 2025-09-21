@@ -588,4 +588,14 @@ select option:disabled {
     .view-content {
         width: 50vw;
     }
+
+    .expand-menu {
+        width: 70vw;
+        left: -70vw;
+    }
+
+    /* Must be re-defined here as it is otherwise overridden by the "expand-menu" above */
+    .expand-menu-open {
+        left: 0;
+    }
 }
