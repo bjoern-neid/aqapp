@@ -26,6 +26,7 @@ const config = {
           label: "Advanced",
           icon: "settings",
           items: [
+            "/esp",
             {
               type: "category",
               label: "Devices",
