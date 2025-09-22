@@ -29,6 +29,15 @@ const config = {
             "/esp",
             {
               type: "category",
+              label: "Notifications",
+              icon: "bell",
+              link: "/notification-targets",
+              items: [
+                "/notification-targets/telegram"
+              ]
+            },
+            {
+              type: "category",
               label: "Devices",
               icon: "monitor-cog",
               link: "/devices",
