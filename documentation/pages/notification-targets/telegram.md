@@ -25,6 +25,8 @@ The following attributes must be provided to set up a Telegram target:
 | Chat id   | The id of the chat to which the notifications shall be sent                                       |
 
 When saving a Telegram target the bot token and chat id are validated to ensure working credentials are provided.
+To test the notification target, use the notify action to send a message to the configured target.
+
 In addition, advanced options can be enabled if desired. Those include the following API parameters:
 
 - Business connection id

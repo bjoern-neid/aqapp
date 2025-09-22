@@ -8,19 +8,19 @@ The TDS sensor measures the water quality in parts per million.
 
 ## Attributes
 
-| Attribute                      | Description                                                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| ID                             | Unique ID of the device. No other device can have the same id on the respective ESP.                                                |
-| Name                           | Name for the device                                                                                                                 |
-| Pin number                     | I/O pin number to which the device is connected on the ESP                                                                          |
-| Calibration value              | Value that is multiplied with the measured TDS value. Can be manually set or calculated using the TDS sensor calibration action     |
-| Attenuation                    | Attenuation value used if the voltage the TDS sensor applies is outside the range of the ESP's range                                |
-| Resolution                     | Accuracy of the measured value in bits                                                                                              |
-| Temperature sensor             | DS18B20 master used to measure the water temperature for the calculation of the result value                                        |
-| DS18B20 node                   | DS18B20 node used to measure the water temperature for the calculation of the result value                                          |
-| Static temperature             | If no temperature sensor is available, a static temperature in degrees celsius can be used for the calculation of the result value. |
-| Preferred notification targets | Optional selection of notification targets to notify regarding the device. If unset, the ESP's default target is used.              |
-| Suppress notifications         | If set, no notifications regarding the device are sent                                                                              |
+| Attribute                      | Description                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ID                             | Unique ID of the device. No other device can have the same id on the respective ESP.                                                              |
+| Name                           | Name for the device                                                                                                                               |
+| Pin number                     | I/O pin number to which the device is connected on the ESP                                                                                        |
+| Calibration value              | Value that is multiplied with the measured TDS value. Can be manually set or calculated using the TDS sensor calibration action                   |
+| Attenuation                    | Attenuation value used if the voltage the TDS sensor applies is outside the range of the ESP's range                                              |
+| Resolution                     | Accuracy of the measured value in bits                                                                                                            |
+| Temperature sensor             | DS18B20 master used to measure the water temperature for the calculation of the result value                                                      |
+| DS18B20 node                   | DS18B20 node used to measure the water temperature for the calculation of the result value                                                        |
+| Static temperature             | If no temperature sensor is available, a static temperature in degrees celsius can be used for the calculation of the result value.               |
+| Preferred notification targets | Optional selection of [notification targets](/notification-targets.md) to notify regarding the device. If unset, the ESP's default target is used |
+| Suppress notifications         | If set, no notifications regarding the device are sent                                                                                            |
 
 ## Calibration
 
