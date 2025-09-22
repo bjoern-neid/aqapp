@@ -1,4 +1,55 @@
 ---
 title: "Quick Start Guide"
+sidebar_icon: workflow
 ---
 
+## Connecting to an AQServ Instance
+
+1. Connect your ESP32 to a power supply
+2. Connect the device running the app to the WiFi network `AQServ-default`. No password is required.
+3. Navigate to `My Devices` in the app
+4. Click `Connect to new device`
+5. Use the server search feature to discover the ESP
+Select it in the list shown after discovery
+If using the web version of the app, manually enter the known IP address of the ESP
+6. Check if the ESP with the given IP can be reached
+7. Upon saving the ESP you will be redirected to the WiFi setup
+8. Scan for available networks and select your home network from the list
+9. Enter the WiFi password and connect the ESP to the network
+
+## Configuring a Pump Connected to the ESP
+
+The configuration of devices is specific to the device type you want to connect.
+See the section [devices](/devices.md) for more details.
+All examples below use a single simple pump.
+
+1. Navigate to `Device Configuration` in the app
+2. Select the ESP connected in the previous step
+3. Add a new simple pump
+4. Choose an ID and name for the pump
+5. Select the GPIO pin number to which the pump is connected on the ESP32
+6. Set the throughput of the pump in milliliters and save the pump
+7. Upload the updated device configuration to the ESP
+
+## Running an Action
+
+1. Navigate to `Actions` in the app
+2. Select the connected ESP
+3. Select the simple pump amount action
+4. Select the pump configured in the previous step
+5. Choose an amount to pump in milliliters and run the action
+6. Observe the pump pumping
+
+## Creating an Automation Routine
+
+1. Navigate to `My Devices` in the app
+2. Click `Routines` next to the configured ESP
+3. Add a new routine
+4. Choose a name for the routine
+5. Choose a clock event as trigger to run the routine after a fixed time interval
+6. Choose a first trigger time a few minutes ahead of the current time
+7. Add a sequential action
+8. Configure a simple pump amount action as described in the previous step
+9. Save the routine
+10. Upload the updated routine config to the ESP
+11. Observe the pump starting to pump at the chosen first trigger time

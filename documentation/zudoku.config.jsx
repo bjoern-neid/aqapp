@@ -18,16 +18,42 @@ const config = {
           icon: "sparkles",
           items: [
             "/introduction",
+            "/quick-start",
+          ],
+        },
+        {
+          type: "category",
+          label: "Advanced",
+          icon: "settings",
+          items: [
             {
-              type: "link",
-              icon: "folder-cog",
-              badge: {
-                label: "New",
-                color: "purple",
-              },
-              label: "API Reference",
-              to: "/api",
-            },
+              type: "category",
+              label: "Devices",
+              icon: "monitor-cog",
+              link: "/devices",
+              items: [
+                {
+                  type: "category",
+                  label: "Sensors",
+                  icon: "thermometer",
+                  items: [
+                    "/devices/sensors/simple-sensor",
+                    "/devices/sensors/ds18b20",
+                    "/devices/sensors/tds-sensor"
+                  ],
+                },
+                {
+                  type: "category",
+                  label: "Actuators",
+                  icon: "flashlight",
+                  items: [
+                    "/devices/actuators/simple-pump",
+                  ],
+                },
+                "/devices/demultiplexer",
+              ]
+            }
+
           ],
         },
         {
