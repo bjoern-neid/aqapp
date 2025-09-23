@@ -32,5 +32,5 @@ To manually calibrate the sensor, follow these steps:
 2. Upload the new device configuration to the ESP
 3. Open the device configuration view and navigate to the new TDS sensor
 4. Open the calibration view
-5. Enter the value for the electrical conductivity and click `Calibrate`
+5. Enter the value for the electrical conductivity and click `calibrate`
 6. Upload the updated device configuration to the ESP

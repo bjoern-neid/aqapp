@@ -7,7 +7,7 @@ Those include device related events as well as manual notifications via the noti
 
 ## Configuring Notifications
 
-To configure notification targets for a given ESP, navigate to the `My Devices` view.
+To configure notification targets for a given ESP, navigate to the `my devices` view.
 Find the respective ESP and open the `notification targets`.
 You can load the notification configuration stored on the ESP which will overwrite any local changes.
 New targets can be added here.

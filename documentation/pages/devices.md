@@ -23,7 +23,7 @@ The usage of a [demultiplexer](/devices/demultiplexer.md) is not possible.
 
 ## Adding a New Device
 
-1. Navigate to `Device Configuration` in the app
+1. Navigate to `device configuration` in the app
 2. Select the ESP whose devices shall be configured
 3. [Optional] Load the configuration currently stored on the ESP.
 Note that this will delete any local changes which have not yet been uploaded.

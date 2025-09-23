@@ -7,8 +7,8 @@ sidebar_icon: workflow
 
 1. Connect your ESP32 to a power supply
 2. Connect the device running the app to the WiFi network `AQServ-default`. No password is required.
-3. Navigate to `My Devices` in the app
-4. Click `Connect to new device`
+3. Navigate to `my devices` in the app
+4. Click `connect to new device`
 5. Use the server search feature to discover the ESP
 Select it in the list shown after discovery
 If using the web version of the app, manually enter the known IP address of the ESP
@@ -23,7 +23,7 @@ The configuration of devices is specific to the device type you want to connect.
 See the section [devices](/devices.md) for more details.
 All examples below use a single simple pump.
 
-1. Navigate to `Device Configuration` in the app
+1. Navigate to `device configuration` in the app
 2. Select the ESP connected in the previous step
 3. Add a new simple pump
 4. Choose an ID and name for the pump
@@ -33,7 +33,7 @@ All examples below use a single simple pump.
 
 ## Running an Action
 
-1. Navigate to `Actions` in the app
+1. Navigate to `actions` in the app
 2. Select the connected ESP
 3. Select the simple pump amount action
 4. Select the pump configured in the previous step
@@ -42,8 +42,8 @@ All examples below use a single simple pump.
 
 ## Creating an Automation Routine
 
-1. Navigate to `My Devices` in the app
-2. Click `Routines` next to the configured ESP
+1. Navigate to `my devices` in the app
+2. Click `routines` next to the configured ESP
 3. Add a new routine
 4. Choose a name for the routine
 5. Choose a clock event as trigger to run the routine after a fixed time interval

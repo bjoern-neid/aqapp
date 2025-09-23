@@ -5,7 +5,7 @@ sidebar_icon: book-check
 
 This is the documentation for the AQApp which is part of the AQProject.
 The AQProject is an automation project for aquariums and other artificial environments.
-The AQApp provides a user interface to configure and interact with the `AQServ` applications running on an ESP32.
+The AQApp provides a user interface to configure and interact with the AQServ applications running on an ESP32.
 It is the recommended way to configure an aquarium automation project using the AQServ.
 
 ## Features
