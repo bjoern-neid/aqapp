@@ -46,7 +46,7 @@ All examples below use a single simple pump.
 2. Click `routines` next to the configured ESP
 3. Add a new routine
 4. Choose a name for the routine
-5. Choose a clock event as trigger to run the routine after a fixed time interval
+5. Choose a clock [event](/events.md) as trigger to run the routine after a fixed time interval
 6. Choose a first trigger time a few minutes ahead of the current time
 7. Add a sequential action
 8. Configure a simple pump amount action as described in the previous step

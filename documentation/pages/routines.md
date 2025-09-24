@@ -3,7 +3,7 @@ title: Routines
 sidebar_icon: workflow
 ---
 
-Routines allow to automatically run a set of actions when a trigger event occurs.
+Routines allow to automatically run a set of actions when a trigger [event](/events.md) occurs.
 This allows to run actions in fixed time intervals or after device-specific triggers.
 Example usages include automating the adding of fertilizer or sending periodic notifications about the water temperature and quality.
 
@@ -16,7 +16,7 @@ The routines view allows to add new routines for an ESP, modify existing ones an
 3. [Optional] Load the routine configuration currently stored on the ESP. Note that this will delete any local changes made to this ESP's routines.
 4. Add a new routine
 5. Give the routine a unique name
-6. Configure an event used to trigger the routine
+6. Configure an [event](/events.md) used to trigger the routine. Note that some events can only be added using the JSON editor.
 7. Add [actions](/actions.md) that shall run when the routine is triggered
 8. Save the routine
 
@@ -54,3 +54,17 @@ As the parallel action containers are processed one after another, all the actio
 In the given example the two simple pump amount actions are run one after another.
 Afterwards a parallel action container with two notify actions follows.
 Those are executed in parallel after the second simple pump amount action is finished.
+
+## JSON Editor
+
+Routines are stored on the ESP using the JSON format.
+It is possible to switch to a JSON text editor in the routines view.
+This is only recommended for advanced users.
+Please ensure to use valid attributes when using the editor.
+E.g. the existence of provided device ids is not validated here.
+
+Instead of editing the whole routine in the JSON editor, the routine's trigger event can be edited as JSON separately.
+This is useful as event types including event chaining (and, or, not) can not be configured using the graphical editor.
+Note that only the required attributes of the event must be set using the JSON editor.
+See [events](/events.md) for the required attributes for each event type.
+All other attributes must remain at their default value (usually null).

@@ -4,7 +4,7 @@ title: Simple Pump Until Event Action
 
 ## Overview
 
-This action lets the selected simple pump pump liquid until a specified event is triggered.
+This action lets the selected simple pump pump liquid until a specified [event](/events.md) is triggered.
 
 ## Prerequisites
 

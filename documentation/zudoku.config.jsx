@@ -29,28 +29,6 @@ const config = {
             "/esp",
             {
               type: "category",
-              label: "Actions",
-              icon: "check",
-              link: "/actions",
-              items: [
-                "/actions/simple-pump-amount-action",
-                "/actions/simple-pump-until-event-action",
-                "/actions/ds18b20-notify-temperature-action",
-                "/actions/tds-sensor-notify-value-action",
-                "/actions/notify-action",
-              ]
-            },
-            {
-              type: "category",
-              label: "Notifications",
-              icon: "bell",
-              link: "/notification-targets",
-              items: [
-                "/notification-targets/telegram"
-              ]
-            },
-            {
-              type: "category",
               label: "Devices",
               icon: "monitor-cog",
               link: "/devices",
@@ -75,7 +53,46 @@ const config = {
                 },
                 "/devices/demultiplexer",
               ]
-            }, "routines"
+            },
+            {
+              type: "category",
+              label: "Actions",
+              icon: "check",
+              link: "/actions",
+              items: [
+                "/actions/simple-pump-amount-action",
+                "/actions/simple-pump-until-event-action",
+                "/actions/ds18b20-notify-temperature-action",
+                "/actions/tds-sensor-notify-value-action",
+                "/actions/notify-action",
+              ]
+            },
+            {
+              type: "category",
+              label: "Events",
+              icon: "zap",
+              link: "/events",
+              items: [
+                "/events/clock-event",
+                "/events/ds18b20-temperature-event",
+                "/events/tds-sensor-value-event",
+                "/events/simple-sensor-high-event",
+                "/events/simple-sensor-low-event",
+                "/events/and-event",
+                "/events/or-event",
+                "/events/not-event",
+              ]
+            },
+            "routines",
+            {
+              type: "category",
+              label: "Notifications",
+              icon: "bell",
+              link: "/notification-targets",
+              items: [
+                "/notification-targets/telegram"
+              ]
+            },
           ],
         },
       ],

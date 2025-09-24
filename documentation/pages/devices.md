@@ -44,3 +44,12 @@ After finishing your changes, click the upload button in the device configuratio
 If the upload fails make sure that the ESP is reachable and no errors are shown for the configuration.
 
 Local changes to the device configuration can be discarded by loading the version present on the ESP.
+
+## JSON Editor
+
+The device configuration is stored on the ESP using the JSON format.
+It is possible to switch to a JSON text editor in the device configuration view.
+The main purpose of the JSON editor is to allow configuring device types which are not yet available in the app.
+For all other purposes it is recommended to use the graphical editor.
+Please ensure to use valid attributes when using the JSON editor.
+E.g. the existence of provided device ids is not validated here.
