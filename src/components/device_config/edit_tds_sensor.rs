@@ -19,6 +19,8 @@ use dioxus::prelude::*;
 use rust_i18n::t;
 use strum::IntoEnumIterator;
 
+const CALIBRATION_VALUE_MIN: f32 = 0.01;
+
 /// Renders a view containing input fields to edit a [SimpleSensor].
 /// * `esp_id` The id of the [Esp] the sensor belongs to.
 /// * `simple_sensor_id` The id of the sensor to be edited. To add a new sensor, [ADD_DEVICE_PATH] shall be passed.
@@ -86,6 +88,14 @@ fn render_view(
         Vec::new(),
         esp_id.clone(),
     );
+    let new_calibration_value = use_signal(|| tds_sensor_builder.calibration_value.clone());
+    let calibration_value_input_params = ValidatedNumberInputParameters::new(
+        t!("EditTdsSensor_CalibrationValue").to_string(),
+        new_calibration_value,
+    )
+    .required(false)
+    .min(CALIBRATION_VALUE_MIN)
+    .clone();
     let new_attenuation = use_signal(|| tds_sensor_builder.attenuation.clone());
     let new_resolution = use_signal(|| tds_sensor_builder.resolution.clone());
     let new_temperature_sensor_id = use_signal(|| tds_sensor_builder.temperature_sensor_id);
@@ -113,6 +123,7 @@ fn render_view(
         if let Some(pin_num) = (base_attributes_input_params.pin_parameters.pin_num)() {
             builder.pin_num(pin_num);
         }
+        builder.calibration_value = new_calibration_value();
         builder.attenuation = new_attenuation();
         builder.resolution = new_resolution();
         if use_static_temperature() {
@@ -179,6 +190,7 @@ fn render_view(
                 {render_errors(custom_errors())}
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
+                ValidatedNumberInput { parameters: calibration_value_input_params }
                 AttenuationSelect { attenuation_signal: new_attenuation }
                 ResolutionSelect { resolution_signal: new_resolution }
 
