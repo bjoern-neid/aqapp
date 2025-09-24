@@ -1,6 +1,6 @@
 ---
 title: "Quick Start Guide"
-sidebar_icon: workflow
+sidebar_icon: power
 ---
 
 ## Connecting to an AQServ Instance

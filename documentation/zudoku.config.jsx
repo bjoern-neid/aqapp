@@ -40,7 +40,6 @@ const config = {
                 "/actions/notify-action",
               ]
             },
-            "/devices/sensors/simple-sensor",
             {
               type: "category",
               label: "Notifications",
@@ -76,8 +75,7 @@ const config = {
                 },
                 "/devices/demultiplexer",
               ]
-            }
-
+            }, "routines"
           ],
         },
       ],
