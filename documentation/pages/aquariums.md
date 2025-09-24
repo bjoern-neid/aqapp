@@ -4,7 +4,7 @@ sidebar_icon: waves
 ---
 
 The app allows to configure aquariums with basic attributes like volume and temperature thresholds.
-This allows to show hints for the parameters when configuring related actions like the [notify temperature action](/actions/ds18b20-notify-temperature-action.md) or the [simple pump amount action](/actions/simple-pump-amount-action.md).
+This allows to show hints for the parameters when configuring related actions or events like [simple pump amount action](/actions/simple-pump-amount-action.md) and [DS18B20 temperature event](/events/ds18b20-temperature-event.md).
 Configuring aquariums is completely optional.
 All routine and action features can be used with only configuring respective ESP instances.
 

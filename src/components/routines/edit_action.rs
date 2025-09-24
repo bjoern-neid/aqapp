@@ -9,6 +9,7 @@ use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
+use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{EventInput, NotificationTargetsCheckboxSelect};
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
@@ -138,7 +139,10 @@ pub fn EditActionInput(
                 match new_action_type() {
                     ActionType::SimplePumpAmountAction => {
                         rsx! {
-                            SimplePumpAmountActionInput { amount_milliliters: new_simple_pump_amount_action_amount }
+                            SimplePumpAmountActionInput {
+                                amount_milliliters: new_simple_pump_amount_action_amount,
+                                esp_id: esp_id.clone(),
+                            }
                         }
                     }
                     ActionType::DS18B20NotifyTemperatureAction => {
@@ -390,7 +394,10 @@ fn get_identifiers_of_tds_sensors(devices: &Devices) -> Vec<(String, u16)> {
 
 /// Render input fields specific to [ActionType::SimplePumpAmountAction].
 #[component]
-fn SimplePumpAmountActionInput(amount_milliliters: Signal<Option<Milliliter>>) -> Element {
+fn SimplePumpAmountActionInput(
+    amount_milliliters: Signal<Option<Milliliter>>,
+    esp_id: String,
+) -> Element {
     let amount_input_params = ValidatedNumberInputParameters::new(
         t!("EditRoutine_AmountToPumpMilliliters").to_string(),
         amount_milliliters,
@@ -398,7 +405,10 @@ fn SimplePumpAmountActionInput(amount_milliliters: Signal<Option<Milliliter>>) -
     .data_testid("input-simple-pump-amount-action-amount")
     .clone();
 
+    let aquarium_hint_params = AquariumHintParameters::new(&esp_id).with_volume().clone();
+
     rsx! {
+        AquariumHints { parameters: aquarium_hint_params }
         ValidatedNumberInput { parameters: amount_input_params }
     }
 }

@@ -3,6 +3,7 @@
 use crate::components::commons::JsonEditor;
 use crate::components::error_handling::render_info_message;
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
+use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
 use aqlib::api_error::APIError;
 use aqlib::schemas::event::and_event::AndEvent;
@@ -580,6 +581,10 @@ fn DS128B20TemperatureEventInput(
     .data_testid("input-ds18b20-temperature-event-temperature-threshold")
     .clone();
 
+    let aquarium_hint_params = AquariumHintParameters::new(&esp_id)
+        .with_temperatures()
+        .clone();
+
     rsx! {
         TargetDeviceSelect {
             esp_id: esp_id.clone(),
@@ -594,6 +599,7 @@ fn DS128B20TemperatureEventInput(
             selected_node: node_name,
         }
         EventOperatorSelect { event_operator_signal: operator }
+        AquariumHints { parameters: aquarium_hint_params }
         ValidatedNumberInput { parameters: temperature_threshold_input_params }
         TimeoutInput { timeout }
     }

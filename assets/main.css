@@ -550,6 +550,10 @@ select option:disabled {
     animation: rotation 1s linear infinite;
 }
 
+.show-line-breaks {
+    white-space: pre-line;
+}
+
 @keyframes rotation {
     0% {
         transform: rotate(0deg);
