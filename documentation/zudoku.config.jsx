@@ -93,6 +93,7 @@ const config = {
                 "/notification-targets/telegram"
               ]
             },
+            "aquariums"
           ],
         },
       ],
