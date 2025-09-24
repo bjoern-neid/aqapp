@@ -7,6 +7,8 @@ use dioxus::signals::Readable;
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use std::collections::HashMap;
 
+const MAX_RECOMMENDED_TARGET_ID: u8 = 100;
+
 /// Initializes a persistent signal containing a map from [`Esp::id`] to the locally edited [NotificationTargets].
 /// To ensure the signal is available anywhere in the app using [use_context_provider], the function must be called in the root Dioxus component.
 /// It is not sufficient to retrieve the persistent signal via use_persistent anywhere it is needed.
@@ -200,4 +202,15 @@ pub fn is_notification_target_id_unique(
     }
     let existing_ids = get_existing_notification_target_ids(notification_targets);
     !existing_ids.contains(&id)
+}
+
+/// Returns the smallest unused notification target id for the given configuration
+pub fn get_suggested_notification_target_id(notification_targets: &NotificationTargets) -> u8 {
+    let existing_ids = get_existing_notification_target_ids(notification_targets);
+    for id in 0..MAX_RECOMMENDED_TARGET_ID + 1 {
+        if !existing_ids.contains(&id) {
+            return id;
+        }
+    }
+    0
 }

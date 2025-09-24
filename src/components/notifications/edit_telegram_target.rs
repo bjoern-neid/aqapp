@@ -6,7 +6,8 @@ use crate::backend::communication::notifications::{
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets, get_notification_targets_from_context,
-    is_notification_target_id_unique, save_notification_targets, TelegramTargetBuilder,
+    get_suggested_notification_target_id, is_notification_target_id_unique,
+    save_notification_targets, TelegramTargetBuilder,
 };
 use crate::components::commons::Checkbox;
 use crate::components::error_handling::{
@@ -94,8 +95,10 @@ fn render_view(
         use_signal(|| should_enable_advanced_options(&telegram_target_builder));
 
     let new_id = use_signal(|| telegram_target_builder.id);
+    let recommended_id = get_suggested_notification_target_id(&notification_targets_signal());
     let id_input_params =
         ValidatedNumberInputParameters::new(t!("EditTelegramTarget_Id").to_string(), new_id)
+            .initial_value(recommended_id)
             .data_testid("input-telegram-target-id")
             .clone();
     let new_bot_token = use_signal(|| telegram_target_builder.bot_token);
