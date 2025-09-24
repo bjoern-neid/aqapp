@@ -12,13 +12,16 @@ use crate::components::input_validation::{
 };
 use crate::components::NotificationTargetsCheckboxSelect;
 use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
+use aqlib::schemas::devices::Devices;
 use dioxus::dioxus_core::ElementId;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 const NO_PIN_SELECTED: u8 = u8::MAX;
 const NO_DEMULTIPLEXER_SELECTED: u16 = u16::MAX;
+const MAX_RECOMMENDED_DEVICE_ID: u16 = 1000;
 
 /// Represents a pin type on the ESP.
 #[derive(Clone, Copy, PartialEq)]
@@ -175,8 +178,10 @@ impl DemultiplexerParameters {
 #[component]
 pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Element {
     let device_configs_signal = get_device_configs_from_context();
+    let recommended_id = get_next_allowed_device_id(&parameters.esp_id, device_configs_signal);
     let id_input_params =
         ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), parameters.id)
+            .initial_value(recommended_id)
             .min(0)
             .step("1".to_string())
             .data_testid("input-device-id")
@@ -218,6 +223,22 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
         ValidatedNumberInput { parameters: id_input_params }
         ValidatedTextInput { parameters: name_input_params }
     }
+}
+
+/// Returns the smallest unused device id for the given ESP and device configuration
+fn get_next_allowed_device_id(
+    esp_id: &str,
+    device_configs_signal: Signal<HashMap<String, Devices>>,
+) -> u16 {
+    if let Some(devices) = get_device_config(esp_id, &device_configs_signal) {
+        let existing_ids = get_existing_device_ids(&devices);
+        for id in 0..MAX_RECOMMENDED_DEVICE_ID + 1 {
+            if !existing_ids.contains(&id) {
+                return id;
+            }
+        }
+    }
+    0
 }
 
 /// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.

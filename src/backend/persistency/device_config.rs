@@ -688,5 +688,13 @@ pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
         .demultiplexers
         .iter()
         .for_each(|demux| existing_ids.push(demux.id));
+    devices
+        .simple_sensors
+        .iter()
+        .for_each(|sensor| existing_ids.push(sensor.id));
+    devices
+        .tds_sensors
+        .iter()
+        .for_each(|sensor| existing_ids.push(sensor.id));
     existing_ids
 }

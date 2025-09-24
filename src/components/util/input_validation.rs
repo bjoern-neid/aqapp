@@ -113,6 +113,7 @@ where
     max: Option<T>,
     step: String,
     data_testid: Option<String>,
+    initial_value: Option<T>,
 }
 
 impl<T> ValidatedNumberInputParameters<T>
@@ -131,6 +132,7 @@ where
             max: None,
             step: "any".to_string(),
             data_testid: None,
+            initial_value: None,
         }
     }
 
@@ -152,6 +154,12 @@ where
         self
     }
 
+    // An initial value that is used for the input in case the value signal is [None].
+    pub fn initial_value(&mut self, initial: T) -> &mut Self {
+        self.initial_value = Some(initial);
+        self
+    }
+
     /// The step of which the input field value must be a multiple of. E.g. pass "1" to only allow whole numbers.
     pub fn step(&mut self, step: String) -> &mut Self {
         self.step = step;
@@ -169,13 +177,21 @@ where
 pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static>(
     parameters: ValidatedNumberInputParameters<T>,
 ) -> Element {
-    let initial_value = create_initial_value_number(parameters.valid_value);
+    let initial_value =
+        create_initial_value_number(parameters.valid_value, parameters.initial_value);
     let mut input_value = use_signal(|| initial_value);
+
+    // Set initial value to valid_value signal if provided
+    use_effect(move || {
+        if let Some(initial) = parameters.initial_value {
+            parameters.valid_value.set(Some(initial));
+        }
+    });
 
     // Update input field if valid_value changes
     use_effect(move || {
         (parameters.valid_value)();
-        let new_value = create_initial_value_number(parameters.valid_value);
+        let new_value = create_initial_value_number(parameters.valid_value, None);
         input_value.set(new_value);
     });
 
@@ -205,9 +221,13 @@ pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeVa
 fn create_initial_value_number<
     T: Num + Copy + ToString + FromStr + IntoAttributeValue + 'static,
 >(
-    initial_value: Signal<Option<T>>,
+    valid_value: Signal<Option<T>>,
+    initial_value: Option<T>,
 ) -> String {
-    initial_value().map(|v| v.to_string()).unwrap_or_default()
+    valid_value()
+        .map(|v| v.to_string())
+        .or(initial_value.map(|v| v.to_string()))
+        .unwrap_or_default()
 }
 
 /// Returns a [Vec<String>] containing all validation messages present in the given `errors`.
