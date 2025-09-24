@@ -9,8 +9,8 @@ use crate::components::commons::{Checkbox, CheckboxWithTestId};
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
 use crate::components::{
-    DS18B20NodeSelect, DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, DeviceType,
-    PinType, TargetDeviceSelect,
+    DS18B20NodeSelect, DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters,
+    DeviceNotificationSettings, DeviceType, NotificationSettings, PinType, TargetDeviceSelect,
 };
 use crate::Route;
 use aqlib::schemas::devices::tds_sensor::{Attenuation, Resolution, TDSSensor};
@@ -109,6 +109,12 @@ fn render_view(
     .data_testid("input-tds-sensor-static-temperature")
     .clone();
 
+    let notification_settings = DeviceNotificationSettings::new(
+        esp_id.clone(),
+        tds_sensor_builder.preferred_notification_target_ids,
+        tds_sensor_builder.suppress_notifications,
+    );
+
     let mut validate = move || {
         let mut errors: Vec<String> = Vec::new();
         if let Some(error) = (base_attributes_input_params.error)() {
@@ -150,6 +156,11 @@ fn render_view(
             builder.temperature_sensor_id = new_temperature_sensor_id();
             builder.temperature_sensor_node_name = new_temperature_sensor_node_name();
         }
+        builder.preferred_notification_target_ids(
+            (notification_settings.preferred_notification_targets)()
+        );
+        builder.suppress_notifications((notification_settings.suppress_notifications)());
+
         custom_errors.set(errors.clone());
         builder_signal.set(builder);
     };
@@ -215,6 +226,7 @@ fn render_view(
                     label: t!("EditTdsSensor_UseStaticTemperature").to_string(),
                     test_id: "checkbox-tds-sensor-use-static-temperature",
                 }
+                NotificationSettings { notification_settings }
 
                 button {
                     r#type: "submit",

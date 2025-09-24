@@ -289,6 +289,8 @@ pub struct SimpleSensorBuilder {
     pub id: Option<u16>,
     pub name: Option<String>,
     pub pin_num: Option<u8>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
 }
 
 impl SimpleSensorBuilder {
@@ -297,6 +299,8 @@ impl SimpleSensorBuilder {
             id: None,
             name: None,
             pin_num: None,
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 
@@ -305,6 +309,10 @@ impl SimpleSensorBuilder {
             id: Some(simple_sensor.id),
             name: Some(simple_sensor.name.clone()),
             pin_num: Some(simple_sensor.pin_num),
+            preferred_notification_target_ids: simple_sensor
+                .preferred_notification_target_ids
+                .clone(),
+            suppress_notifications: simple_sensor.suppress_notifications,
         }
     }
 
@@ -323,13 +331,26 @@ impl SimpleSensorBuilder {
         self
     }
 
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
     pub fn build(&mut self) -> SimpleSensor {
         SimpleSensor {
             id: self.id.unwrap_or_default(),
             name: self.name.clone().unwrap_or_default(),
             pin_num: self.pin_num.unwrap_or_default(),
-            preferred_notification_target_ids: Vec::new(),
-            suppress_notifications: false,
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }
@@ -347,6 +368,8 @@ pub struct TDSSensorBuilder {
     pub temperature_sensor_id: Option<u16>,
     pub temperature_sensor_node_name: Option<String>,
     pub static_temperature: Option<DegreesCelsius>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
 }
 
 impl TDSSensorBuilder {
@@ -362,6 +385,8 @@ impl TDSSensorBuilder {
             temperature_sensor_id: None,
             temperature_sensor_node_name: None,
             static_temperature: None,
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 
@@ -377,6 +402,8 @@ impl TDSSensorBuilder {
             temperature_sensor_id: tds_sensor.temperature_sensor_id,
             temperature_sensor_node_name: tds_sensor.temperature_sensor_node_name.clone(),
             static_temperature: tds_sensor.static_temperature,
+            preferred_notification_target_ids: tds_sensor.preferred_notification_target_ids.clone(),
+            suppress_notifications: tds_sensor.suppress_notifications,
         }
     }
 
@@ -433,6 +460,19 @@ impl TDSSensorBuilder {
         self
     }
 
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
     pub fn build(&mut self) -> TDSSensor {
         TDSSensor {
             id: self.id.unwrap_or_default(),
@@ -445,8 +485,8 @@ impl TDSSensorBuilder {
             temperature_sensor_id: self.temperature_sensor_id,
             temperature_sensor_node_name: self.temperature_sensor_node_name.clone(),
             static_temperature: self.static_temperature,
-            preferred_notification_target_ids: Vec::new(),
-            suppress_notifications: false,
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }

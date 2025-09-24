@@ -11,9 +11,8 @@ use crate::components::input_validation::{
     ValidatedTextInputParameters,
 };
 use crate::components::NotificationTargetsCheckboxSelect;
-use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::Devices;
-use dioxus::dioxus_core::ElementId;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
