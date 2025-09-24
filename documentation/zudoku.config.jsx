@@ -29,6 +29,20 @@ const config = {
             "/esp",
             {
               type: "category",
+              label: "Actions",
+              icon: "check",
+              link: "/actions",
+              items: [
+                "/actions/simple-pump-amount-action",
+                "/actions/simple-pump-until-event-action",
+                "/actions/ds18b20-notify-temperature-action",
+                "/actions/tds-sensor-notify-value-action",
+                "/actions/notify-action",
+              ]
+            },
+            "/devices/sensors/simple-sensor",
+            {
+              type: "category",
               label: "Notifications",
               icon: "bell",
               link: "/notification-targets",
