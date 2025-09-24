@@ -11,11 +11,9 @@ use std::any::type_name;
 /// * `label` - The label shown next to the checkbox.
 #[component]
 pub fn Checkbox(checked: Signal<bool>, label: String) -> Element {
-    CheckboxWithTestId(CheckboxWithTestIdProps {
-        checked,
-        label,
-        test_id: None,
-    })
+    rsx! {
+        CheckboxWithTestId { checked, label, test_id: None }
+    }
 }
 
 /// A component showing a simple checkbox.
