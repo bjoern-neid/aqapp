@@ -27,6 +27,7 @@ const MAX_RECOMMENDED_DEVICE_ID: u16 = 1000;
 pub enum PinType {
     Input,
     InputOutput,
+    ADC,
 }
 
 impl PinType {
@@ -43,6 +44,11 @@ impl PinType {
                 vec![
                     0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32,
                     33,
+                ]
+            }
+            PinType::ADC => {
+                vec![
+                    0, 2, 4, 12, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39,
                 ]
             }
         }
@@ -427,7 +433,14 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
 /// Render a select which allows selecting a GPIO pin which has a type compatible with `PinParameters::required_pin_type`.
 #[component]
 pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
-    let initially_selected_pin = (parameters.pin_num)().unwrap_or(NO_PIN_SELECTED);
+    let initially_selected_pin = get_initially_selected_pin(&parameters);
+
+    // Unset pin if it can not be selected
+    use_effect(move || {
+        if initially_selected_pin == NO_PIN_SELECTED {
+            parameters.pin_num.set(None);
+        }
+    });
 
     rsx! {
         label { class: "input-label", {label} }
@@ -471,6 +484,19 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
             }
         }
     }
+}
+
+fn get_initially_selected_pin(parameters: &PinParameters) -> u8 {
+    if let Some(pin) = (parameters.pin_num)() {
+        if parameters
+            .required_pin_type
+            .get_matching_pins()
+            .contains(&pin)
+        {
+            return pin;
+        }
+    }
+    NO_PIN_SELECTED
 }
 
 /// Contains values and signals to edit the notification settings of a device.

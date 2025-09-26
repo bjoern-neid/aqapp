@@ -82,7 +82,7 @@ fn render_view(
         tds_sensor_builder.id,
         tds_sensor_builder.name,
         tds_sensor_builder.pin_num,
-        PinType::InputOutput,
+        PinType::ADC,
         None,
         None,
         Vec::new(),
