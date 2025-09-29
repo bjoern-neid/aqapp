@@ -256,8 +256,10 @@ body {
     display: flex;
     flex-direction: column;
     gap: var(--gap-primary);
-    width: 25vw;
+    width: 30vw;
     max-width: 100%;
+    /* Include padding in width */
+    box-sizing: border-box;
 }
 
 .form-content {
@@ -468,8 +470,9 @@ select option:disabled {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 25vw;
+    width: 30vw;
     margin: auto;
+    box-sizing: border-box;
 }
 
 .info-banner-container img {
