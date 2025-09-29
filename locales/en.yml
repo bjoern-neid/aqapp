@@ -35,7 +35,9 @@ DeviceConfig_Ds18b20Nodes: "Nodes"
 DeviceConfig_LoadConfigFromEsp: "Load config from ESP"
 DeviceConfig_UploadToESP: "Upload config to ESP"
 DeviceConfig_UploadingConfig: "Uploading device config..."
-DeviceConfig_ErrorUploadingToESP: "The config could not be uploaded to the ESP. Please make sure the ESP is available. See the following error for further information: %{error}"
+DeviceConfig_ErrorUploadingToESP: |
+  The config could not be uploaded to the ESP. Please make sure the ESP is available. See the following error for further information:
+  %{error}
 DeviceConfig_AddDevice: "Add new"
 DeviceConfig_TemperatureSensors: "Temperature sensors:"
 DeviceConfig_Demultiplexers: "Demultiplexers"
@@ -89,9 +91,11 @@ EditDevice_FoundDevices: "Discovered devices"
 EditDevice_LabelSelectDevice: "-- Select discovered device --"
 EditDevice_SearchingForDevices: "Searching for devices..."
 EditDevice_SavingDevice: "Saving device..."
-EditDevice_ErrorSettingEspName: "The ESP's name could not be set. Make sure the ESP is available on the network. See the following error: %{error}"
+EditDevice_ErrorSettingEspName: |
+  The ESP was added to your devices but its name could not be set. Make sure the ESP is available on the network. See the following error:
+  %{error}
 EditDevice_EspConfiguration: "ESP configuration"
-EditEspDevice_ErrorNoDeviceConfigForEspFound: "A device config for an ESP with the id %{id} can not be found. Please select the ESP in the device config view first."
+EditEspDevice_ErrorNoDeviceConfigForEspFound: "An ESP with the id %{id} can not be found."
 EditEspDevice_NoDeviceWithIdExistsForEspWithId: "No %{device_type} with id %{device_id} exists for the ESP with id %{esp_id}."
 EditEspDevice_SimplePump: "simple pump"
 EditEspDevice_TemperatureSensor: "temperature sensor"
@@ -171,7 +175,9 @@ EditRoutine_NotifySource: "Source"
 EditRoutine_NotifyNotificationTargetIds: "Notification target ids"
 EditRoutine_SwitchToJsonEditor: "Switch to JSON editor"
 EditRoutine_SwitchToGraphicalEditor: "Submit"
-EditRoutine_ErrorParsingRoutineAsString: "The routine could not be parsed to a textual format. See the following error: %{message}"
+EditRoutine_ErrorParsingRoutineAsString: |
+  The routine could not be parsed to a textual format. See the following error:
+  %{message}
 EditRoutine_DiscardChanges: "Discard"
 EditRoutine_Event: "Event"
 EditRoutine_ErrorEventNotValid: "A valid event must be configured for the routine"
@@ -209,7 +215,9 @@ Esp_StatusUnknown: "Unknown"
 Esp_StatusChecking: "Checking..."
 Esp_StatusAvailable: "Available"
 Esp_StatusUnavailable: "Unavailable"
-JsonEditor_ErrorJsonCanNotBeConvertedToType: "The given JSON can not be converted to a %{type_name}: %{message}"
+JsonEditor_ErrorJsonCanNotBeConvertedToType: |
+  The given JSON can not be converted to a %{type_name}:
+  %{message}
 LoadConfig_ErrorNoEspSelected: "Please select a device to upload the config to"
 LoadConfig_LoadConfigFile: "Load device configuration file"
 Main_UnexpectedError: "An unexpected error has occurred. Please try again."
