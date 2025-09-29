@@ -6,6 +6,7 @@ use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     get_esps_from_context, get_esps_not_mapped_to_other_aquariums,
 };
+use crate::backend::persistency::global_signals::get_info_banner_parameters;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{Checkbox, CheckboxWithTestId};
 use crate::components::error_handling::render_errors;
@@ -48,6 +49,9 @@ pub fn EditAquariumView(id: String) -> Element {
 fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     let esps_signal = get_esps_from_context();
     let mut aquarium_builder_signal = use_signal(|| aquarium_builder.clone());
+    let initial_volume = aquarium_builder.volume_liters;
+    let initial_min_temp = aquarium_builder.min_temp_c;
+    let initial_max_temp = aquarium_builder.max_temp_c;
 
     let new_name: Signal<Option<String>> = use_signal(|| Some(aquarium_builder.name));
     let name_input_params =
@@ -156,6 +160,28 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
         }
     };
 
+    let show_values_changed_info_banner = move || {
+        if initial_volume.is_some() && initial_min_temp.is_some() && initial_max_temp.is_some() {
+            let mut relevant_value_changed = false;
+            if initial_volume != new_volume() {
+                relevant_value_changed = true;
+            }
+            if initial_min_temp != min_temp() {
+                relevant_value_changed = true;
+            }
+            if initial_max_temp != max_temp() {
+                relevant_value_changed = true;
+            }
+            if relevant_value_changed {
+                let mut banner_params = get_info_banner_parameters();
+                let mut current_params = banner_params();
+                current_params.text =
+                    Some(t!("EditAquarium_AquariumAttributesChangedAdaptRoutines").to_string());
+                banner_params.set(current_params);
+            }
+        }
+    };
+
     let esps_rendered =
         get_esps_not_mapped_to_other_aquariums(aquarium_builder_signal().id, esps_signal)
             .into_iter()
@@ -195,11 +221,12 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
 
             form {
                 class: "view-content form-content",
-                onsubmit: move |_vent| {
+                onsubmit: move |_event| {
                     if validate_input() {
                         save_aquarium(&aquarium_builder_signal().build());
                         dioxus::logger::tracing::info!("{:?}", & aquarium_builder_signal().build());
                         router.push(Route::AquariumsView);
+                        show_values_changed_info_banner();
                     }
                 },
                 label { class: "view-heading-label", {t!("EditAquarium_AquariumConfiguration")} }

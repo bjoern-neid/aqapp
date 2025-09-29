@@ -464,6 +464,18 @@ select option:disabled {
     background-color: var(--color-success);
 }
 
+.info-banner-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 25vw;
+    margin: auto;
+}
+
+.info-banner-container img {
+    height: 5vh;
+}
+
 .input-validation-error {
     color: red
 }
@@ -575,6 +587,10 @@ select option:disabled {
         width: 80vw;
     }
 
+    .info-banner-container {
+        width: 80vw;
+    }
+
     .expand-menu {
         width: 90vw;
         left: -90vw;
@@ -590,6 +606,10 @@ select option:disabled {
 /* Additional styling for medium screens, e.g. desktop window in splitscreen */
 @media only screen and (min-width: 769px) and (max-width: 1200px) {
     .view-content {
+        width: 50vw;
+    }
+
+    .info-banner-container {
         width: 50vw;
     }
 
