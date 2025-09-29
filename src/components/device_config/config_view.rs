@@ -163,7 +163,6 @@ fn render_view(esp_id: String) -> Element {
                             {t!("DeviceConfig_LoadConfigFromEsp")}
                         }
                         {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
-                        {render_request_result(upload_config_result)}
                         button {
                             class: "button button-small primary-button",
                             r#type: "button",
@@ -186,6 +185,7 @@ fn render_view(esp_id: String) -> Element {
                                 t!("DeviceConfig_UploadingConfig").as_ref(),
                             )
                         }
+                        {render_request_result(upload_config_result)}
                         button {
                             class: "button primary-button",
                             onclick: upload_config_to_esp,
