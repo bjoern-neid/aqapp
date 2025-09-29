@@ -41,6 +41,13 @@ All parallel action containers are run one after another.
 The actions inside such a container run in parallel.
 For clarification, see the examples below
 
+## Avoiding Performance Issues
+
+The ESP32 has limited RAM.
+To avoid too many routine threads taking up space it is recommended to limit the number of routines configured for a single ESP.
+There should not be multiple routines with the same trigger events.
+Instead, create a single routine with the desired trigger and add all the desired actions.
+
 ### Example: Routine With All Actions Running Sequentially
 
 When adding only sequential actions to a routine there will be as many parallel action containers as there are actions.

@@ -12,7 +12,7 @@ The TDS sensor measures the water quality in parts per million.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ID                             | Unique ID of the device. No other device can have the same id on the respective ESP.                                                              |
 | Name                           | Name for the device                                                                                                                               |
-| Pin number                     | I/O pin number to which the device is connected on the ESP                                                                                        |
+| Pin number                     | Analog I/O pin number to which the device is connected on the ESP                                                                                 |
 | Calibration value              | Value that is multiplied with the measured TDS value. Can be manually set or calculated using the TDS sensor calibration action                   |
 | Attenuation                    | Attenuation value used if the voltage the TDS sensor applies is outside the range of the ESP's range                                              |
 | Resolution                     | Accuracy of the measured value in bits                                                                                                            |
@@ -32,5 +32,5 @@ To manually calibrate the sensor, follow these steps:
 2. Upload the new device configuration to the ESP
 3. Open the device configuration view and navigate to the new TDS sensor
 4. Open the calibration view
-5. Enter the value for the electrical conductivity and click `calibrate`
+5. Enter the value for the electrical conductivity or the TDS value which can be found on the bottle of the calibration solution and click `calibrate`
 6. Upload the updated device configuration to the ESP
