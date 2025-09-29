@@ -2,6 +2,7 @@
 :root {
     --color-primary-blue: #5e81f4;
     --color-success: #2fa833;
+    --color-page-background: #303030;
     --gap-primary: 1rem;
 }
 
@@ -9,7 +10,7 @@ body {
     justify-content: center;
     align-items: center;
     height: 100vh;
-    background-color: #303030;
+    background-color: var(--color-page-background);
     background-image: linear-gradient(45deg, #303030 25%, #383838 25%, #383838 50%, #303030 50%, #303030 75%, #383838 75%, #383838);
     background-size: 10px 10px;
     /* Das Muster */
@@ -154,8 +155,18 @@ body {
     max-width: 90%;
 }
 
+/* Background which disables all content except for elements with a higher z-index like the expand menu or user prompts */
+.priority-background {
+    position: fixed;
+    height: 100vh;
+    width: 100vw;
+    z-index: 90;
+    background-color: var(--color-page-background);
+    opacity: 0.5;
+}
+
 .expand-menu {
-    position: absolute;
+    position: fixed;
     height: 100%;
     width: 30vw;
     left: -30vw;
@@ -167,10 +178,11 @@ body {
     display: flex;
     flex-direction: column;
     gap: var(--gap-primary);
-    background-color: #303030;
+    /* Das Muster */
     background-image: linear-gradient(45deg, #303030 25%, #383838 25%, #383838 50%, #303030 50%, #303030 75%, #383838 75%, #383838);
     background-size: 10px 10px;
-    /* Das Muster */
+    /* Scrollable if necessary */
+    overflow: auto;
 }
 
 .expand-menu-open {

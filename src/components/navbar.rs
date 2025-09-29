@@ -77,6 +77,9 @@ pub fn NavBar() -> Element {
                 Link { class: "navbar-item", to: Route::MenuView, id: "home", "〽️" }
             }
         }
+        if navbar_expanded() {
+            div { class: "priority-background" }
+        }
         div { class: if navbar_expanded() { "expand-menu expand-menu-open" } else { "expand-menu" },
             div { class: "navbar navbar-items",
                 img {
@@ -87,7 +90,6 @@ pub fn NavBar() -> Element {
                     },
                 }
             }
-
             button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")} }
             button { onclick: devices, class: "button menu-button navbar-item",
                 {t!("Navbar_MyDevices")}
