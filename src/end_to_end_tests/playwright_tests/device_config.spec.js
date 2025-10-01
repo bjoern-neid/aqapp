@@ -132,10 +132,10 @@ test('edit TDS sensor', async ({ page }) => {
     await page.getByTestId('input-device-id').fill('3');
     await page.getByTestId('input-device-name').click();
     await page.getByTestId('input-device-name').fill('TDS_Sensor1');
-    await page.getByTestId('select-pin-num').selectOption('5');
+    await page.getByTestId('select-pin-num').selectOption('15');
     await page.getByTestId('select-tds-sensor-attenuation').selectOption('DB2_5');
     await page.getByTestId('select-tds-sensor-resolution').selectOption('R10');
-    await page.getByTestId('select-target-device').selectOption('2');
+    await page.getByTestId('select-target-device').selectOption('1');
     await page.getByTestId('select-ds18b20-node').selectOption('TempSensorNode1');
     await page.getByTestId('button-save-tds-sensor').click();
     await expect(page.getByTestId('table-tds-sensors')).toContainText('TDS_Sensor1');
@@ -144,10 +144,10 @@ test('edit TDS sensor', async ({ page }) => {
     await page.getByTestId('button-edit-tds-sensor').click();
     await expect(page.getByTestId('input-device-id')).toHaveValue('3');
     await expect(page.getByTestId('input-device-name')).toHaveValue('TDS_Sensor1');
-    await expect(page.getByTestId('select-pin-num')).toHaveValue('5');
+    await expect(page.getByTestId('select-pin-num')).toHaveValue('15');
     await expect(page.getByTestId('select-tds-sensor-attenuation')).toHaveValue('DB2_5');
     await expect(page.getByTestId('select-tds-sensor-resolution')).toHaveValue('R10');
-    await expect(page.getByTestId('select-target-device')).toHaveValue('2');
+    await expect(page.getByTestId('select-target-device')).toHaveValue('1');
     await expect(page.getByTestId('select-ds18b20-node')).toHaveValue('TempSensorNode1');
     await expect(page.getByTestId('checkbox-tds-sensor-use-static-temperature')).not.toBeChecked();
 
@@ -181,13 +181,13 @@ test('edit demultiplexer', async ({ page }) => {
     await page.getByTestId('input-device-name').click();
     await page.getByTestId('input-device-name').fill('Demux1');
     await page.getByTestId('select-pin-num').nth(1).selectOption('5');
-    await page.getByTestId('select-pin-num').nth(2).selectOption('12');
-    await page.getByTestId('button-demultiplexer-add-select-pin').click();
-    await page.getByTestId('select-pin-num').nth(2).selectOption('13');
-    await page.getByTestId('button-demultiplexer-add-select-pin').click();
-    await page.getByTestId('select-pin-num').nth(2).selectOption('14');
-    await page.getByTestId('button-demultiplexer-add-select-pin').click();
     await page.getByTestId('select-pin-num').nth(2).selectOption('15');
+    await page.getByTestId('button-demultiplexer-add-select-pin').click();
+    await page.getByTestId('select-pin-num').nth(2).selectOption('16');
+    await page.getByTestId('button-demultiplexer-add-select-pin').click();
+    await page.getByTestId('select-pin-num').nth(2).selectOption('17');
+    await page.getByTestId('button-demultiplexer-add-select-pin').click();
+    await page.getByTestId('select-pin-num').nth(2).selectOption('18');
     await page.getByTestId('button-demultiplexer-add-select-pin').click();
     await page.getByRole('row', { name: '15 Remove' }).getByTestId('button-demultiplexer-remove-select-pin').click();
     await page.getByTestId('button-demultiplexer-save').click();
@@ -199,10 +199,10 @@ test('edit demultiplexer', async ({ page }) => {
     await expect(page.getByTestId('input-device-name')).toHaveValue('Demux1');
     await expect(page.getByTestId('select-pin-num').first()).toHaveValue('255');
     await expect(page.getByTestId('select-pin-num').nth(1)).toHaveValue('5');
-    await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('12');
-    await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('13');
-    await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('14');
     await expect(page.getByTestId('table-demultiplexer-select-pins')).not.toContainText('15');
+    await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('16');
+    await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('17');
+    await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('18');
     await page.getByTestId('button-demultiplexer-save').click();
 
     // Add simple pump using the demultiplexer
@@ -286,13 +286,13 @@ test('demultiplexer pin numbers validation', async ({ page }) => {
 
     // Less than 2 select pins specified
     await page.getByTestId('select-pin-num').nth(1).selectOption('5');
-    await page.getByTestId('select-pin-num').nth(2).selectOption('12');
+    await page.getByTestId('select-pin-num').nth(2).selectOption('15');
     await page.getByTestId('button-demultiplexer-add-select-pin').click();
     await page.getByTestId('button-demultiplexer-save').click();
     await expect(page.getByTestId('message-error')).toBeVisible();
 
     // Valid pins selected
-    await page.getByTestId('select-pin-num').nth(2).selectOption('13');
+    await page.getByTestId('select-pin-num').nth(2).selectOption('16');
     await page.getByTestId('button-demultiplexer-add-select-pin').click();
     await page.getByTestId('button-demultiplexer-save').click();
     await expect(page.getByTestId('message-error')).not.toBeVisible();

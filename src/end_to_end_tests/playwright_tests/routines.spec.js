@@ -16,13 +16,13 @@ test('create routine', async ({ page }) => {
   await page.getByTestId('input-datetime').click();
   await page.getByTestId('input-datetime').fill('2025-01-01T13:00');
   await page.getByTestId('button-add-sequential-action').click();
-  await page.getByTestId('select-target-device').selectOption('1');
+  await page.getByTestId('select-target-device').selectOption('0');
   await page.getByTestId('input-simple-pump-amount-action-amount').click();
   await page.getByTestId('input-simple-pump-amount-action-amount').fill('20');
   await page.getByTestId('button-routine-submit-action').click();
   await page.getByTestId('button-add-parallel-action').click();
   await page.getByTestId('select-action-type').selectOption('DS18B20NotifyTemperatureAction');
-  await page.getByTestId('select-target-device').selectOption('2');
+  await page.getByTestId('select-target-device').selectOption('1');
   await page.getByTestId('select-ds18b20-node').selectOption('TempSensorNode1');
   await page.getByTestId('button-routine-submit-action').click();
   await page.getByTestId('button-save-routine').click();
