@@ -2,7 +2,8 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config, SimplePumpBuilder,
+    get_device_config_or_default, get_device_configs_from_context, save_device_config,
+    SimplePumpBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
@@ -29,35 +30,27 @@ pub fn EditSimplePumpView(esp_id: String, simple_pump_id: String) -> Element {
         return render_load_screen();
     }
     let mut saved_configs = get_device_configs_from_context();
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => {
-            if simple_pump_id == ADD_DEVICE_PATH {
-                return render_view(esp_id, simple_pump_id, SimplePumpBuilder::new(), devices);
-            }
-            match get_simple_pump(&simple_pump_id, &devices) {
-                Some(simple_pump) => {
-                    return render_view(
-                        esp_id,
-                        simple_pump_id,
-                        SimplePumpBuilder::from(&simple_pump),
-                        devices,
-                    );
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditEspDevice_SimplePump"),
-                        device_id = simple_pump_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    if simple_pump_id == ADD_DEVICE_PATH {
+        return render_view(esp_id, simple_pump_id, SimplePumpBuilder::new(), devices);
+    }
+    match get_simple_pump(&simple_pump_id, &devices) {
+        Some(simple_pump) => {
+            return render_view(
+                esp_id,
+                simple_pump_id,
+                SimplePumpBuilder::from(&simple_pump),
+                devices,
+            );
         }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_SimplePump"),
+                device_id = simple_pump_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }

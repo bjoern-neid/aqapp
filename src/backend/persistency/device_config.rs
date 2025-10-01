@@ -31,21 +31,21 @@ pub fn get_device_configs_from_context() -> Signal<HashMap<String, Devices>> {
     use_context::<Signal<HashMap<String, Devices>>>()
 }
 
-/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
-pub fn get_device_config(
+/// Returns the persisted [Devices] for the given ESP id or an empty default device configuration if no config was persisted for the ESP yet.
+pub fn get_device_config_or_default(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
-) -> Option<Devices> {
-    signal().get(esp_id).cloned()
+) -> Devices {
+    signal().get(esp_id).cloned().unwrap_or_default()
 }
 
-/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
-/// In contrast to [`get_device_config`] calling this method does not subscribe to the given [Signal].
-pub fn get_device_config_without_subscribing(
+/// Returns the persisted [Devices] for the given ESP id or an empty default device configuration if no config was persisted for the ESP yet.
+/// In contrast to [`get_device_config_or_default`] calling this method does not subscribe to the given [Signal].
+pub fn get_device_config_or_default_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
-) -> Option<Devices> {
-    signal.peek().get(esp_id).cloned()
+) -> Devices {
+    signal.peek().get(esp_id).cloned().unwrap_or_default()
 }
 
 /// Persist the given device config for the given ESP.
@@ -658,11 +658,7 @@ pub fn replace_ds18b20_master(
     old_id: Option<u16>,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) {
-    let device_config_option = get_device_config(esp_id, signal);
-    if device_config_option.is_none() {
-        return;
-    }
-    let mut device_config = device_config_option.unwrap();
+    let mut device_config = get_device_config_or_default(esp_id, signal);
 
     if let Some(id) = old_id {
         let old_sensor_index = device_config

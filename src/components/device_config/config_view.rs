@@ -2,8 +2,8 @@
 
 use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_config_without_subscribing, get_device_configs_from_context,
-    save_device_config,
+    get_device_config_or_default, get_device_config_or_default_without_subscribing,
+    get_device_configs_from_context, save_device_config,
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -51,8 +51,8 @@ fn render_view(esp_id: String) -> Element {
         errors.set(Vec::new());
         match selected_esp() {
             Some(esp) => {
-                let saved_config = get_device_config(&esp.id, &saved_configs);
-                current_config.set(saved_config);
+                let saved_config = get_device_config_or_default(&esp.id, &saved_configs);
+                current_config.set(Some(saved_config));
             }
             None => {
                 current_config.set(None);

@@ -5,8 +5,8 @@ use crate::backend::communication::configuration::{
     get_config_devices, get_config_devices_with_discovered_ds18b20_nodes,
 };
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
-    save_device_config,
+    get_device_config_or_default, get_device_configs_from_context, get_ds18b20_master,
+    remove_ds18b20_node, save_device_config,
 };
 use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -30,25 +30,19 @@ pub fn DS18B20NodesView(esp_id: String, temp_sensor_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => match get_ds18b20_master(&temp_sensor_id, &devices) {
-            Some(sensor) => {
-                return render_view(esp_id, sensor);
-            }
-            None => {
-                let error_msg = t!(
-                    "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                    device_type = t!("EditEspDevice_TemperatureSensor"),
-                    device_id = temp_sensor_id,
-                    esp_id = esp_id
-                )
-                .to_string();
-                return render_error_view(error_msg);
-            }
-        },
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    match get_ds18b20_master(&temp_sensor_id, &devices) {
+        Some(sensor) => {
+            return render_view(esp_id, sensor);
+        }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_TemperatureSensor"),
+                device_id = temp_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }
@@ -79,7 +73,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     use_effect(move || {
-        let devices = get_device_config(&esp_id, &device_configs_signal).unwrap();
+        let devices = get_device_config_or_default(&esp_id, &device_configs_signal);
         let ds18b20_master = get_ds18b20_master(&ds18b20_master.id.to_string(), &devices).unwrap();
         sensor_signal.set(ds18b20_master.clone());
     });

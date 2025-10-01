@@ -2,7 +2,8 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config, SimpleSensorBuilder,
+    get_device_config_or_default, get_device_configs_from_context, save_device_config,
+    SimpleSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
@@ -25,40 +26,32 @@ pub fn EditSimpleSensorView(esp_id: String, simple_sensor_id: String) -> Element
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => {
-            if simple_sensor_id == ADD_DEVICE_PATH {
-                return render_view(
-                    esp_id,
-                    simple_sensor_id,
-                    SimpleSensorBuilder::new(),
-                    devices,
-                );
-            }
-            match get_simple_sensor(&simple_sensor_id, &devices) {
-                Some(simple_sensor) => {
-                    return render_view(
-                        esp_id,
-                        simple_sensor_id,
-                        SimpleSensorBuilder::from(&simple_sensor),
-                        devices,
-                    );
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditEspDevice_SimpleSensor"),
-                        device_id = simple_sensor_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    if simple_sensor_id == ADD_DEVICE_PATH {
+        return render_view(
+            esp_id,
+            simple_sensor_id,
+            SimpleSensorBuilder::new(),
+            devices,
+        );
+    }
+    match get_simple_sensor(&simple_sensor_id, &devices) {
+        Some(simple_sensor) => {
+            return render_view(
+                esp_id,
+                simple_sensor_id,
+                SimpleSensorBuilder::from(&simple_sensor),
+                devices,
+            );
         }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_SimpleSensor"),
+                device_id = simple_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }

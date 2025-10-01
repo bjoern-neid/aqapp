@@ -2,7 +2,7 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_pins_occupied_by_any_device,
+    get_device_config_or_default, get_device_configs_from_context, get_pins_occupied_by_any_device,
     save_device_config, DemultiplexerBuilder, DemultiplexerPinConfig,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -26,40 +26,32 @@ pub fn EditDemultiplexerView(esp_id: String, demultiplexer_id: String) -> Elemen
         return render_load_screen();
     }
     let saved_configs = get_device_configs_from_context();
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => {
-            if demultiplexer_id == ADD_DEVICE_PATH {
-                return render_view(
-                    esp_id,
-                    demultiplexer_id,
-                    DemultiplexerBuilder::new(),
-                    devices,
-                );
-            }
-            match get_demultiplexer(&demultiplexer_id, &devices) {
-                Some(sensor) => {
-                    return render_view(
-                        esp_id,
-                        demultiplexer_id,
-                        DemultiplexerBuilder::from(&sensor),
-                        devices,
-                    );
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditEspDevice_Demultiplexer"),
-                        device_id = demultiplexer_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    if demultiplexer_id == ADD_DEVICE_PATH {
+        return render_view(
+            esp_id,
+            demultiplexer_id,
+            DemultiplexerBuilder::new(),
+            devices,
+        );
+    }
+    match get_demultiplexer(&demultiplexer_id, &devices) {
+        Some(sensor) => {
+            return render_view(
+                esp_id,
+                demultiplexer_id,
+                DemultiplexerBuilder::from(&sensor),
+                devices,
+            );
         }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_Demultiplexer"),
+                device_id = demultiplexer_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }

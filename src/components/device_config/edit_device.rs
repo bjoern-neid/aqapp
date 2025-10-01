@@ -2,7 +2,7 @@
 
 use crate::backend::calculations::device_config::get_max_output_num;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_existing_device_ids,
+    get_device_config_or_default, get_device_configs_from_context, get_existing_device_ids,
     get_pins_occupied_by_demultiplexers,
 };
 use crate::components::commons::Checkbox;
@@ -209,15 +209,16 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
             }
         }
 
-        if let Some(devices) = get_device_config(&parameters.esp_id, &device_configs_signal) {
-            let existing_ids = get_existing_device_ids(&devices);
-            if existing_ids.contains(&current_id) {
-                parameters.error.set(Some(
-                    t!("EditEspDevice_ErrorIdAlreadyExists", id = current_id).to_string(),
-                ));
-                return;
-            }
+        let devices = get_device_config_or_default(&parameters.esp_id, &device_configs_signal);
+
+        let existing_ids = get_existing_device_ids(&devices);
+        if existing_ids.contains(&current_id) {
+            parameters.error.set(Some(
+                t!("EditEspDevice_ErrorIdAlreadyExists", id = current_id).to_string(),
+            ));
+            return;
         }
+
         parameters.error.set(None);
     });
 
@@ -232,12 +233,11 @@ fn get_next_allowed_device_id(
     esp_id: &str,
     device_configs_signal: Signal<HashMap<String, Devices>>,
 ) -> u16 {
-    if let Some(devices) = get_device_config(esp_id, &device_configs_signal) {
-        let existing_ids = get_existing_device_ids(&devices);
-        for id in 0..MAX_RECOMMENDED_DEVICE_ID + 1 {
-            if !existing_ids.contains(&id) {
-                return id;
-            }
+    let devices = get_device_config_or_default(esp_id, &device_configs_signal);
+    let existing_ids = get_existing_device_ids(&devices);
+    for id in 0..MAX_RECOMMENDED_DEVICE_ID + 1 {
+        if !existing_ids.contains(&id) {
+            return id;
         }
     }
     0

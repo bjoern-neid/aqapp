@@ -2,7 +2,7 @@
 
 use crate::backend::error_handling::InternalError;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_ds18b20_master,
+    get_device_config_or_default, get_device_configs_from_context, get_ds18b20_master,
 };
 use crate::backend::persistency::routine::validate_action;
 use crate::components::input_validation::{
@@ -13,6 +13,7 @@ use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{EventInput, NotificationTargetsCheckboxSelect};
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::devices::ds18b20::DS18B20Node;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::Event;
@@ -231,23 +232,11 @@ pub fn TargetDeviceSelect(
     let initially_selected_target_id = selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
-    let device_config = get_device_config(&esp_id, &device_configs_signal);
+    let device_config = get_device_config_or_default(&esp_id, &device_configs_signal);
 
-    let allowed_devices = match device_config.clone() {
-        Some(devices) => get_allowed_device_identifiers(device_type, &devices),
-        None => Vec::new(),
-    };
+    let allowed_devices = get_allowed_device_identifiers(device_type, &device_config);
     let allowed_devices_clone = allowed_devices.clone();
     dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
-
-    // Write error signal in effect to avoid writing signal while component is running
-    use_effect(move || {
-        if device_config.is_none() {
-            let mut errors: Vec<String> = Vec::new();
-            errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
-            errors_signal.set(errors);
-        }
-    });
 
     // Unset action target if it no longer exists
     use_effect(move || {
@@ -449,15 +438,12 @@ pub fn DS18B20NodeSelect(
     let ds18b20_master_id = device_id.unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
-    let device_config = get_device_config(&esp_id, &device_configs_signal);
-    let nodes = match device_config {
-        Some(devices) => get_ds18b20_master(&ds18b20_master_id.to_string(), &devices)
-            .iter()
-            .flat_map(|master| master.nodes.clone())
-            .map(|node| node.name)
-            .collect(),
-        None => Vec::new(),
-    };
+    let device_config = get_device_config_or_default(&esp_id, &device_configs_signal);
+    let nodes: Vec<String> = get_ds18b20_master(&ds18b20_master_id.to_string(), &device_config)
+        .iter()
+        .flat_map(|master| master.nodes.clone())
+        .map(|node| node.name)
+        .collect();
 
     // Unset node if the selected node no longer exists
     let nodes_clone = nodes.clone();

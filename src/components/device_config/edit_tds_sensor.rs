@@ -2,7 +2,8 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config, TDSSensorBuilder,
+    get_device_config_or_default, get_device_configs_from_context, save_device_config,
+    TDSSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{Checkbox, CheckboxWithTestId};
@@ -30,35 +31,27 @@ pub fn EditTdsSensorView(esp_id: String, tds_sensor_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => {
-            if tds_sensor_id == ADD_DEVICE_PATH {
-                return render_view(esp_id, tds_sensor_id, TDSSensorBuilder::new(), devices);
-            }
-            match get_tds_sensor(&tds_sensor_id, &devices) {
-                Some(tds_sensor) => {
-                    return render_view(
-                        esp_id,
-                        tds_sensor_id,
-                        TDSSensorBuilder::from(&tds_sensor),
-                        devices,
-                    );
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditEspDevice_TdsSensor"),
-                        device_id = tds_sensor_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    if tds_sensor_id == ADD_DEVICE_PATH {
+        return render_view(esp_id, tds_sensor_id, TDSSensorBuilder::new(), devices);
+    }
+    match get_tds_sensor(&tds_sensor_id, &devices) {
+        Some(tds_sensor) => {
+            return render_view(
+                esp_id,
+                tds_sensor_id,
+                TDSSensorBuilder::from(&tds_sensor),
+                devices,
+            );
         }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_TdsSensor"),
+                device_id = tds_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }

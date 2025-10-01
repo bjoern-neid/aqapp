@@ -114,7 +114,6 @@ EditDevice_ErrorSettingEspName: |
   The ESP was added to your devices but its name could not be set. Make sure the ESP is available on the network. See the following error:
   %{error}
 EditDevice_EspConfiguration: "ESP configuration"
-EditEspDevice_ErrorNoDeviceConfigForEspFound: "An ESP with the id %{id} can not be found."
 EditEspDevice_NoDeviceWithIdExistsForEspWithId: "No %{device_type} with id %{device_id} exists for the ESP with id %{esp_id}."
 EditEspDevice_SimplePump: "simple pump"
 EditEspDevice_TemperatureSensor: "temperature sensor"

@@ -4,7 +4,8 @@ use crate::backend::communication::configuration::{
     get_config_devices, get_config_devices_with_calibrated_tds_sensor,
 };
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_tds_sensor, save_device_config,
+    get_device_config_or_default, get_device_configs_from_context, get_tds_sensor,
+    save_device_config,
 };
 use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -31,25 +32,19 @@ pub fn TDSSensorCalibrationView(esp_id: String, tds_sensor_id: String) -> Elemen
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => match get_tds_sensor(&tds_sensor_id, &devices) {
-            Some(sensor) => {
-                return render_view(esp_id, sensor);
-            }
-            None => {
-                let error_msg = t!(
-                    "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                    device_type = t!("EditEspDevice_TdsSensor"),
-                    device_id = tds_sensor_id,
-                    esp_id = esp_id
-                )
-                .to_string();
-                return render_error_view(error_msg);
-            }
-        },
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    match get_tds_sensor(&tds_sensor_id, &devices) {
+        Some(sensor) => {
+            return render_view(esp_id, sensor);
+        }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_TdsSensor"),
+                device_id = tds_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }

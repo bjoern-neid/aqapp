@@ -2,8 +2,8 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_ds18b20_master, remove_ds18b20_node,
-    replace_ds18b20_master, DS18B20NodeBuilder,
+    get_device_config_or_default, get_device_configs_from_context, get_ds18b20_master,
+    remove_ds18b20_node, replace_ds18b20_master, DS18B20NodeBuilder,
 };
 use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -85,44 +85,34 @@ pub fn EditDS18B20NodeView(esp_id: String, temp_sensor_id: String, node_name: St
         return render_load_screen();
     }
     let saved_configs = get_device_configs_from_context();
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => match get_ds18b20_master(&temp_sensor_id, &devices) {
-            Some(ds18b20_master) => {
-                if node_name == ADD_DEVICE_PATH {
-                    return render_view(esp_id, temp_sensor_id, DS18B20NodeBuilder::new());
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    match get_ds18b20_master(&temp_sensor_id, &devices) {
+        Some(ds18b20_master) => {
+            if node_name == ADD_DEVICE_PATH {
+                return render_view(esp_id, temp_sensor_id, DS18B20NodeBuilder::new());
+            }
+            match get_ds18b20_node(&node_name, &ds18b20_master) {
+                Some(node) => {
+                    return render_view(esp_id, temp_sensor_id, DS18B20NodeBuilder::from(&node));
                 }
-                match get_ds18b20_node(&node_name, &ds18b20_master) {
-                    Some(node) => {
-                        return render_view(
-                            esp_id,
-                            temp_sensor_id,
-                            DS18B20NodeBuilder::from(&node),
-                        );
-                    }
-                    None => {
-                        let error_msg = t!(
-                            "EditDs18b20Node_ErrorNodeWithNameDoesNotExist",
-                            node_name = node_name
-                        )
-                        .to_string();
-                        return render_error_view(error_msg);
-                    }
+                None => {
+                    let error_msg = t!(
+                        "EditDs18b20Node_ErrorNodeWithNameDoesNotExist",
+                        node_name = node_name
+                    )
+                    .to_string();
+                    return render_error_view(error_msg);
                 }
             }
-            None => {
-                let error_msg = t!(
-                    "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                    device_type = t!("EditEspDevice_TemperatureSensor"),
-                    device_id = temp_sensor_id,
-                    esp_id = esp_id
-                )
-                .to_string();
-                return render_error_view(error_msg);
-            }
-        },
+        }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_TemperatureSensor"),
+                device_id = temp_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }
@@ -155,8 +145,7 @@ fn render_view(
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
     let mut saved_configs = get_device_configs_from_context();
-    let device_config = get_device_config(&esp_id, &saved_configs)
-        .ok_or(PersistencyError::GenericPersistencyError)?;
+    let device_config = get_device_config_or_default(&esp_id, &saved_configs);
     let ds18b20_master = get_ds18b20_master(&temperature_sensor_id, &device_config)
         .ok_or(PersistencyError::GenericPersistencyError)?;
     let mut ds18b20_master_signal = use_signal(|| ds18b20_master);
