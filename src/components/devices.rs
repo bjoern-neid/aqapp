@@ -7,6 +7,7 @@ use crate::backend::persistency::esp::{
 };
 use crate::backend::persistency::notifications::get_notification_targets_from_context;
 use crate::backend::persistency::routine::get_routines_from_context;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::input_validation::render_esp_status;
 use crate::components::CONNECT_DEVICE_PATH;
 use crate::Route;
@@ -25,6 +26,7 @@ pub fn DevicesView() -> Element {
     let router = router();
     let existing_devices = get_existing_esps(esps_signal);
     let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(HashMap::new);
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         div { class: "view-container",
@@ -33,6 +35,7 @@ pub fn DevicesView() -> Element {
 
                 label { class: "view-heading-label", {t!("Devices_MyDevices")} }
 
+                ConfirmDialog { parameters: delete_dialog_params }
                 table { "data-testid": "table-esps",
                     tr {
                         th { {t!("Devices_IpAddress")} }
@@ -110,13 +113,22 @@ pub fn DevicesView() -> Element {
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            delete_esp(
-                                                &esp.id,
-                                                esps_signal,
-                                                device_configs_signal,
-                                                routines_signal,
-                                                notification_targets_signal,
-                                            );
+                                            let esp_id_signal = use_signal(|| esp.clone().id);
+                                            let delete = move |_| {
+                                                delete_esp(
+                                                    &esp_id_signal(),
+                                                    esps_signal,
+                                                    device_configs_signal,
+                                                    routines_signal,
+                                                    notification_targets_signal,
+                                                );
+                                            };
+                                            let mut current_params = delete_dialog_params();
+                                            current_params.text = t!("Devices_DeletePrompt", ip = esp.ip.to_string())
+                                                .to_string();
+                                            current_params.on_confirm = EventHandler::new(delete);
+                                            current_params.show = true;
+                                            delete_dialog_params.set(current_params);
                                         },
                                         "data-testid": "button-esp-delete",
                                         {t!("Devices_Delete")}

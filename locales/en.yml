@@ -27,6 +27,9 @@ Devices_ConnectToNewDevice: "Connect to new device"
 Devices_CheckAvailability: "Check availability"
 Devices_Routines: "Routines"
 Devices_NotificationTargets: "Notification targets"
+Devices_DeletePrompt: |
+  Do you really wish to delete the ESP with IP address %{ip}?
+  All associated configurations (devices, routines, notification targets) will be deleted as well.
 DeviceConfig_SimplePumps: "Simple pumps:"
 DeviceConfig_Id: "Id"
 DeviceConfig_Name: "Name"
