@@ -392,11 +392,13 @@ fn ActionContainer(
             button {
                 class: "button button-small primary-button",
                 r#type: "button",
+                "data-testid": "button-edit-action",
                 onclick: edit_action,
                 {t!("EditRoutine_Edit")}
             }
             button {
                 class: "button button-small button-red",
+                "data-testid": "button-delete-action",
                 r#type: "button",
                 onclick: move |_| {
                     let delete_dialog_params = ConfirmDialogParams {
