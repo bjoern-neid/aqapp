@@ -6,7 +6,7 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
 };
-use crate::components::commons::JsonEditor;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::components::{ActionTypeWrapper, EditActionInput, EventInput, ADD_DEVICE_PATH};
@@ -383,7 +383,10 @@ fn ActionContainer(
         Ok(())
     };
 
+    let mut delete_dialog_params_signal = use_signal(|| ConfirmDialogParams::new());
+
     rsx! {
+        ConfirmDialog { parameters: delete_dialog_params_signal }
         div { class: "action-list-entry",
             div { {action_label} }
             button {
@@ -395,7 +398,14 @@ fn ActionContainer(
             button {
                 class: "button button-small button-red",
                 r#type: "button",
-                onclick: delete_action,
+                onclick: move |_| {
+                    let delete_dialog_params = ConfirmDialogParams {
+                        text: t!("EditRoutine_DeleteActionPrompt").to_string(),
+                        show: true,
+                        on_confirm: EventHandler::new(delete_action),
+                    };
+                    delete_dialog_params_signal.set(delete_dialog_params);
+                },
                 {t!("EditRoutine_Delete")}
             }
         }

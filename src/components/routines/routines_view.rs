@@ -6,6 +6,7 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routines, get_routines_from_context, save_routines,
 };
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
     render_success_message,
@@ -113,6 +114,7 @@ fn RoutinesTable(esp_id: String) -> Element {
     let router = router();
     let mut routines_signal = get_routines_from_context();
     let existing_routines = get_routines(&esp_id, &routines_signal);
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         label { class: "input-label", {t!("Routines_Routines")} }
@@ -130,6 +132,7 @@ fn RoutinesTable(esp_id: String) -> Element {
             {t!("Routines_AddRoutine")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-routines",
             tr {
                 th { {t!("Routines_Name")} }
@@ -159,14 +162,26 @@ fn RoutinesTable(esp_id: String) -> Element {
                             button {
                                 class: "button button-small button-red",
                                 onclick: {
-                                    let esp_id_clone = esp_id.clone();
-                                    let routine_name = routine.name.clone();
+                                    let esp_id_signal = use_signal(|| esp_id.clone());
+                                    let routine_name_signal = use_signal(|| routine.name);
                                     move |_| {
-                                        let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
-                                        all_routines.retain(|other_routine| other_routine.name != routine_name);
-                                        save_routines(&esp_id_clone, &all_routines, &mut routines_signal);
+                                        let delete = move |_| {
+                                            let mut all_routines = get_routines(&esp_id_signal(), &routines_signal);
+                                            all_routines
+                                                .retain(|other_routine| other_routine.name != routine_name_signal());
+                                            save_routines(&esp_id_signal(), &all_routines, &mut routines_signal);
+                                        };
+                                        let mut current_params = delete_dialog_params();
+                                        current_params.text = t!(
+                                            "Routines_DeletePrompt", name = routine_name_signal()
+                                        )
+                                            .to_string();
+                                        current_params.on_confirm = EventHandler::new(delete);
+                                        current_params.show = true;
+                                        delete_dialog_params.set(current_params);
                                     }
                                 },
+
                                 "data-testid": "button-delete-routine",
                                 {t!("Routines_Remove")}
                             }

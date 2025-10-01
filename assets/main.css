@@ -3,7 +3,9 @@
     --color-primary-blue: #5e81f4;
     --color-success: #2fa833;
     --color-page-background: #303030;
+    --color-view-background: #3d0436;
     --gap-primary: 1rem;
+    --width-view-content: 30vw;
 }
 
 body {
@@ -157,7 +159,10 @@ body {
 
 /* Background which disables all content except for elements with a higher z-index like the expand menu or user prompts */
 .priority-background {
+    /* Fixed position (not depending on parent element) at the top left, stretch over whole page */
     position: fixed;
+    top: 0;
+    left: 0;
     height: 100vh;
     width: 100vw;
     z-index: 90;
@@ -168,8 +173,8 @@ body {
 .expand-menu {
     position: fixed;
     height: 100%;
-    width: 30vw;
-    left: -30vw;
+    width: var(--width-view-content);
+    left: calc(var(--width-view-content) * -1);
     transition: left 0.3s ease;
     top: 0;
     /* Display on top, not underneath navbar */
@@ -183,6 +188,24 @@ body {
     background-size: 10px 10px;
     /* Scrollable if necessary */
     overflow: auto;
+}
+
+.dialog-container {
+    /* Fixed position at center of screen - transform to shift middle of container to center of screen*/
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 100;
+    background-color: var(--color-view-background);
+    padding: 1rem;
+    border-radius: 1rem;
+    gap: var(--gap-primary);
+    box-sizing: border-box;
+    width: var(--width-view-content);
 }
 
 .expand-menu-open {
@@ -268,14 +291,14 @@ body {
     display: flex;
     flex-direction: column;
     gap: var(--gap-primary);
-    width: 30vw;
+    width: var(--width-view-content);
     max-width: 100%;
     /* Include padding in width */
     box-sizing: border-box;
 }
 
 .form-content {
-    background-color: #3d0436;
+    background-color: var(--color-view-background);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
@@ -594,47 +617,21 @@ select option:disabled {
 /* Additional styling for small screens, e.g. mobile phones */
 @media only screen and (max-width: 768px) {
 
+    :root {
+        --width-view-content: 80vw;
+    }
+
     #MenuButtons {
         flex-direction: column;
-    }
-
-    .view-content {
-        width: 80vw;
-    }
-
-    .info-banner-container {
-        width: 80vw;
-    }
-
-    .expand-menu {
-        width: 90vw;
-        left: -90vw;
-    }
-
-    /* Must be re-defined here as it is otherwise overridden by the "expand-menu" above */
-    .expand-menu-open {
-        left: 0;
     }
 
 }
 
 /* Additional styling for medium screens, e.g. desktop window in splitscreen */
 @media only screen and (min-width: 769px) and (max-width: 1200px) {
-    .view-content {
-        width: 50vw;
+
+    :root {
+        --width-view-content: 50vw;
     }
 
-    .info-banner-container {
-        width: 50vw;
-    }
-
-    .expand-menu {
-        width: 70vw;
-        left: -70vw;
-    }
-
-    /* Must be re-defined here as it is otherwise overridden by the "expand-menu" above */
-    .expand-menu-open {
-        left: 0;
-    }
 }

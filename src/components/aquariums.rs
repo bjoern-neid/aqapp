@@ -1,6 +1,7 @@
 //! This module contains the aquariums view component and helper functions needed by the view.
 
 use crate::backend::persistency::aquarium::*;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::ADD_AQUARIUM_PATH;
 use crate::Route;
 use dioxus::prelude::*;
@@ -13,6 +14,7 @@ rust_i18n::i18n!("locales");
 pub fn AquariumsView() -> Element {
     let router = router();
     let existing_aquariums = get_aquariums_sorted();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         div { class: "view-container",
@@ -21,6 +23,7 @@ pub fn AquariumsView() -> Element {
 
                 label { class: "view-heading-label", {t!("Aquariums_MyAquariums")} }
 
+                ConfirmDialog { parameters: delete_dialog_params }
                 table { "data-testid": "table-aquariums",
                     tr {
                         th { {t!("Aquariums_Name")} }
@@ -48,7 +51,14 @@ pub fn AquariumsView() -> Element {
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            delete_aquarium(&aquarium.id);
+                                            let aquarium_id = aquarium.clone().id;
+                                            let delete = move |_| { delete_aquarium(&aquarium_id) };
+                                            let mut current_params = delete_dialog_params();
+                                            current_params.text = t!("Aquariums_DeletePrompt", name = aquarium.name)
+                                                .to_string();
+                                            current_params.on_confirm = EventHandler::new(delete);
+                                            current_params.show = true;
+                                            delete_dialog_params.set(current_params);
                                         },
                                         "data-testid": "button-aquarium-delete",
                                         {t!("Aquariums_Delete")}

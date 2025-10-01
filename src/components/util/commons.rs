@@ -110,3 +110,65 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
         }
     }
 }
+
+/// Properties used as input for a [ConfirmDialog]
+#[derive(Clone, PartialEq)]
+pub struct ConfirmDialogParams {
+    pub text: String,
+    pub show: bool,
+    pub on_confirm: EventHandler,
+}
+
+impl ConfirmDialogParams {
+    /// Constructs a new instance for a dialog which does nothing when confirming the action.
+    /// Respective parameters shall be set manually later.
+    pub fn new() -> Self {
+        Self {
+            text: "".to_string(),
+            show: false,
+            on_confirm: EventHandler::new(|_| {}),
+        }
+    }
+}
+
+/// Renders a confirmation dialog which disables all other inputs while being shown.
+/// In order to be shown `parameters.show` must be set to true.
+/// The provided [EventHandler] is executed when the user clicks confirm.
+/// In any case the dialog is hidden again after the user makes a choice.
+#[component]
+pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
+    let params = parameters();
+    rsx! {
+        if params.show {
+            div { class: "priority-background" }
+            div { class: "dialog-container",
+                span { class: "show-line-breaks", {params.text} }
+                div { class: "horizontal-container",
+                    button {
+                        class: "button button-red button-small",
+                        onclick: move |_| {
+                            params.on_confirm.call(());
+                            hide_confirm_dialog(parameters);
+                        },
+                        "data-testid": "button-confirm-dialog-yes",
+                        {t!("Commons_Yes")}
+                    }
+                    button {
+                        class: "button primary-button button-small",
+                        onclick: move |_| {
+                            hide_confirm_dialog(parameters);
+                        },
+                        "data-testid": "button-confirm-dialog-no",
+                        {t!("Commons_No")}
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn hide_confirm_dialog(mut parameters: Signal<ConfirmDialogParams>) {
+    let mut current = parameters();
+    current.show = false;
+    parameters.set(current);
+}

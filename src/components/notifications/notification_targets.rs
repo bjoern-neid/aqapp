@@ -10,6 +10,7 @@ use crate::backend::persistency::notifications::{
     get_notification_targets, get_notification_targets_from_context,
     get_notification_targets_without_subscribing, save_notification_targets,
 };
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -198,6 +199,8 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
     let mut notification_targets_signal = get_notification_targets_from_context();
     let current_notification_targets =
         get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let esp_id_signal = use_signal(|| esp_id.clone());
 
     rsx! {
         label { class: "input-label", {t!("NotificationTargets_TelegramTargets")} }
@@ -218,6 +221,7 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
             {t!("NotificationTargets_AddTelegramTarget")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-telegram-targets",
             tr {
                 th { {t!("NotificationTargets_Id")} }
@@ -246,21 +250,30 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
                             button {
                                 class: "button button-small button-red",
                                 onclick: {
-                                    let esp_id_clone = esp_id.clone();
                                     move |_| {
-                                        let mut notification_targets = get_notification_targets(
-                                                &esp_id_clone,
-                                                &notification_targets_signal,
-                                            )
-                                            .unwrap_or_default();
-                                        let mut telegram_targets = notification_targets.telegram_targets.clone();
-                                        telegram_targets.retain(|x| x.id != target.id);
-                                        notification_targets.telegram_targets = telegram_targets;
-                                        save_notification_targets(
-                                            &esp_id_clone,
-                                            &notification_targets,
-                                            &mut notification_targets_signal,
-                                        );
+                                        let delete = move |_| {
+                                            let mut notification_targets = get_notification_targets(
+                                                    &esp_id_signal(),
+                                                    &notification_targets_signal,
+                                                )
+                                                .unwrap_or_default();
+                                            let mut telegram_targets = notification_targets.telegram_targets.clone();
+                                            telegram_targets.retain(|x| x.id != target.id);
+                                            notification_targets.telegram_targets = telegram_targets;
+                                            save_notification_targets(
+                                                &esp_id_signal(),
+                                                &notification_targets,
+                                                &mut notification_targets_signal,
+                                            );
+                                        };
+                                        let mut current_params = delete_dialog_params();
+                                        current_params.text = t!(
+                                            "NotificationTargets_TargetDeletePrompt", id = target.id
+                                        )
+                                            .to_string();
+                                        current_params.on_confirm = EventHandler::new(delete);
+                                        current_params.show = true;
+                                        delete_dialog_params.set(current_params);
                                     }
                                 },
                                 "data-testid": "button-delete-telegram-target",

@@ -11,6 +11,9 @@ Aquariums_Delete: "Delete"
 Aquariums_Actions: "Actions"
 Aquariums_Name: "Name"
 Aquarium_NameAlreadyExists: "An aquarium with this name already exists"
+Aquariums_DeletePrompt: 'Do you really wish to delete the aquarium "%{name}"?'
+Commons_Yes: "Yes"
+Commons_No: "No"
 Connection_ErrorWifiScanFailed: "Scanning for WiFi networks failed: %{reason}"
 Devices_MyDevices: "My devices"
 Devices_IpAddress: "IP address"
@@ -48,6 +51,15 @@ DeviceConfig_UploadSuccessful: "Device configuration successfully uploaded to ES
 DeviceConfig_TdsSensors: "TDS sensors"
 DeviceConfig_TDSSensorCalibrate: "Calibrate"
 DeviceConfig_DeviceConfiguration: "Device configuration"
+DeviceConfig_DeleteSimplePumpPrompt: 'Do you really wish to delete the simple pump "%{name}"?'
+DeviceConfig_DeleteDS18B20MasterPrompt: |
+  Do you really wish to delete the DS18B20 master "%{name}"?
+  Devices and routines using the sensor must be adapted.
+DeviceConfig_DeleteSimpleSensorPrompt: 'Do you really wish to delete the simple sensor "%{name}"?'
+DeviceConfig_DeleteTdsSensorPrompt: 'Do you really wish to delete the TDS sensor "%{name}"?'
+DeviceConfig_DeleteDemultiplexerPrompt: |
+  Do you really wish to delete the demultiplexer "%{name}"?
+  The configuration of devices currently using the demultiplexer must be adapted.
 DeviceWifiSetup_ScanningForNetworks: "Scanning for WiFi networks..."
 DeviceWifiSetup_WifiSetup: "WiFi setup"
 Ds18b20View_Name: "Name"
@@ -62,6 +74,9 @@ Ds18b20View_SearchNodesSuccessful: "Node search successful"
 Ds18b20View_SearchingNodes: "Searching nodes..."
 Ds18b20View_MasterNotPresentOnEspNodeSearchNotPossible: "The selected DS18B20 master is not present in the device configuration on the ESP. The current configuration must be uploaded to the ESP before performing the node search."
 Ds18b20View_Ds18b20Nodes: "DS18B20 nodes"
+Ds18B20View_DeleteNodePrompt: |
+  Do you really wish to delete the DS18B20 node "%{name}"?
+  Devices and routines using it will need to be adapted.
 EditAction_Event: "Event"
 EditAction_NotificationTargets: "Notification targets"
 EditAquarium_Name: "Name:"
@@ -183,6 +198,7 @@ EditRoutine_DiscardChanges: "Discard"
 EditRoutine_Event: "Event"
 EditRoutine_ErrorEventNotValid: "A valid event must be configured for the routine"
 EditRoutine_RoutineConfiguration: "Routine configuration"
+EditRoutine_DeleteActionPrompt: "Do you really wish to delete this action?"
 EditTelegramTarget_ErrorNoNotificationTargetsFoundForEsp: "No notification targets can be found for ESP with id %{id}"
 EditTelegramTarget_TelegramTarget: "telegram notification target"
 EditTelegramTarget_Id: "Id"
@@ -249,6 +265,9 @@ NotificationTargets_SerialTarget: "Serial target"
 NotificationTargets_TelegramTarget: "Telegram target"
 NotificationTargets_DefaultTarget: "Default target"
 NotificationTargets_EspNotificationTargets: "ESP notification targets"
+NotificationTargets_TargetDeletePrompt: |
+  Do you really wish to delete the notification target with id %{id}?
+  Routines using the target should be adapted. In case they do not use any other available target, the default target will be used instead.
 Persistency_LabelDevice: "Device:"
 Persistency_LabelSelectDevice: "-- Select device --"
 Persistency_LabelAssignToAquarium: "Assign to aquarium:"
@@ -267,6 +286,7 @@ Routines_UploadingToEsp: "Uploading routines... "
 Routines_RoutinesSuccessfullyUploaded: "Routines successfully uploaded"
 Routines_RoutinesSuccessfullyLoaded: "Routines successfully loaded"
 Routines_EspRoutines: "ESP routines"
+Routines_DeletePrompt: 'Do you really wish to delete the routine "%{name}"?'
 TDSSensorCalibration_SensorNotFoundOnEspCalibrationNotPossible: "The TDS sensor is not present on the ESP. Please upload the device configuration first before calibrating the sensor."
 TDSSensorCalibration_ElectricalConductivity: "Electrical conductivity [µS/cm]"
 TDSSensorCalibration_Calibrating: "Calibrating..."

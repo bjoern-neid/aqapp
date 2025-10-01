@@ -10,6 +10,7 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -75,6 +76,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let mut sensor_signal = use_signal(|| ds18b20_master.clone());
     let mut search_nodes_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_searching_nodes = use_signal(|| false);
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     use_effect(move || {
         let devices = get_device_config(&esp_id, &device_configs_signal).unwrap();
@@ -126,6 +128,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                 }
                 label { class: "input-label", {t!("Ds18b20View_Nodes")} }
 
+                ConfirmDialog { parameters: delete_dialog_params }
                 table { "data-testid": "table-ds18b20-nodes",
                     tr {
                         th { {t!("Ds18b20View_Name")} }
@@ -160,12 +163,20 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                                     class: "button button-small button-red",
                                                     r#type: "button",
                                                     onclick: move |_| {
-                                                        remove_ds18b20_node(
-                                                            &esp_id_signal(),
-                                                            sensor_signal(),
-                                                            node_name_signal(),
-                                                            &mut device_configs_signal,
-                                                        );
+                                                        let delete = move |_| {
+                                                            remove_ds18b20_node(
+                                                                &esp_id_signal(),
+                                                                sensor_signal(),
+                                                                node_name_signal(),
+                                                                &mut device_configs_signal,
+                                                            );
+                                                        };
+                                                        let mut current_params = delete_dialog_params();
+                                                        current_params.text = t!("Ds18B20View_DeleteNodePrompt", name = node.name)
+                                                            .to_string();
+                                                        current_params.on_confirm = EventHandler::new(delete);
+                                                        current_params.show = true;
+                                                        delete_dialog_params.set(current_params);
                                                     },
                                                     "data-testid": "button-remove-ds18b20-node",
                                                     {t!("Ds18b20View_Remove")}

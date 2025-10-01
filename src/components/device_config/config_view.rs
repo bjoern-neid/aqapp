@@ -7,7 +7,7 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
-use crate::components::commons::JsonEditor;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -206,6 +206,7 @@ fn SimplePumpsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
@@ -223,6 +224,7 @@ fn SimplePumpsTable(
             {t!("DeviceConfig_AddDevice")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-simple-pumps",
             tr {
                 th { {t!("DeviceConfig_Name")} }
@@ -250,13 +252,25 @@ fn SimplePumpsTable(
                             button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
-                                    let config = current_config();
-                                    let pumps = current_config().map(|cfg| cfg.simple_pumps);
-                                    let pump_index = pumps.iter().flatten().position(|x| x.id == pump.id);
-                                    if let (Some(mut config), Some(index)) = (config, pump_index) {
-                                        config.simple_pumps.remove(index);
-                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
-                                    }
+                                    let delete = move |_| {
+                                        let config = current_config();
+                                        let pumps = current_config().map(|cfg| cfg.simple_pumps);
+                                        let pump_index = pumps.iter().flatten().position(|x| x.id == pump.id);
+                                        if let (Some(mut config), Some(index)) = (config, pump_index) {
+                                            config.simple_pumps.remove(index);
+                                            save_device_config(
+                                                &selected_esp().unwrap().id,
+                                                &config,
+                                                &mut saved_configs,
+                                            );
+                                        }
+                                    };
+                                    let mut current_params = delete_dialog_params();
+                                    current_params.text = t!("DeviceConfig_DeleteSimplePumpPrompt", name = pump.name)
+                                        .to_string();
+                                    current_params.on_confirm = EventHandler::new(delete);
+                                    current_params.show = true;
+                                    delete_dialog_params.set(current_params);
                                 },
                                 "data-testid": "button-remove-simple-pump",
                                 {t!("DeviceConfig_Remove")}
@@ -276,6 +290,7 @@ fn TemperatureSensorsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_TemperatureSensors")} }
@@ -293,6 +308,7 @@ fn TemperatureSensorsTable(
             {t!("DeviceConfig_AddDevice")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-temperature-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
@@ -332,13 +348,27 @@ fn TemperatureSensorsTable(
                             button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
-                                    let config = current_config();
-                                    let sensors = current_config().map(|cfg| cfg.ds18b20);
-                                    let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
-                                    if let (Some(mut config), Some(index)) = (config, sensor_index) {
-                                        config.ds18b20.remove(index);
-                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
-                                    }
+                                    let delete = move |_| {
+                                        let config = current_config();
+                                        let sensors = current_config().map(|cfg| cfg.ds18b20);
+                                        let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
+                                        if let (Some(mut config), Some(index)) = (config, sensor_index) {
+                                            config.ds18b20.remove(index);
+                                            save_device_config(
+                                                &selected_esp().unwrap().id,
+                                                &config,
+                                                &mut saved_configs,
+                                            );
+                                        }
+                                    };
+                                    let mut current_params = delete_dialog_params();
+                                    current_params.text = t!(
+                                        "DeviceConfig_DeleteDS18B20MasterPrompt", name = sensor.name
+                                    )
+                                        .to_string();
+                                    current_params.on_confirm = EventHandler::new(delete);
+                                    current_params.show = true;
+                                    delete_dialog_params.set(current_params);
                                 },
                                 "data-testid": "button-remove-temperature-sensor",
                                 {t!("DeviceConfig_Remove")}
@@ -358,6 +388,7 @@ fn SimpleSensorsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_SimpleSensors")} }
@@ -375,6 +406,7 @@ fn SimpleSensorsTable(
             {t!("DeviceConfig_AddDevice")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-simple-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
@@ -402,13 +434,27 @@ fn SimpleSensorsTable(
                             button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
-                                    let config = current_config();
-                                    let sensors = current_config().map(|cfg| cfg.simple_sensors);
-                                    let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
-                                    if let (Some(mut config), Some(index)) = (config, sensor_index) {
-                                        config.simple_sensors.remove(index);
-                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
-                                    }
+                                    let delete = move |_| {
+                                        let config = current_config();
+                                        let sensors = current_config().map(|cfg| cfg.simple_sensors);
+                                        let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
+                                        if let (Some(mut config), Some(index)) = (config, sensor_index) {
+                                            config.simple_sensors.remove(index);
+                                            save_device_config(
+                                                &selected_esp().unwrap().id,
+                                                &config,
+                                                &mut saved_configs,
+                                            );
+                                        }
+                                    };
+                                    let mut current_params = delete_dialog_params();
+                                    current_params.text = t!(
+                                        "DeviceConfig_DeleteSimpleSensorPrompt", name = sensor.name
+                                    )
+                                        .to_string();
+                                    current_params.on_confirm = EventHandler::new(delete);
+                                    current_params.show = true;
+                                    delete_dialog_params.set(current_params);
                                 },
                                 "data-testid": "button-remove-simple-sensor",
                                 {t!("DeviceConfig_Remove")}
@@ -428,6 +474,7 @@ fn TdsSensorsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_TdsSensors")} }
@@ -445,6 +492,7 @@ fn TdsSensorsTable(
             {t!("DeviceConfig_AddDevice")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-tds-sensors",
             tr {
                 th { {t!("DeviceConfig_Name")} }
@@ -484,13 +532,27 @@ fn TdsSensorsTable(
                             button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
-                                    let config = current_config();
-                                    let sensors = current_config().map(|cfg| cfg.tds_sensors);
-                                    let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
-                                    if let (Some(mut config), Some(index)) = (config, sensor_index) {
-                                        config.tds_sensors.remove(index);
-                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
-                                    }
+                                    let delete = move |_| {
+                                        let config = current_config();
+                                        let sensors = current_config().map(|cfg| cfg.tds_sensors);
+                                        let sensor_index = sensors.iter().flatten().position(|x| x.id == sensor.id);
+                                        if let (Some(mut config), Some(index)) = (config, sensor_index) {
+                                            config.tds_sensors.remove(index);
+                                            save_device_config(
+                                                &selected_esp().unwrap().id,
+                                                &config,
+                                                &mut saved_configs,
+                                            );
+                                        }
+                                    };
+                                    let mut current_params = delete_dialog_params();
+                                    current_params.text = t!(
+                                        "DeviceConfig_DeleteTdsSensorPrompt", name = sensor.name
+                                    )
+                                        .to_string();
+                                    current_params.on_confirm = EventHandler::new(delete);
+                                    current_params.show = true;
+                                    delete_dialog_params.set(current_params);
                                 },
                                 "data-testid": "button-remove-tds-sensor",
                                 {t!("DeviceConfig_Remove")}
@@ -510,6 +572,7 @@ fn DemultiplexersTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_Demultiplexers")} }
@@ -527,6 +590,7 @@ fn DemultiplexersTable(
             {t!("DeviceConfig_AddDevice")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-demultiplexers",
             tr {
                 th { {t!("DeviceConfig_Name")} }
@@ -554,16 +618,30 @@ fn DemultiplexersTable(
                             button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
-                                    let config = current_config();
-                                    let demultiplexers = current_config().map(|cfg| cfg.demultiplexers);
-                                    let demultiplexer_index = demultiplexers
-                                        .iter()
-                                        .flatten()
-                                        .position(|x| x.id == demultiplexer.id);
-                                    if let (Some(mut config), Some(index)) = (config, demultiplexer_index) {
-                                        config.demultiplexers.remove(index);
-                                        save_device_config(&selected_esp().unwrap().id, &config, &mut saved_configs);
-                                    }
+                                    let delete = move |_| {
+                                        let config = current_config();
+                                        let demultiplexers = current_config().map(|cfg| cfg.demultiplexers);
+                                        let demultiplexer_index = demultiplexers
+                                            .iter()
+                                            .flatten()
+                                            .position(|x| x.id == demultiplexer.id);
+                                        if let (Some(mut config), Some(index)) = (config, demultiplexer_index) {
+                                            config.demultiplexers.remove(index);
+                                            save_device_config(
+                                                &selected_esp().unwrap().id,
+                                                &config,
+                                                &mut saved_configs,
+                                            );
+                                        }
+                                    };
+                                    let mut current_params = delete_dialog_params();
+                                    current_params.text = t!(
+                                        "DeviceConfig_DeleteDemultiplexerPrompt", name = demultiplexer.name
+                                    )
+                                        .to_string();
+                                    current_params.on_confirm = EventHandler::new(delete);
+                                    current_params.show = true;
+                                    delete_dialog_params.set(current_params);
                                 },
                                 "data-testid": "button-remove-demultiplexer",
                                 {t!("DeviceConfig_Remove")}
