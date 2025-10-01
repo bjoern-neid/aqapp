@@ -28,21 +28,26 @@ pub fn get_notification_targets_from_context() -> Signal<HashMap<String, Notific
     use_context::<Signal<HashMap<String, NotificationTargets>>>()
 }
 
-/// Returns the persisted [NotificationTargets] for the given ESP id or [None] if the no notification targets were saved for this ESP yet.
-pub fn get_notification_targets(
+/// Returns the persisted [NotificationTargets] for the given ESP id or an empty default configuration if the no notification targets were saved for this ESP yet.
+pub fn get_notification_targets_or_default(
     esp_id: &str,
     signal: &Signal<HashMap<String, NotificationTargets>>,
-) -> Option<NotificationTargets> {
-    signal().get(esp_id).cloned()
+) -> NotificationTargets {
+    signal().get(esp_id).cloned().unwrap_or_default()
 }
 
-/// Returns the persisted [NotificationTargets] for the given ESP id or [None] if the no notification targets were saved for this ESP yet.
-/// In contrast to [`get_notification_targets`] calling this method does not subscribe to the provided signal.
-pub fn get_notification_targets_without_subscribing(
+/// Returns the persisted [NotificationTargets] for the given ESP id or an empty default configuration if the no notification targets were saved for this ESP yet.
+/// In contrast to [`get_notification_targets_or_default`] calling this method does not subscribe to the provided signal.
+pub fn get_notification_targets_or_default_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, NotificationTargets>>,
-) -> Option<NotificationTargets> {
-    signal.peek().clone().get(esp_id).cloned()
+) -> NotificationTargets {
+    signal
+        .peek()
+        .clone()
+        .get(esp_id)
+        .cloned()
+        .unwrap_or_default()
 }
 
 /// Persist the given notification targets for the given ESP.

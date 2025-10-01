@@ -5,7 +5,7 @@ use crate::backend::communication::notifications::{
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
-    get_notification_targets, get_notification_targets_from_context,
+    get_notification_targets_from_context, get_notification_targets_or_default,
     get_suggested_notification_target_id, is_notification_target_id_unique,
     save_notification_targets, TelegramTargetBuilder,
 };
@@ -33,41 +33,31 @@ pub fn EditTelegramTargetView(esp_id: String, telegram_target_id: String) -> Ele
         return render_load_screen();
     }
     let saved_notification_targets = get_notification_targets_from_context();
-    match get_notification_targets(&esp_id, &saved_notification_targets) {
-        Some(notification_targets) => {
-            if telegram_target_id == ADD_DEVICE_PATH {
-                return render_view(
-                    esp_id,
-                    telegram_target_id,
-                    TelegramTargetBuilder::new(),
-                    notification_targets,
-                );
-            }
-            match get_telegram_target(&telegram_target_id, &notification_targets) {
-                Some(telegram_target) => {
-                    return render_view(
-                        esp_id,
-                        telegram_target_id,
-                        TelegramTargetBuilder::from(&telegram_target),
-                        notification_targets,
-                    );
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditTelegramTarget_TelegramTarget"),
-                        device_id = telegram_target_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let notification_targets =
+        get_notification_targets_or_default(&esp_id, &saved_notification_targets);
+    if telegram_target_id == ADD_DEVICE_PATH {
+        return render_view(
+            esp_id,
+            telegram_target_id,
+            TelegramTargetBuilder::new(),
+            notification_targets,
+        );
+    }
+    match get_telegram_target(&telegram_target_id, &notification_targets) {
+        Some(telegram_target) => {
+            return render_view(
+                esp_id,
+                telegram_target_id,
+                TelegramTargetBuilder::from(&telegram_target),
+                notification_targets,
+            );
         }
         None => {
             let error_msg = t!(
-                "EditTelegramTarget_ErrorNoNotificationTargetsFoundForEsp",
-                id = esp_id
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditTelegramTarget_TelegramTarget"),
+                device_id = telegram_target_id,
+                esp_id = esp_id
             )
             .to_string();
             return render_error_view(error_msg);
@@ -201,11 +191,11 @@ fn render_view(
         set_advanced_parameters(&mut builder);
 
         let existing_notification_targets =
-            get_notification_targets(&esp_id_signal(), &saved_notification_targets);
+            get_notification_targets_or_default(&esp_id_signal(), &saved_notification_targets);
         if !is_notification_target_id_unique(
             new_id().unwrap_or_default(),
             target_id_u8,
-            &existing_notification_targets.unwrap_or_default(),
+            &existing_notification_targets,
         ) {
             errors.push(t!("EditTelegramTarget_ErrorIdAlradyUsed").to_string());
         }

@@ -7,8 +7,8 @@ use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
-    get_notification_targets, get_notification_targets_from_context,
-    get_notification_targets_without_subscribing, save_notification_targets,
+    get_notification_targets_from_context, get_notification_targets_or_default,
+    get_notification_targets_or_default_without_subscribing, save_notification_targets,
 };
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{
@@ -45,16 +45,15 @@ fn render_view(esp_id: String) -> Element {
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
 
     let initial_default_notification_target =
-        get_notification_targets(&esp_id, &notification_targets_signal)
-            .unwrap_or_default()
-            .default_id;
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal).default_id;
     let default_notification_target_id = use_signal(|| initial_default_notification_target);
     // Update default notification target on change
     use_effect(move || {
         let new_default_target = default_notification_target_id();
-        let mut notification_targets =
-            get_notification_targets_without_subscribing(&esp_id, &notification_targets_signal)
-                .unwrap_or_default();
+        let mut notification_targets = get_notification_targets_or_default_without_subscribing(
+            &esp_id,
+            &notification_targets_signal,
+        );
         notification_targets.default_id = new_default_target;
         save_notification_targets(
             &esp_id_signal(),
@@ -88,8 +87,7 @@ fn render_view(esp_id: String) -> Element {
         is_uploading.set(true);
         spawn(async move {
             let notification_targets =
-                get_notification_targets(&esp_id_signal(), &notification_targets_signal)
-                    .unwrap_or_default();
+                get_notification_targets_or_default(&esp_id_signal(), &notification_targets_signal);
             let upload_result =
                 upload_notification_targets(&esp_id_signal(), &notification_targets, esps_signal)
                     .await;
@@ -145,7 +143,7 @@ fn NotificationTargetSelect(esp_id: String, selected_notification_target: Signal
     let initially_selected_target = selected_notification_target();
     let notification_targets_signal = get_notification_targets_from_context();
     let notification_targets =
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal);
     let identifiers = get_identifiers_of_notification_targets(&notification_targets);
     rsx! {
         select {
@@ -198,7 +196,7 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
     let router = router();
     let mut notification_targets_signal = get_notification_targets_from_context();
     let current_notification_targets =
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal);
     let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
     let esp_id_signal = use_signal(|| esp_id.clone());
 
@@ -252,11 +250,10 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
                                 onclick: {
                                     move |_| {
                                         let delete = move |_| {
-                                            let mut notification_targets = get_notification_targets(
-                                                    &esp_id_signal(),
-                                                    &notification_targets_signal,
-                                                )
-                                                .unwrap_or_default();
+                                            let mut notification_targets = get_notification_targets_or_default(
+                                                &esp_id_signal(),
+                                                &notification_targets_signal,
+                                            );
                                             let mut telegram_targets = notification_targets.telegram_targets.clone();
                                             telegram_targets.retain(|x| x.id != target.id);
                                             notification_targets.telegram_targets = telegram_targets;
@@ -298,7 +295,7 @@ pub fn NotificationTargetsCheckboxSelect(
 ) -> Element {
     let notification_targets_signal = get_notification_targets_from_context();
     let notification_targets =
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal);
     let identifiers = get_identifiers_of_notification_targets(&notification_targets);
 
     let notification_targets_rendered = identifiers.into_iter().map(|(id, target_type)| {
