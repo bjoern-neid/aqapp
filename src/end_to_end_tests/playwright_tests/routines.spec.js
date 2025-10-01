@@ -7,6 +7,7 @@ test('create routine', async ({ page }) => {
     localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_FOR_SINGLE_ESP);
   }, { constants: constants });
 
+  // Create routine
   await page.goto('http://127.0.0.1:8080/routines/9c178039-1103-4e7e-a614-d35e2f1ceff4');
   await page.getByTestId('button-add-routine').click();
   await page.getByTestId('input-routine-name').click();
@@ -26,8 +27,15 @@ test('create routine', async ({ page }) => {
   await page.getByTestId('button-routine-submit-action').click();
   await page.getByTestId('button-save-routine').click();
   await expect(page.getByTestId('table-routines')).toContainText('Routine1');
+
+  // Assert routine contains expected values
   await page.getByTestId('button-edit-routine').click();
   await expect(page.getByTestId('select-event-type')).toHaveValue('ClockEvent');
   await expect(page.getByTestId('select-frequency')).toHaveValue('Monthly');
   await expect(page.getByTestId('input-datetime')).toHaveValue('2025-01-01T13:00');
+  await page.getByTestId('button-save-routine').click();
+  // Assert delete routine works
+  await page.getByTestId('button-delete-routine').click();
+  await page.getByTestId('button-confirm-dialog-yes').click();
+  await expect(page.getByTestId('table-routines')).not.toContainText('Routine1');
 });

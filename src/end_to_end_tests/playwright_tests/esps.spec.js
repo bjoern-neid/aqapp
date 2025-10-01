@@ -29,5 +29,6 @@ test('add ESP', async ({ page }) => {
 
     // Assert delete ESP works
     await page.getByTestId('button-esp-delete').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-esps')).not.toContainText('192.168.1.174');
 });

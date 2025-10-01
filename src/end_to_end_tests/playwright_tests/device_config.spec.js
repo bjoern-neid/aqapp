@@ -30,6 +30,7 @@ test('edit simplepump', async ({ page }) => {
 
     // Assert remove pump works
     await page.getByTestId('button-remove-simple-pump').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-simple-pumps')).not.toContainText('SimplePump1');
 });
 
@@ -77,11 +78,13 @@ test('add DS18B20 master', async ({ page }) => {
 
     // Assert remove node works
     await page.getByTestId('button-remove-ds18b20-node').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-ds18b20-nodes')).not.toContainText('Node1');
     await page.getByTestId('button-ds18b20-nodes-finish').click();
 
     // Assert remove sensor works
     await page.getByTestId('button-remove-temperature-sensor').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-temperature-sensors')).not.toContainText('TemperatureSensor1');
 });
 
@@ -111,6 +114,7 @@ test('edit simple sensor', async ({ page }) => {
 
     // Assert remove sensor works
     await page.getByTestId('button-remove-simple-sensor').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-simple-sensors')).not.toContainText('SimpleSensor1');
 });
 
@@ -159,6 +163,7 @@ test('edit TDS sensor', async ({ page }) => {
 
     // Remove TDS sensor
     await page.getByTestId('button-remove-tds-sensor').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-tds-sensors')).not.toContainText('TDS_Sensor1');
 });
 
@@ -224,6 +229,7 @@ test('edit demultiplexer', async ({ page }) => {
 
     // Assert remove demultiplexer works
     await page.getByTestId('button-remove-demultiplexer').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-demultiplexers')).not.toContainText('Demux1');
 
     // Assert editing simple pump shows error if used demultiplexer is removed

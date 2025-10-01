@@ -35,6 +35,7 @@ test('add aquarium', async ({ page }) => {
 
     // Assert delete aquarium works
     await page.getByTestId('button-aquarium-delete').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-aquariums')).not.toContainText('Aquarium1');
 });
 
