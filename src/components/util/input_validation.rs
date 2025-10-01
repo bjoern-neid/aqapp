@@ -181,8 +181,11 @@ pub fn ValidatedNumberInput<T: Num + Copy + ToString + FromStr + IntoAttributeVa
         create_initial_value_number(parameters.valid_value, parameters.initial_value);
     let mut input_value = use_signal(|| initial_value);
 
-    // Set initial value to valid_value signal if provided
+    // Set valid_value to initial value if no value is set yet
     use_effect(move || {
+        if parameters.valid_value.peek().is_some() {
+            return;
+        }
         if let Some(initial) = parameters.initial_value {
             parameters.valid_value.set(Some(initial));
         }
