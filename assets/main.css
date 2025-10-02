@@ -541,6 +541,11 @@ select option:disabled {
     gap: 0.3rem;
 }
 
+.checkbox-container {
+    display: flex;
+    align-items: center;
+}
+
 .bordered-container {
     border-radius: 8px;
     padding: 0.5rem;

@@ -28,10 +28,9 @@ pub fn CheckboxWithTestId(
 ) -> Element {
     let checkbox_id = "checkbox-".to_string() + &label;
     rsx! {
-        div {
-            label { r#for: checkbox_id.clone(), {label} }
+        div { class: "checkbox-container",
             input {
-                id: checkbox_id,
+                id: checkbox_id.clone(),
                 r#type: "checkbox",
                 checked: checked(),
                 "data-testid": {test_id},
@@ -40,6 +39,7 @@ pub fn CheckboxWithTestId(
                     checked.set(is_checked);
                 },
             }
+            label { r#for: checkbox_id.clone(), {label} }
         }
     }
 }
