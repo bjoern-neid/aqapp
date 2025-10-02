@@ -75,7 +75,6 @@ fn render_view(esp_id: String) -> Element {
                     save_device_config(&esp_id, &config, &mut saved_configs);
                 }
                 Err(err) => {
-                    current_config.set(None);
                     errors.set(vec![err]);
                 }
             }
