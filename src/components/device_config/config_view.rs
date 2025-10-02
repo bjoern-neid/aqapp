@@ -82,6 +82,7 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
+    let mut load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     // Update view if JSON editor content is submitted
     use_effect(move || {
@@ -157,9 +158,16 @@ fn render_view(esp_id: String) -> Element {
                             show_editor: show_json_editor,
                         }
                     } else {
+                        ConfirmDialog { parameters: load_prompt_params }
                         button {
                             class: "button primary-button",
-                            onclick: load_config_from_esp,
+                            onclick: move |_| {
+                                let mut current_params = load_prompt_params();
+                                current_params.text = t!("DeviceConfig_LoadFromEspPrompt").to_string();
+                                current_params.on_confirm = EventHandler::new(load_config_from_esp);
+                                current_params.show = true;
+                                load_prompt_params.set(current_params);
+                            },
                             {t!("DeviceConfig_LoadConfigFromEsp")}
                         }
                         {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
@@ -188,7 +196,13 @@ fn render_view(esp_id: String) -> Element {
                         {render_request_result(upload_config_result)}
                         button {
                             class: "button primary-button",
-                            onclick: upload_config_to_esp,
+                            onclick: move |_| {
+                                let mut current_params = load_prompt_params();
+                                current_params.text = t!("DeviceConfig_UploadToEspPrompt").to_string();
+                                current_params.on_confirm = EventHandler::new(upload_config_to_esp);
+                                current_params.show = true;
+                                load_prompt_params.set(current_params);
+                            },
                             {t!("DeviceConfig_UploadToESP")}
                         }
                     }
@@ -206,7 +220,7 @@ fn SimplePumpsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_SimplePumps")} }
@@ -290,7 +304,7 @@ fn TemperatureSensorsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_TemperatureSensors")} }
@@ -388,7 +402,7 @@ fn SimpleSensorsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_SimpleSensors")} }
@@ -474,7 +488,7 @@ fn TdsSensorsTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_TdsSensors")} }
@@ -572,7 +586,7 @@ fn DemultiplexersTable(
 ) -> Element {
     let router = router();
     let mut saved_configs = get_device_configs_from_context();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("DeviceConfig_Demultiplexers")} }

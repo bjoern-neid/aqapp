@@ -59,6 +59,7 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
+    let mut load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     let upload_routines_to_esp = move |_| {
         is_uploading.set(true);
@@ -91,9 +92,16 @@ fn render_view(esp_id: String) -> Element {
                 {render_errors(errors())}
                 {render_success_message(success_message())}
 
+                ConfirmDialog { parameters: load_prompt_params }
                 button {
                     class: "button primary-button",
-                    onclick: load_routines_from_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text = t!("Routines_LoadFromEspPrompt").to_string();
+                        current_params.on_confirm = EventHandler::new(load_routines_from_esp);
+                        current_params.show = true;
+                        load_prompt_params.set(current_params);
+                    },
                     {t!("Routines_LoadRoutinesFromEsp")}
                 }
 
@@ -101,7 +109,13 @@ fn render_view(esp_id: String) -> Element {
                 {render_loading_indicator(is_uploading(), t!("Routines_UploadingToEsp").as_ref())}
                 button {
                     class: "button primary-button",
-                    onclick: upload_routines_to_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text = t!("Routines_UploadToEspPrompt").to_string();
+                        current_params.on_confirm = EventHandler::new(upload_routines_to_esp);
+                        current_params.show = true;
+                        load_prompt_params.set(current_params);
+                    },
                     {t!("Routines_UploadToESP")}
                 }
             }
@@ -114,7 +128,7 @@ fn RoutinesTable(esp_id: String) -> Element {
     let router = router();
     let mut routines_signal = get_routines_from_context();
     let existing_routines = get_routines(&esp_id, &routines_signal);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("Routines_Routines")} }

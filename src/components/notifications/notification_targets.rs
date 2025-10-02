@@ -82,6 +82,7 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
+    let mut load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     let upload_notification_targets_to_esp = move |_| {
         is_uploading.set(true);
@@ -106,9 +107,18 @@ fn render_view(esp_id: String) -> Element {
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_request_result(request_result)}
 
+                ConfirmDialog { parameters: load_prompt_params }
                 button {
                     class: "button primary-button",
-                    onclick: load_notification_targets_from_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text = t!("NotificationTargets_LoadFromEspPrompt").to_string();
+                        current_params.on_confirm = EventHandler::new(
+                            load_notification_targets_from_esp,
+                        );
+                        current_params.show = true;
+                        load_prompt_params.set(current_params);
+                    },
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
@@ -127,7 +137,15 @@ fn render_view(esp_id: String) -> Element {
                 }
                 button {
                     class: "button primary-button",
-                    onclick: upload_notification_targets_to_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text = t!("NotificationTargets_UploadToEspPrompt").to_string();
+                        current_params.on_confirm = EventHandler::new(
+                            upload_notification_targets_to_esp,
+                        );
+                        current_params.show = true;
+                        load_prompt_params.set(current_params);
+                    },
                     {t!("NotificationTargets_UploadToEsp")}
                 }
             }
@@ -197,7 +215,7 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
     let mut notification_targets_signal = get_notification_targets_from_context();
     let current_notification_targets =
         get_notification_targets_or_default(&esp_id, &notification_targets_signal);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
     let esp_id_signal = use_signal(|| esp_id.clone());
 
     rsx! {

@@ -70,7 +70,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let mut sensor_signal = use_signal(|| ds18b20_master.clone());
     let mut search_nodes_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_searching_nodes = use_signal(|| false);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     use_effect(move || {
         let devices = get_device_config_or_default(&esp_id, &device_configs_signal);

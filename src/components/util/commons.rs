@@ -60,6 +60,17 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
     let mut json_string = use_signal(|| initial_json);
     let mut error_signal: Signal<Option<String>> = use_signal(|| None);
 
+    let discard = move |_| {
+        error_signal.set(None);
+        show_editor.set(false);
+    };
+    let mut discard_dialog_params = use_signal(|| {
+        ConfirmDialogParams::new(
+            t!("JsonEditor_DiscardPrompt").to_string(),
+            EventHandler::new(discard),
+        )
+    });
+
     // Reset valid value signal after view is rendered
     use_effect(move || {
         valid_value.set(None);
@@ -98,12 +109,14 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 },
                 {t!("EditRoutine_SwitchToGraphicalEditor")}
             }
+            ConfirmDialog { parameters: discard_dialog_params }
             button {
                 class: "button button-red",
                 r#type: "button",
                 onclick: move |_| {
-                    error_signal.set(None);
-                    show_editor.set(false);
+                    let mut current_params = discard_dialog_params();
+                    current_params.show = true;
+                    discard_dialog_params.set(current_params);
                 },
                 {t!("EditRoutine_DiscardChanges")}
             }
@@ -112,7 +125,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
 }
 
 /// Properties used as input for a [ConfirmDialog]
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Default)]
 pub struct ConfirmDialogParams {
     pub text: String,
     pub show: bool,
@@ -122,11 +135,11 @@ pub struct ConfirmDialogParams {
 impl ConfirmDialogParams {
     /// Constructs a new instance for a dialog which does nothing when confirming the action.
     /// Respective parameters shall be set manually later.
-    pub fn new() -> Self {
+    pub fn new(text: String, on_confirm: EventHandler) -> Self {
         Self {
-            text: "".to_string(),
+            text,
             show: false,
-            on_confirm: EventHandler::new(|_| {}),
+            on_confirm,
         }
     }
 }

@@ -63,6 +63,8 @@ DeviceConfig_DeleteTdsSensorPrompt: 'Do you really wish to delete the TDS sensor
 DeviceConfig_DeleteDemultiplexerPrompt: |
   Do you really wish to delete the demultiplexer "%{name}"?
   The configuration of devices currently using the demultiplexer must be adapted.
+DeviceConfig_LoadFromEspPrompt: "Are you sure you want to load the device configuration state from the ESP? This will overwrite any local changes."
+DeviceConfig_UploadToEspPrompt: Are you sure you want to replace the device configuration currently active on the ESP with your local changes?
 DeviceWifiSetup_ScanningForNetworks: "Scanning for WiFi networks..."
 DeviceWifiSetup_WifiSetup: "WiFi setup"
 Ds18b20View_Name: "Name"
@@ -237,6 +239,7 @@ Esp_StatusUnavailable: "Unavailable"
 JsonEditor_ErrorJsonCanNotBeConvertedToType: |
   The given JSON can not be converted to a %{type_name}:
   %{message}
+JsonEditor_DiscardPrompt: "Are you sure you want to discard the changes made to the JSON configuration?"
 LoadConfig_ErrorNoEspSelected: "Please select a device to upload the config to"
 LoadConfig_LoadConfigFile: "Load device configuration file"
 Main_UnexpectedError: "An unexpected error has occurred. Please try again."
@@ -270,6 +273,8 @@ NotificationTargets_EspNotificationTargets: "ESP notification targets"
 NotificationTargets_TargetDeletePrompt: |
   Do you really wish to delete the notification target with id %{id}?
   Routines using the target should be adapted. In case they do not use any other available target, the default target will be used instead.
+NotificationTargets_LoadFromEspPrompt: "Are you sure you want to load the notification targets configuration state from the ESP? This will overwrite any local changes."
+NotificationTargets_UploadToEspPrompt: Are you sure you want to replace the notification targets configuration currently active on the ESP with your local changes?
 Persistency_LabelDevice: "Device:"
 Persistency_LabelSelectDevice: "-- Select device --"
 Persistency_LabelAssignToAquarium: "Assign to aquarium:"
@@ -289,6 +294,8 @@ Routines_RoutinesSuccessfullyUploaded: "Routines successfully uploaded"
 Routines_RoutinesSuccessfullyLoaded: "Routines successfully loaded"
 Routines_EspRoutines: "ESP routines"
 Routines_DeletePrompt: 'Do you really wish to delete the routine "%{name}"?'
+Routines_LoadFromEspPrompt: "Are you sure you want to load the routine configuration state from the ESP? This will overwrite any local changes."
+Routines_UploadToEspPrompt: Are you sure you want to replace the routine configuration currently active on the ESP with your local changes?
 TDSSensorCalibration_SensorNotFoundOnEspCalibrationNotPossible: "The TDS sensor is not present on the ESP. Please upload the device configuration first before calibrating the sensor."
 TDSSensorCalibration_ElectricalConductivity: "Electrical conductivity [µS/cm]"
 TDSSensorCalibration_Calibrating: "Calibrating..."

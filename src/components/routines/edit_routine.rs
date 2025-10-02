@@ -383,7 +383,7 @@ fn ActionContainer(
         Ok(())
     };
 
-    let mut delete_dialog_params_signal = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params_signal = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         ConfirmDialog { parameters: delete_dialog_params_signal }

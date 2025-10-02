@@ -14,7 +14,7 @@ rust_i18n::i18n!("locales");
 pub fn AquariumsView() -> Element {
     let router = router();
     let existing_aquariums = get_aquariums_sorted();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::new());
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         div { class: "view-container",
