@@ -590,6 +590,10 @@ select option:disabled {
     flex: 1;
 }
 
+.horizontal-container button {
+    min-width: 6rem;
+}
+
 .flex-container-row {
     display: flex;
     align-items: center;
