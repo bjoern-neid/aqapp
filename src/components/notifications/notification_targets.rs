@@ -317,7 +317,7 @@ pub fn NotificationTargetsCheckboxSelect(
 
     let notification_targets_rendered = identifiers.into_iter().map(|(id, target_type)| {
         let checkbox_id = "checkbox".to_string() + &id.to_string();
-        let label = format!("{id} ({target_type}");
+        let label = format!("{id} ({target_type})");
         rsx! {
             div {
                 input {
