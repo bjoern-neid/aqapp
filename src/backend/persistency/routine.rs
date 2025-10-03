@@ -179,7 +179,6 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
-        // Not to be used in routine view
         ActionType::DS18B20SearchNodesAction => {}
         ActionType::SimplePumpUntilEventAction => {
             if action.simple_pump_until_event_action_event.is_none() {
@@ -192,10 +191,13 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
-        // No other fields except action target id - already validated above
+        // TODO: Implement TDS notify value action
         ActionType::TDSSensorNotifyValueAction => {}
-        // Not to be used in routine view
         ActionType::TDSSensorCalibrationAction => {}
+        ActionType::AQLightSetNodeAddressAction => {}
+        ActionType::AQLightSetModeAction => {}
+        ActionType::AQLightSetDutyAction => {}
+        ActionType::AQLightNotifyInputRegistersAction => {}
     }
     errors
 }

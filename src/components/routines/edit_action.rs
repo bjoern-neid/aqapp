@@ -81,7 +81,6 @@ pub fn EditActionInput(
                 action.notify_action_source = new_notify_action_source();
                 action.notification_target_ids = new_notification_target_ids();
             }
-            // Not to be used in actions / routines view, only for triggering node search when editing device config
             ActionType::DS18B20SearchNodesAction => {}
             ActionType::SimplePumpUntilEventAction => {
                 action.simple_pump_until_event_action_event =
@@ -90,8 +89,11 @@ pub fn EditActionInput(
             ActionType::TDSSensorNotifyValueAction => {
                 action.notification_target_ids = new_notification_target_ids();
             }
-            // Not to be used in actions / routines view, only for triggering sensor calibration
             ActionType::TDSSensorCalibrationAction => {}
+            ActionType::AQLightSetNodeAddressAction => {}
+            ActionType::AQLightSetModeAction => {}
+            ActionType::AQLightSetDutyAction => {}
+            ActionType::AQLightNotifyInputRegistersAction => {}
         }
         action
     };
@@ -177,6 +179,12 @@ pub fn EditActionInput(
                         TDSSensorNotifyValueActionInput { esp_id, notification_target_ids: new_notification_target_ids }
                     },
                     ActionType::TDSSensorCalibrationAction => rsx! {},
+                    ActionType::AQLightSetNodeAddressAction => rsx! {},
+                    ActionType::AQLightSetModeAction => rsx! {},
+                    ActionType::AQLightSetDutyAction => rsx! {},
+                    ActionType::AQLightNotifyInputRegistersAction => {
+                        rsx! {}
+                    }
                 }
             }
         }
@@ -307,6 +315,10 @@ impl From<ActionType> for DeviceType {
             ActionType::TDSSensorNotifyValueAction => DeviceType::TDSSensor,
             ActionType::TDSSensorCalibrationAction => DeviceType::TDSSensor,
             ActionType::NotifyAction => DeviceType::Undefined,
+            ActionType::AQLightSetNodeAddressAction => DeviceType::Undefined,
+            ActionType::AQLightSetModeAction => DeviceType::Undefined,
+            ActionType::AQLightSetDutyAction => DeviceType::Undefined,
+            ActionType::AQLightNotifyInputRegistersAction => DeviceType::Undefined,
         }
     }
 }
@@ -641,6 +653,10 @@ impl TryFrom<ActionType> for ActionTypeWrapper {
                 why: "ActionType::TDSSensorCalibrationAction is not supported for use in routines"
                     .to_string(),
             }),
+            ActionType::AQLightSetNodeAddressAction => todo!(),
+            ActionType::AQLightSetModeAction => todo!(),
+            ActionType::AQLightSetDutyAction => todo!(),
+            ActionType::AQLightNotifyInputRegistersAction => todo!(),
         }
     }
 }
