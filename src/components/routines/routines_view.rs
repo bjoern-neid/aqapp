@@ -52,7 +52,8 @@ fn render_view(esp_id: String) -> Element {
                     save_routines(&esp_id_signal(), &routines_on_esp, &mut routines_signal);
                 }
                 Err(err) => {
-                    errors.set(vec![err]);
+                    let error_msg = t!("Routines_LoadFromEspError", error = err).to_string();
+                    errors.set(vec![error_msg]);
                     success_message.set(None);
                 }
             }

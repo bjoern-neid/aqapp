@@ -65,6 +65,10 @@ DeviceConfig_DeleteDemultiplexerPrompt: |
   The configuration of devices currently using the demultiplexer must be adapted.
 DeviceConfig_LoadFromEspPrompt: "Are you sure you want to load the device configuration state from the ESP? This will overwrite any local changes."
 DeviceConfig_UploadToEspPrompt: Are you sure you want to replace the device configuration currently active on the ESP with your local changes?
+DeviceConfig_LoadFromEspError: |
+  The device configuration could not be loaded from the ESP. Is the ESP powered on and reachable on the network?
+  See the following error for details:
+  %{error}
 DeviceWifiSetup_ScanningForNetworks: "Scanning for WiFi networks..."
 DeviceWifiSetup_WifiSetup: "WiFi setup"
 Ds18b20View_Name: "Name"
@@ -296,6 +300,10 @@ Routines_EspRoutines: "ESP routines"
 Routines_DeletePrompt: 'Do you really wish to delete the routine "%{name}"?'
 Routines_LoadFromEspPrompt: "Are you sure you want to load the routine configuration state from the ESP? This will overwrite any local changes."
 Routines_UploadToEspPrompt: Are you sure you want to replace the routine configuration currently active on the ESP with your local changes?
+Routines_LoadFromEspError: |
+  The routine configuration could not be loaded from the ESP. Is the ESP powered on and reachable on the network?
+  See the following error for details:
+  %{error}
 TDSSensorCalibration_SensorNotFoundOnEspCalibrationNotPossible: "The TDS sensor is not present on the ESP. Please upload the device configuration first before calibrating the sensor."
 TDSSensorCalibration_ElectricalConductivity: "Electrical conductivity [µS/cm]"
 TDSSensorCalibration_Calibrating: "Calibrating..."
