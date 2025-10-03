@@ -114,9 +114,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 class: "button button-red",
                 r#type: "button",
                 onclick: move |_| {
-                    let mut current_params = discard_dialog_params();
-                    current_params.show = true;
-                    discard_dialog_params.set(current_params);
+                    discard_dialog_params().show.set(true);
                 },
                 {t!("EditRoutine_DiscardChanges")}
             }
@@ -127,9 +125,9 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
 /// Properties used as input for a [ConfirmDialog]
 #[derive(Clone, PartialEq, Default)]
 pub struct ConfirmDialogParams {
-    pub text: String,
-    pub show: bool,
-    pub on_confirm: EventHandler,
+    pub text: Signal<String>,
+    pub show: Signal<bool>,
+    pub on_confirm: Signal<EventHandler>,
 }
 
 impl ConfirmDialogParams {
@@ -137,9 +135,9 @@ impl ConfirmDialogParams {
     /// Respective parameters shall be set manually later.
     pub fn new(text: String, on_confirm: EventHandler) -> Self {
         Self {
-            text,
-            show: false,
-            on_confirm,
+            text: use_signal(|| text),
+            show: use_signal(|| false),
+            on_confirm: use_signal(|| on_confirm),
         }
     }
 }
@@ -152,7 +150,7 @@ impl ConfirmDialogParams {
 pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
     let params = parameters();
     rsx! {
-        if params.show {
+        if (params.show)() {
             div { class: "priority-background" }
             div { class: "dialog-container",
                 span { class: "show-line-breaks", {params.text} }
@@ -160,7 +158,7 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
                     button {
                         class: "button button-red button-small",
                         onclick: move |_| {
-                            params.on_confirm.call(());
+                            (params.on_confirm)().call(());
                             hide_confirm_dialog(parameters);
                         },
                         "data-testid": "button-confirm-dialog-yes",
@@ -180,8 +178,6 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
     }
 }
 
-fn hide_confirm_dialog(mut parameters: Signal<ConfirmDialogParams>) {
-    let mut current = parameters();
-    current.show = false;
-    parameters.set(current);
+fn hide_confirm_dialog(parameters: Signal<ConfirmDialogParams>) {
+    parameters().show.set(false);
 }

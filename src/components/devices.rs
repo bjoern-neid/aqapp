@@ -26,7 +26,7 @@ pub fn DevicesView() -> Element {
     let router = router();
     let existing_devices = get_existing_esps(esps_signal);
     let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(HashMap::new);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         div { class: "view-container",
@@ -124,11 +124,11 @@ pub fn DevicesView() -> Element {
                                                 );
                                             };
                                             let mut current_params = delete_dialog_params();
-                                            current_params.text = t!("Devices_DeletePrompt", ip = esp.ip.to_string())
-                                                .to_string();
-                                            current_params.on_confirm = EventHandler::new(delete);
-                                            current_params.show = true;
-                                            delete_dialog_params.set(current_params);
+                                            current_params
+                                                .text
+                                                .set(t!("Devices_DeletePrompt", ip = esp.ip.to_string()).to_string());
+                                            current_params.on_confirm.set(EventHandler::new(delete));
+                                            current_params.show.set(true);
                                         },
                                         "data-testid": "button-esp-delete",
                                         {t!("Devices_Delete")}

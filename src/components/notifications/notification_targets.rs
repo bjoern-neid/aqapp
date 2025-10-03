@@ -82,7 +82,7 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
-    let mut load_prompt_params = use_signal(|| ConfirmDialogParams::default());
+    let load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     let upload_notification_targets_to_esp = move |_| {
         is_uploading.set(true);
@@ -112,12 +112,11 @@ fn render_view(esp_id: String) -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut current_params = load_prompt_params();
-                        current_params.text = t!("NotificationTargets_LoadFromEspPrompt").to_string();
-                        current_params.on_confirm = EventHandler::new(
-                            load_notification_targets_from_esp,
-                        );
-                        current_params.show = true;
-                        load_prompt_params.set(current_params);
+                        current_params.text.set(t!("NotificationTargets_LoadFromEspPrompt").to_string());
+                        current_params
+                            .on_confirm
+                            .set(EventHandler::new(load_notification_targets_from_esp));
+                        current_params.show.set(true);
                     },
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
@@ -139,12 +138,11 @@ fn render_view(esp_id: String) -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut current_params = load_prompt_params();
-                        current_params.text = t!("NotificationTargets_UploadToEspPrompt").to_string();
-                        current_params.on_confirm = EventHandler::new(
-                            upload_notification_targets_to_esp,
-                        );
-                        current_params.show = true;
-                        load_prompt_params.set(current_params);
+                        current_params.text.set(t!("NotificationTargets_UploadToEspPrompt").to_string());
+                        current_params
+                            .on_confirm
+                            .set(EventHandler::new(upload_notification_targets_to_esp));
+                        current_params.show.set(true);
                     },
                     {t!("NotificationTargets_UploadToEsp")}
                 }
@@ -215,7 +213,7 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
     let mut notification_targets_signal = get_notification_targets_from_context();
     let current_notification_targets =
         get_notification_targets_or_default(&esp_id, &notification_targets_signal);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
     let esp_id_signal = use_signal(|| esp_id.clone());
 
     rsx! {
@@ -282,13 +280,14 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
                                             );
                                         };
                                         let mut current_params = delete_dialog_params();
-                                        current_params.text = t!(
-                                            "NotificationTargets_TargetDeletePrompt", id = target.id
-                                        )
-                                            .to_string();
-                                        current_params.on_confirm = EventHandler::new(delete);
-                                        current_params.show = true;
-                                        delete_dialog_params.set(current_params);
+                                        current_params
+                                            .text
+                                            .set(
+                                                t!("NotificationTargets_TargetDeletePrompt", id = target.id)
+                                                    .to_string(),
+                                            );
+                                        current_params.on_confirm.set(EventHandler::new(delete));
+                                        current_params.show.set(true);
                                     }
                                 },
                                 "data-testid": "button-delete-telegram-target",

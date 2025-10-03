@@ -59,7 +59,7 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
-    let mut load_prompt_params = use_signal(|| ConfirmDialogParams::default());
+    let load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     let upload_routines_to_esp = move |_| {
         is_uploading.set(true);
@@ -97,10 +97,9 @@ fn render_view(esp_id: String) -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut current_params = load_prompt_params();
-                        current_params.text = t!("Routines_LoadFromEspPrompt").to_string();
-                        current_params.on_confirm = EventHandler::new(load_routines_from_esp);
-                        current_params.show = true;
-                        load_prompt_params.set(current_params);
+                        current_params.text.set(t!("Routines_LoadFromEspPrompt").to_string());
+                        current_params.on_confirm.set(EventHandler::new(load_routines_from_esp));
+                        current_params.show.set(true);
                     },
                     {t!("Routines_LoadRoutinesFromEsp")}
                 }
@@ -111,10 +110,9 @@ fn render_view(esp_id: String) -> Element {
                     class: "button primary-button",
                     onclick: move |_| {
                         let mut current_params = load_prompt_params();
-                        current_params.text = t!("Routines_UploadToEspPrompt").to_string();
-                        current_params.on_confirm = EventHandler::new(upload_routines_to_esp);
-                        current_params.show = true;
-                        load_prompt_params.set(current_params);
+                        current_params.text.set(t!("Routines_UploadToEspPrompt").to_string());
+                        current_params.on_confirm.set(EventHandler::new(upload_routines_to_esp));
+                        current_params.show.set(true);
                     },
                     {t!("Routines_UploadToESP")}
                 }
@@ -186,13 +184,13 @@ fn RoutinesTable(esp_id: String) -> Element {
                                             save_routines(&esp_id_signal(), &all_routines, &mut routines_signal);
                                         };
                                         let mut current_params = delete_dialog_params();
-                                        current_params.text = t!(
-                                            "Routines_DeletePrompt", name = routine_name_signal()
-                                        )
-                                            .to_string();
-                                        current_params.on_confirm = EventHandler::new(delete);
-                                        current_params.show = true;
-                                        delete_dialog_params.set(current_params);
+                                        current_params
+                                            .text
+                                            .set(
+                                                t!("Routines_DeletePrompt", name = routine_name_signal()).to_string(),
+                                            );
+                                        current_params.on_confirm.set(EventHandler::new(delete));
+                                        current_params.show.set(true);
                                     }
                                 },
 

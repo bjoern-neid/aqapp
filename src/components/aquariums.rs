@@ -14,7 +14,7 @@ rust_i18n::i18n!("locales");
 pub fn AquariumsView() -> Element {
     let router = router();
     let existing_aquariums = get_aquariums_sorted();
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         div { class: "view-container",
@@ -54,11 +54,11 @@ pub fn AquariumsView() -> Element {
                                             let aquarium_id = aquarium.clone().id;
                                             let delete = move |_| { delete_aquarium(&aquarium_id) };
                                             let mut current_params = delete_dialog_params();
-                                            current_params.text = t!("Aquariums_DeletePrompt", name = aquarium.name)
-                                                .to_string();
-                                            current_params.on_confirm = EventHandler::new(delete);
-                                            current_params.show = true;
-                                            delete_dialog_params.set(current_params);
+                                            current_params
+                                                .text
+                                                .set(t!("Aquariums_DeletePrompt", name = aquarium.name).to_string());
+                                            current_params.on_confirm.set(EventHandler::new(delete));
+                                            current_params.show.set(true);
                                         },
                                         "data-testid": "button-aquarium-delete",
                                         {t!("Aquariums_Delete")}

@@ -70,7 +70,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let mut sensor_signal = use_signal(|| ds18b20_master.clone());
     let mut search_nodes_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_searching_nodes = use_signal(|| false);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     use_effect(move || {
         let devices = get_device_config_or_default(&esp_id, &device_configs_signal);
@@ -166,11 +166,11 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                                                             );
                                                         };
                                                         let mut current_params = delete_dialog_params();
-                                                        current_params.text = t!("Ds18B20View_DeleteNodePrompt", name = node.name)
-                                                            .to_string();
-                                                        current_params.on_confirm = EventHandler::new(delete);
-                                                        current_params.show = true;
-                                                        delete_dialog_params.set(current_params);
+                                                        current_params
+                                                            .text
+                                                            .set(t!("Ds18B20View_DeleteNodePrompt", name = node.name).to_string());
+                                                        current_params.on_confirm.set(EventHandler::new(delete));
+                                                        current_params.show.set(true);
                                                     },
                                                     "data-testid": "button-remove-ds18b20-node",
                                                     {t!("Ds18b20View_Remove")}

@@ -383,7 +383,12 @@ fn ActionContainer(
         Ok(())
     };
 
-    let mut delete_dialog_params_signal = use_signal(|| ConfirmDialogParams::default());
+    let delete_dialog_params_signal = use_signal(|| {
+        ConfirmDialogParams::new(
+            t!("EditRoutine_DeleteActionPrompt").to_string(),
+            EventHandler::new(delete_action),
+        )
+    });
 
     rsx! {
         ConfirmDialog { parameters: delete_dialog_params_signal }
@@ -401,12 +406,7 @@ fn ActionContainer(
                 "data-testid": "button-delete-action",
                 r#type: "button",
                 onclick: move |_| {
-                    let delete_dialog_params = ConfirmDialogParams {
-                        text: t!("EditRoutine_DeleteActionPrompt").to_string(),
-                        show: true,
-                        on_confirm: EventHandler::new(delete_action),
-                    };
-                    delete_dialog_params_signal.set(delete_dialog_params);
+                    delete_dialog_params_signal().show.set(true);
                 },
                 {t!("EditRoutine_Delete")}
             }
