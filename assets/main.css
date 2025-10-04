@@ -505,7 +505,7 @@ select option:disabled {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 30vw;
+    width: var(--width-view-content);
     margin: auto;
     box-sizing: border-box;
 }
