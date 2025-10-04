@@ -591,6 +591,16 @@ pub fn get_pins_occupied_by_any_device(
         .iter()
         .map(|sensor| sensor.pin_num)
         .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .simple_sensors
+        .iter()
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .tds_sensors
+        .iter()
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
     for demux in device_config.demultiplexers.iter() {
         if let Some(current_id) = current_demultiplexer.demux_id {
             // Pins of current demultiplexer are handled below
