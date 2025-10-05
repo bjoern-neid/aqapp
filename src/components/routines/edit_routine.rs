@@ -383,12 +383,11 @@ fn ActionContainer(
         Ok(())
     };
 
-    let delete_dialog_params_signal = use_signal(|| {
-        ConfirmDialogParams::new(
-            t!("EditRoutine_DeleteActionPrompt").to_string(),
-            EventHandler::new(delete_action),
-        )
-    });
+    let delete_dialog_params_initial = ConfirmDialogParams::new(
+        t!("EditRoutine_DeleteActionPrompt").to_string(),
+        EventHandler::new(delete_action),
+    );
+    let delete_dialog_params_signal = use_signal(|| delete_dialog_params_initial);
 
     rsx! {
         ConfirmDialog { parameters: delete_dialog_params_signal }

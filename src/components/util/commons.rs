@@ -64,12 +64,11 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
         error_signal.set(None);
         show_editor.set(false);
     };
-    let mut discard_dialog_params = use_signal(|| {
-        ConfirmDialogParams::new(
-            t!("JsonEditor_DiscardPrompt").to_string(),
-            EventHandler::new(discard),
-        )
-    });
+    let discard_dialog_params_initial = ConfirmDialogParams::new(
+        t!("JsonEditor_DiscardPrompt").to_string(),
+        EventHandler::new(discard),
+    );
+    let discard_dialog_params = use_signal(|| discard_dialog_params_initial);
 
     // Reset valid value signal after view is rendered
     use_effect(move || {
@@ -133,6 +132,7 @@ pub struct ConfirmDialogParams {
 impl ConfirmDialogParams {
     /// Constructs a new instance for a dialog which does nothing when confirming the action.
     /// Respective parameters shall be set manually later.
+    /// This function uses hooks to construct [Signal]s. It must not be called inside another hook like [use_signal].
     pub fn new(text: String, on_confirm: EventHandler) -> Self {
         Self {
             text: use_signal(|| text),
