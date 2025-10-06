@@ -31,21 +31,21 @@ pub fn get_device_configs_from_context() -> Signal<HashMap<String, Devices>> {
     use_context::<Signal<HashMap<String, Devices>>>()
 }
 
-/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
-pub fn get_device_config(
+/// Returns the persisted [Devices] for the given ESP id or an empty default device configuration if no config was persisted for the ESP yet.
+pub fn get_device_config_or_default(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
-) -> Option<Devices> {
-    signal().get(esp_id).cloned()
+) -> Devices {
+    signal().get(esp_id).cloned().unwrap_or_default()
 }
 
-/// Returns the persisted [Devices] for the given ESP id or [None] if the no config was edited for the given ESP yet.
-/// In contrast to [`get_device_config`] calling this method does not subscribe to the given [Signal].
-pub fn get_device_config_without_subscribing(
+/// Returns the persisted [Devices] for the given ESP id or an empty default device configuration if no config was persisted for the ESP yet.
+/// In contrast to [`get_device_config_or_default`] calling this method does not subscribe to the given [Signal].
+pub fn get_device_config_or_default_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
-) -> Option<Devices> {
-    signal.peek().get(esp_id).cloned()
+) -> Devices {
+    signal.peek().get(esp_id).cloned().unwrap_or_default()
 }
 
 /// Persist the given device config for the given ESP.
@@ -289,6 +289,8 @@ pub struct SimpleSensorBuilder {
     pub id: Option<u16>,
     pub name: Option<String>,
     pub pin_num: Option<u8>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
 }
 
 impl SimpleSensorBuilder {
@@ -297,6 +299,8 @@ impl SimpleSensorBuilder {
             id: None,
             name: None,
             pin_num: None,
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 
@@ -305,6 +309,10 @@ impl SimpleSensorBuilder {
             id: Some(simple_sensor.id),
             name: Some(simple_sensor.name.clone()),
             pin_num: Some(simple_sensor.pin_num),
+            preferred_notification_target_ids: simple_sensor
+                .preferred_notification_target_ids
+                .clone(),
+            suppress_notifications: simple_sensor.suppress_notifications,
         }
     }
 
@@ -323,13 +331,26 @@ impl SimpleSensorBuilder {
         self
     }
 
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
     pub fn build(&mut self) -> SimpleSensor {
         SimpleSensor {
             id: self.id.unwrap_or_default(),
             name: self.name.clone().unwrap_or_default(),
             pin_num: self.pin_num.unwrap_or_default(),
-            preferred_notification_target_ids: Vec::new(),
-            suppress_notifications: false,
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }
@@ -347,6 +368,8 @@ pub struct TDSSensorBuilder {
     pub temperature_sensor_id: Option<u16>,
     pub temperature_sensor_node_name: Option<String>,
     pub static_temperature: Option<DegreesCelsius>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
 }
 
 impl TDSSensorBuilder {
@@ -362,6 +385,8 @@ impl TDSSensorBuilder {
             temperature_sensor_id: None,
             temperature_sensor_node_name: None,
             static_temperature: None,
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
         }
     }
 
@@ -377,6 +402,8 @@ impl TDSSensorBuilder {
             temperature_sensor_id: tds_sensor.temperature_sensor_id,
             temperature_sensor_node_name: tds_sensor.temperature_sensor_node_name.clone(),
             static_temperature: tds_sensor.static_temperature,
+            preferred_notification_target_ids: tds_sensor.preferred_notification_target_ids.clone(),
+            suppress_notifications: tds_sensor.suppress_notifications,
         }
     }
 
@@ -433,6 +460,19 @@ impl TDSSensorBuilder {
         self
     }
 
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
     pub fn build(&mut self) -> TDSSensor {
         TDSSensor {
             id: self.id.unwrap_or_default(),
@@ -445,8 +485,8 @@ impl TDSSensorBuilder {
             temperature_sensor_id: self.temperature_sensor_id,
             temperature_sensor_node_name: self.temperature_sensor_node_name.clone(),
             static_temperature: self.static_temperature,
-            preferred_notification_target_ids: Vec::new(),
-            suppress_notifications: false,
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }
@@ -551,6 +591,16 @@ pub fn get_pins_occupied_by_any_device(
         .iter()
         .map(|sensor| sensor.pin_num)
         .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .simple_sensors
+        .iter()
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .tds_sensors
+        .iter()
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
     for demux in device_config.demultiplexers.iter() {
         if let Some(current_id) = current_demultiplexer.demux_id {
             // Pins of current demultiplexer are handled below
@@ -618,11 +668,7 @@ pub fn replace_ds18b20_master(
     old_id: Option<u16>,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) {
-    let device_config_option = get_device_config(esp_id, signal);
-    if device_config_option.is_none() {
-        return;
-    }
-    let mut device_config = device_config_option.unwrap();
+    let mut device_config = get_device_config_or_default(esp_id, signal);
 
     if let Some(id) = old_id {
         let old_sensor_index = device_config
@@ -688,5 +734,13 @@ pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
         .demultiplexers
         .iter()
         .for_each(|demux| existing_ids.push(demux.id));
+    devices
+        .simple_sensors
+        .iter()
+        .for_each(|sensor| existing_ids.push(sensor.id));
+    devices
+        .tds_sensors
+        .iter()
+        .for_each(|sensor| existing_ids.push(sensor.id));
     existing_ids
 }

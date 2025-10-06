@@ -2,6 +2,7 @@
 
 mod backend;
 mod components;
+use crate::backend::persistency::global_signals::init_info_banner_parameters;
 use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
 use crate::backend::persistency::notifications::init_notification_targets_context;
 use crate::backend::persistency::routine::init_routines_context;
@@ -17,93 +18,95 @@ use rust_i18n::t;
 static CSS: Asset = asset!("/assets/main.css");
 
 #[derive(Routable, PartialEq, Clone)]
+#[rustfmt::skip]
 enum Route {
     #[layout(NavBar)]
-    #[route("/")]
-    MenuView,
+        #[layout(InfoBanner)]
+            #[route("/")]
+            MenuView,
 
-    #[nest("/devices")]
-    #[route("/")]
-    DevicesView,
-    #[route("/edit/:id")]
-    EditDeviceView { id: String },
-    #[route("/wifi-setup/:id")]
-    DeviceWifiSetupView { id: String },
-    #[end_nest]
-    #[route("/loadcfg")]
-    LoadConfig,
+            #[nest("/devices")]
+            #[route("/")]
+            DevicesView,
+            #[route("/edit/:id")]
+            EditDeviceView { id: String },
+            #[route("/wifi-setup/:id")]
+            DeviceWifiSetupView { id: String },
+            #[end_nest]
+            #[route("/loadcfg")]
+            LoadConfig,
 
-    #[nest("/device-config")]
-    #[route("/:esp_id")]
-    DeviceConfigView { esp_id: String },
-    #[route("/:esp_id/simplepump/:simple_pump_id")]
-    EditSimplePumpView {
-        esp_id: String,
-        simple_pump_id: String,
-    },
-    #[route("/:esp_id/temp_sensor/:temp_sensor_id")]
-    EditTempSensorView {
-        esp_id: String,
-        temp_sensor_id: String,
-    },
-    #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes")]
-    DS18B20NodesView {
-        esp_id: String,
-        temp_sensor_id: String,
-    },
-    #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes/:node_name")]
-    EditDS18B20NodeView {
-        esp_id: String,
-        temp_sensor_id: String,
-        node_name: String,
-    },
-    #[route("/:esp_id/simplesensor/:simple_sensor_id")]
-    EditSimpleSensorView {
-        esp_id: String,
-        simple_sensor_id: String,
-    },
-    #[route("/:esp_id/tdssensor/:tds_sensor_id")]
-    EditTdsSensorView {
-        esp_id: String,
-        tds_sensor_id: String,
-    },
-    #[route("/:esp_id/tdssensor/:tds_sensor_id/calibration")]
-    TDSSensorCalibrationView {
-        esp_id: String,
-        tds_sensor_id: String,
-    },
-    #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
-    EditDemultiplexerView {
-        esp_id: String,
-        demultiplexer_id: String,
-    },
-    #[end_nest]
-    #[route("/actions")]
-    ActionsView,
+            #[nest("/device-config")]
+            #[route("/:esp_id")]
+            DeviceConfigView { esp_id: String },
+            #[route("/:esp_id/simplepump/:simple_pump_id")]
+            EditSimplePumpView {
+                esp_id: String,
+                simple_pump_id: String,
+            },
+            #[route("/:esp_id/temp_sensor/:temp_sensor_id")]
+            EditTempSensorView {
+                esp_id: String,
+                temp_sensor_id: String,
+            },
+            #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes")]
+            DS18B20NodesView {
+                esp_id: String,
+                temp_sensor_id: String,
+            },
+            #[route("/:esp_id/temp_sensor/:temp_sensor_id/nodes/:node_name")]
+            EditDS18B20NodeView {
+                esp_id: String,
+                temp_sensor_id: String,
+                node_name: String,
+            },
+            #[route("/:esp_id/simplesensor/:simple_sensor_id")]
+            EditSimpleSensorView {
+                esp_id: String,
+                simple_sensor_id: String,
+            },
+            #[route("/:esp_id/tdssensor/:tds_sensor_id")]
+            EditTdsSensorView {
+                esp_id: String,
+                tds_sensor_id: String,
+            },
+            #[route("/:esp_id/tdssensor/:tds_sensor_id/calibration")]
+            TDSSensorCalibrationView {
+                esp_id: String,
+                tds_sensor_id: String,
+            },
+            #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
+            EditDemultiplexerView {
+                esp_id: String,
+                demultiplexer_id: String,
+            },
+            #[end_nest]
+            #[route("/actions")]
+            ActionsView,
 
-    #[nest("/routines")]
-    #[route("/:esp_id")]
-    RoutinesView { esp_id: String },
-    #[route("/:esp_id/:routine_name")]
-    EditRoutineView {
-        esp_id: String,
-        routine_name: String,
-    },
-    #[end_nest]
-    #[nest("/notification-targets")]
-    #[route("/:esp_id")]
-    NotificationTargetsView { esp_id: String },
-    #[route("/:esp_id/:telegram_target_id")]
-    EditTelegramTargetView {
-        esp_id: String,
-        telegram_target_id: String,
-    },
-    #[end_nest]
-    #[nest("/aquariums")]
-    #[route("/")]
-    AquariumsView,
-    #[route("/edit/:id")]
-    EditAquariumView { id: String },
+            #[nest("/routines")]
+            #[route("/:esp_id")]
+            RoutinesView { esp_id: String },
+            #[route("/:esp_id/:routine_name")]
+            EditRoutineView {
+                esp_id: String,
+                routine_name: String,
+            },
+            #[end_nest]
+            #[nest("/notification-targets")]
+            #[route("/:esp_id")]
+            NotificationTargetsView { esp_id: String },
+            #[route("/:esp_id/:telegram_target_id")]
+            EditTelegramTargetView {
+                esp_id: String,
+                telegram_target_id: String,
+            },
+            #[end_nest]
+            #[nest("/aquariums")]
+            #[route("/")]
+            AquariumsView,
+            #[route("/edit/:id")]
+            EditAquariumView { id: String },
 }
 
 fn main() {
@@ -114,12 +117,8 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    init_aquariums_context();
-    init_esps_context();
-    init_device_configs_context();
-    init_routines_context();
-    init_notification_targets_context();
-    initialize_storage_loaded_signal();
+    init_persistent_signals();
+    init_global_signals();
 
     rsx! {
         document::Stylesheet { href: CSS }
@@ -148,4 +147,17 @@ fn App() -> Element {
             Router::<Route> {}
         }
     }
+}
+
+fn init_persistent_signals() {
+    init_aquariums_context();
+    init_esps_context();
+    init_device_configs_context();
+    init_routines_context();
+    init_notification_targets_context();
+    initialize_storage_loaded_signal();
+}
+
+fn init_global_signals() {
+    init_info_banner_parameters();
 }

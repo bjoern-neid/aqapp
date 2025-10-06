@@ -8,7 +8,7 @@ build = "build.rs"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-dioxus = { version = "0.6.0", features = ["fullstack", "router"] }
+dioxus = { version = "0.6.3", features = ["fullstack", "router"] }
 aqlib = { path = "../aqlib" }
 # Tokio only has limited support for WASM targets: https://docs.rs/tokio/latest/tokio/#wasm-support
 # When including new features, check compatibility first

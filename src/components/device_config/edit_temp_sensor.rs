@@ -1,9 +1,9 @@
-//! This module contains the edit DS18B20 master view component and helper functions needed only by the view.
+//! This module contains the edit DS18B20 master view component and helper functions needed by the view.
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_ds18b20_master, replace_ds18b20_master,
-    DS18B20Builder,
+    get_device_config_or_default, get_device_configs_from_context, get_ds18b20_master,
+    replace_ds18b20_master, DS18B20Builder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
@@ -24,30 +24,22 @@ pub fn EditTempSensorView(esp_id: String, temp_sensor_id: String) -> Element {
         return render_load_screen();
     }
     let saved_configs = get_device_configs_from_context();
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => {
-            if temp_sensor_id == ADD_DEVICE_PATH {
-                return render_view(esp_id, temp_sensor_id, DS18B20Builder::new());
-            }
-            match get_ds18b20_master(&temp_sensor_id, &devices) {
-                Some(sensor) => {
-                    return render_view(esp_id, temp_sensor_id, DS18B20Builder::from(&sensor));
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditEspDevice_TemperatureSensor"),
-                        device_id = temp_sensor_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    if temp_sensor_id == ADD_DEVICE_PATH {
+        return render_view(esp_id, temp_sensor_id, DS18B20Builder::new());
+    }
+    match get_ds18b20_master(&temp_sensor_id, &devices) {
+        Some(sensor) => {
+            return render_view(esp_id, temp_sensor_id, DS18B20Builder::from(&sensor));
         }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_TemperatureSensor"),
+                device_id = temp_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }
@@ -110,6 +102,9 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label",
+                    {t!("EditDs18b20Master_DS18B20MasterConfiguration")}
+                }
 
                 {render_error(custom_error())}
 

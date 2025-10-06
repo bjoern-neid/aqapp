@@ -11,11 +11,9 @@ use std::any::type_name;
 /// * `label` - The label shown next to the checkbox.
 #[component]
 pub fn Checkbox(checked: Signal<bool>, label: String) -> Element {
-    CheckboxWithTestId(CheckboxWithTestIdProps {
-        checked,
-        label,
-        test_id: None,
-    })
+    rsx! {
+        CheckboxWithTestId { checked, label, test_id: None }
+    }
 }
 
 /// A component showing a simple checkbox.
@@ -30,10 +28,9 @@ pub fn CheckboxWithTestId(
 ) -> Element {
     let checkbox_id = "checkbox-".to_string() + &label;
     rsx! {
-        div {
-            label { r#for: checkbox_id.clone(), {label} }
+        div { class: "checkbox-container",
             input {
-                id: checkbox_id,
+                id: checkbox_id.clone(),
                 r#type: "checkbox",
                 checked: checked(),
                 "data-testid": {test_id},
@@ -42,6 +39,7 @@ pub fn CheckboxWithTestId(
                     checked.set(is_checked);
                 },
             }
+            label { r#for: checkbox_id.clone(), {label} }
         }
     }
 }
@@ -61,6 +59,16 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
     let initial_json = serde_json::to_string_pretty(&initial_value).unwrap_or_default();
     let mut json_string = use_signal(|| initial_json);
     let mut error_signal: Signal<Option<String>> = use_signal(|| None);
+
+    let discard = move |_| {
+        error_signal.set(None);
+        show_editor.set(false);
+    };
+    let discard_dialog_params_initial = ConfirmDialogParams::new(
+        t!("JsonEditor_DiscardPrompt").to_string(),
+        EventHandler::new(discard),
+    );
+    let discard_dialog_params = use_signal(|| discard_dialog_params_initial);
 
     // Reset valid value signal after view is rendered
     use_effect(move || {
@@ -100,15 +108,76 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 },
                 {t!("EditRoutine_SwitchToGraphicalEditor")}
             }
+            ConfirmDialog { parameters: discard_dialog_params }
             button {
                 class: "button button-red",
                 r#type: "button",
                 onclick: move |_| {
-                    error_signal.set(None);
-                    show_editor.set(false);
+                    discard_dialog_params().show.set(true);
                 },
                 {t!("EditRoutine_DiscardChanges")}
             }
         }
     }
+}
+
+/// Properties used as input for a [ConfirmDialog]
+#[derive(Clone, PartialEq, Default)]
+pub struct ConfirmDialogParams {
+    pub text: Signal<String>,
+    pub show: Signal<bool>,
+    pub on_confirm: Signal<EventHandler>,
+}
+
+impl ConfirmDialogParams {
+    /// Constructs a new instance for a dialog which does nothing when confirming the action.
+    /// Respective parameters shall be set manually later.
+    /// This function uses hooks to construct [Signal]s. It must not be called inside another hook like [use_signal].
+    pub fn new(text: String, on_confirm: EventHandler) -> Self {
+        Self {
+            text: use_signal(|| text),
+            show: use_signal(|| false),
+            on_confirm: use_signal(|| on_confirm),
+        }
+    }
+}
+
+/// Renders a confirmation dialog which disables all other inputs while being shown.
+/// In order to be shown `parameters.show` must be set to true.
+/// The provided [EventHandler] is executed when the user clicks confirm.
+/// In any case the dialog is hidden again after the user makes a choice.
+#[component]
+pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
+    let params = parameters();
+    rsx! {
+        if (params.show)() {
+            div { class: "priority-background" }
+            div { class: "dialog-container",
+                span { class: "show-line-breaks", {params.text} }
+                div { class: "horizontal-container",
+                    button {
+                        class: "button button-red button-small",
+                        onclick: move |_| {
+                            (params.on_confirm)().call(());
+                            hide_confirm_dialog(parameters);
+                        },
+                        "data-testid": "button-confirm-dialog-yes",
+                        {t!("Commons_Yes")}
+                    }
+                    button {
+                        class: "button primary-button button-small",
+                        onclick: move |_| {
+                            hide_confirm_dialog(parameters);
+                        },
+                        "data-testid": "button-confirm-dialog-no",
+                        {t!("Commons_No")}
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn hide_confirm_dialog(parameters: Signal<ConfirmDialogParams>) {
+    parameters().show.set(false);
 }

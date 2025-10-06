@@ -2,15 +2,13 @@
 
 use dioxus::prelude::*;
 use rust_i18n::t;
-use std::error::Error;
-use std::fmt::Display;
 
 /// Render a view showing the given error message.
 pub fn render_error_view(message: String) -> Element {
     rsx! {
         div { class: "view-container",
             div { class: "view-content",
-                div { class: "msg error-msg", {message} }
+                span { class: "msg error-msg", {message} }
             }
         }
     }
@@ -21,7 +19,7 @@ pub fn render_load_screen() -> Element {
     rsx! {
         div { class: "view-container",
             div { class: "view-content",
-                div { class: "msg info-msg", {t!("ErrorHandling_MsgLoading")} }
+                {render_loading_indicator(true, t!("ErrorHandling_MsgLoading").as_ref())}
             }
         }
     }
@@ -31,7 +29,10 @@ pub fn render_load_screen() -> Element {
 pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
     rsx! {
         if is_loading {
-            div { class: "msg info-msg", {text} }
+            div { class: "flex-container-row msg info-msg",
+                div { class: "loader" }
+                div { {text} }
+            }
         }
     }
 }
@@ -39,7 +40,7 @@ pub fn render_loading_indicator(is_loading: bool, text: &str) -> Element {
 /// Render the given info message
 pub fn render_info_message(message: &str) -> Element {
     rsx! {
-        div { class: "msg info-msg", "data-testid": "message-info", {message} }
+        span { class: "msg info-msg", "data-testid": "message-info", {message} }
     }
 }
 
@@ -47,7 +48,7 @@ pub fn render_info_message(message: &str) -> Element {
 pub fn render_error(error: Option<String>) -> Element {
     rsx! {
         if error.is_some() {
-            div { class: "msg error-msg", "data-testid": "message-error", {error} }
+            span { class: "msg error-msg", "data-testid": "message-error", {error} }
         }
     }
 }
@@ -68,7 +69,7 @@ where
 pub fn render_success_message(message: Option<String>) -> Element {
     rsx! {
         if message.is_some() {
-            div { class: "msg success-msg", "data-testid": "message-success", {message} }
+            span { class: "msg success-msg", "data-testid": "message-success", {message} }
         }
     }
 }

@@ -1,10 +1,11 @@
-//! This module contains the TDS sensor calibration view view component and helper functions needed only by the view.
+//! This module contains the TDS sensor calibration view view component and helper functions needed by the view.
 
 use crate::backend::communication::configuration::{
     get_config_devices, get_config_devices_with_calibrated_tds_sensor,
 };
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_tds_sensor, save_device_config,
+    get_device_config_or_default, get_device_configs_from_context, get_tds_sensor,
+    save_device_config,
 };
 use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -19,6 +20,9 @@ use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::HashMap;
 
+const TDS_SOLUTION_FACTOR_CONDUCTIVITY: u32 = 1;
+const TDS_SOLUTION_FACTOR_PPM: u32 = 2;
+
 /// Renders a view showing which allows the given TDS sensor to be calibrated.
 /// * `esp_id` The id of the [Esp] the [TDSSensor] belongs to.
 /// * `tds_sensor_id` The id of the [TDSSensor] to be calibrated.
@@ -28,25 +32,19 @@ pub fn TDSSensorCalibrationView(esp_id: String, tds_sensor_id: String) -> Elemen
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => match get_tds_sensor(&tds_sensor_id, &devices) {
-            Some(sensor) => {
-                return render_view(esp_id, sensor);
-            }
-            None => {
-                let error_msg = t!(
-                    "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                    device_type = t!("EditEspDevice_TdsSensor"),
-                    device_id = tds_sensor_id,
-                    esp_id = esp_id
-                )
-                .to_string();
-                return render_error_view(error_msg);
-            }
-        },
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    match get_tds_sensor(&tds_sensor_id, &devices) {
+        Some(sensor) => {
+            return render_view(esp_id, sensor);
+        }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_TdsSensor"),
+                device_id = tds_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }
@@ -74,10 +72,11 @@ fn render_view(esp_id: String, tds_sensor: TDSSensor) -> Element {
     let mut sensor_signal = use_signal(|| tds_sensor.clone());
     let mut calibration_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_calibrating = use_signal(|| false);
-    let electrical_conductivity: Signal<Option<MicroSiemensPerCentimeter>> = use_signal(|| None);
-    let electrical_conductivity_input_params = ValidatedNumberInputParameters::new(
-        t!("TDSSensorCalibration_ElectricalConductivity").to_string(),
-        electrical_conductivity,
+    let mut multiplication_factor = use_signal(|| TDS_SOLUTION_FACTOR_CONDUCTIVITY);
+    let solution_value: Signal<Option<MicroSiemensPerCentimeter>> = use_signal(|| None);
+    let solution_value_params = ValidatedNumberInputParameters::new(
+        t!("TDSSensorCalibration_SolutionValue").to_string(),
+        solution_value,
     )
     .data_testid("input-tds-sensor-electrical-conductivity")
     .clone();
@@ -93,10 +92,12 @@ fn render_view(esp_id: String, tds_sensor: TDSSensor) -> Element {
                 is_calibrating.set(false);
                 return;
             }
+            let conductivity =
+                multiplication_factor() as f32 * solution_value().unwrap_or_default();
             let result = get_config_devices_with_calibrated_tds_sensor(
                 esp_id_signal(),
                 tds_sensor.id,
-                electrical_conductivity().unwrap_or_default(),
+                conductivity,
                 esps_signal,
             )
             .await;
@@ -116,6 +117,7 @@ fn render_view(esp_id: String, tds_sensor: TDSSensor) -> Element {
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: calibrate,
+                label { class: "view-heading-label", {t!("TDSSensorCalibration_TDSSensorCalibration")} }
 
                 {render_request_result(calibration_result)}
                 {
@@ -125,7 +127,23 @@ fn render_view(esp_id: String, tds_sensor: TDSSensor) -> Element {
                     )
                 }
 
-                ValidatedNumberInput { parameters: electrical_conductivity_input_params }
+                label { class: "input-label", {t!("TDSSensorCalibration_CalibrationSolutionDefines")} }
+                select {
+                    "data-testid": "select-tds-calibration-solution-attribute",
+                    onchange: move |event| {
+                        let selected = event.value();
+                        let new_multiplication_factor = selected
+                            .parse::<u32>()
+                            .unwrap_or(TDS_SOLUTION_FACTOR_CONDUCTIVITY);
+                        multiplication_factor.set(new_multiplication_factor);
+                    },
+                    option { value: TDS_SOLUTION_FACTOR_CONDUCTIVITY,
+                        {t!("TDSSensorCalibration_ElectricalConductivity")}
+                    }
+                    option { value: TDS_SOLUTION_FACTOR_PPM, {t!("TDSSensorCalibration_TdsValue")} }
+                }
+
+                ValidatedNumberInput { parameters: solution_value_params }
 
                 div { class: "horizontal-container",
                     button {

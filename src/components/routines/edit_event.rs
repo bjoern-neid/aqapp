@@ -3,6 +3,7 @@
 use crate::components::commons::JsonEditor;
 use crate::components::error_handling::render_info_message;
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
+use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
 use aqlib::api_error::APIError;
 use aqlib::schemas::event::and_event::AndEvent;
@@ -28,6 +29,7 @@ const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
 const DS18B20_TEMPERATURE_THRESHOLD_MIN: DegreesCelsius = 1.;
 const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
 const EVENT_TIMEOUT_MIN: Second = 1;
+const EVENT_TIMEOUT_DEFAULT: Second = 120;
 const TDS_THRESHOLD_MIN: PartsPerMillion = 0.0;
 
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
@@ -66,7 +68,7 @@ pub fn EventInput(
     let mut ds18b20_temp_event_temp_threshold =
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
     let initial_event_timeout = if event_to_edit.event_timeout == 0 {
-        EVENT_TIMEOUT_MIN
+        EVENT_TIMEOUT_DEFAULT
     } else {
         event_to_edit.event_timeout
     };
@@ -414,19 +416,33 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
             {
                 EventType::iter()
                     .map(|event_type| {
-                        let type_label = event_type.to_string();
+                        let type_identifier = event_type.to_string();
+                        let type_label = get_event_type_label(&event_type);
                         rsx! {
                             option {
                                 key: "{event_type}",
                                 value: "{event_type}",
                                 initial_selected: "{initially_selected_type == event_type}",
-                                "data-testid": "option-event-type-".to_owned() + &type_label,
+                                "data-testid": "option-event-type-".to_owned() + &type_identifier,
                                 "{type_label}"
                             }
                         }
                     })
             }
         }
+    }
+}
+
+fn get_event_type_label(event_type: &EventType) -> String {
+    match event_type {
+        EventType::AndEvent => t!("EditEvent_AndEvent").to_string(),
+        EventType::OrEvent => t!("EditEvent_OrEvent").to_string(),
+        EventType::NotEvent => t!("EditEvent_NotEvent").to_string(),
+        EventType::ClockEvent => t!("EditEvent_ClockEvent").to_string(),
+        EventType::SimpleSensorHighEvent => t!("EditEvent_SimpleSensorHighEvent").to_string(),
+        EventType::SimpleSensorLowEvent => t!("EditEvent_SimpleSensorLowEvent").to_string(),
+        EventType::DS18B20TemperatureEvent => t!("EditEvent_Ds118b20TemperatureEvent").to_string(),
+        EventType::TDSSensorValueEvent => t!("EditEvent_TdsSensorValueEvent").to_string(),
     }
 }
 
@@ -495,13 +511,14 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
             {
                 Frequency::iter()
                     .map(|frequency| {
-                        let frequency_label = frequency.to_string();
+                        let frequency_identifier = frequency.to_string();
+                        let frequency_label = get_frequency_label(&frequency);
                         rsx! {
                             option {
                                 key: "{frequency}",
                                 value: "{frequency}",
                                 initial_selected: "{initially_selected_frequency == frequency}",
-                                "data-testid": "option-frequency-".to_owned() + &frequency_label,
+                                "data-testid": "option-frequency-".to_owned() + &frequency_identifier,
                                 "{frequency_label}"
                             }
                         }
@@ -511,6 +528,16 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
         if let Frequency::Custom { .. } = frequency().unwrap_or_default() {
             ValidatedNumberInput { parameters: custom_seconds_input_params }
         }
+    }
+}
+
+fn get_frequency_label(frequency: &Frequency) -> String {
+    match frequency {
+        Frequency::Hourly => t!("EditEvent_FrequencyHourly").to_string(),
+        Frequency::Daily => t!("EditEvent_FrequencyDaily").to_string(),
+        Frequency::Monthly => t!("EditEvent_FrequencyMonthly").to_string(),
+        Frequency::Yearly => t!("EditEvent_FrequencyYearly").to_string(),
+        Frequency::Custom { seconds } => t!("EditEvent_FrequencyCustom").to_string(),
     }
 }
 
@@ -580,6 +607,10 @@ fn DS128B20TemperatureEventInput(
     .data_testid("input-ds18b20-temperature-event-temperature-threshold")
     .clone();
 
+    let aquarium_hint_params = AquariumHintParameters::new(&esp_id)
+        .with_temperatures()
+        .clone();
+
     rsx! {
         TargetDeviceSelect {
             esp_id: esp_id.clone(),
@@ -594,6 +625,7 @@ fn DS128B20TemperatureEventInput(
             selected_node: node_name,
         }
         EventOperatorSelect { event_operator_signal: operator }
+        AquariumHints { parameters: aquarium_hint_params }
         ValidatedNumberInput { parameters: temperature_threshold_input_params }
         TimeoutInput { timeout }
     }
@@ -615,19 +647,27 @@ fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> 
             {
                 EventOperator::iter()
                     .map(|operator| {
-                        let operator_label = operator.to_string();
+                        let operator_identifier = operator.to_string();
+                        let operator_label = get_event_operator_label(&operator);
                         rsx! {
                             option {
                                 key: "{operator}",
                                 value: "{operator}",
                                 initial_selected: "{initially_selected_operator == operator}",
-                                "data-testid": "option-event-operator-".to_owned() + &operator_label,
+                                "data-testid": "option-event-operator-".to_owned() + &operator_identifier,
                                 "{operator_label}"
                             }
                         }
                     })
             }
         }
+    }
+}
+
+fn get_event_operator_label(event_operator: &EventOperator) -> String {
+    match event_operator {
+        EventOperator::LessThan => t!("EditEvent_LessThan").to_string(),
+        EventOperator::GreaterThan => t!("EditEvent_GreaterThan").to_string(),
     }
 }
 

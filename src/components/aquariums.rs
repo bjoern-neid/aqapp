@@ -1,6 +1,7 @@
-//! This module contains the aquariums view component and helper functions needed only by the view.
+//! This module contains the aquariums view component and helper functions needed by the view.
 
 use crate::backend::persistency::aquarium::*;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::ADD_AQUARIUM_PATH;
 use crate::Route;
 use dioxus::prelude::*;
@@ -13,15 +14,17 @@ rust_i18n::i18n!("locales");
 pub fn AquariumsView() -> Element {
     let router = router();
     let existing_aquariums = get_aquariums_sorted();
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         div { class: "view-container",
 
             div { class: "view-content form-content",
 
-                label { class: "input-label", {t!("Aquariums_MyAquariums")} }
+                label { class: "view-heading-label", {t!("Aquariums_MyAquariums")} }
 
-                table {
+                ConfirmDialog { parameters: delete_dialog_params }
+                table { "data-testid": "table-aquariums",
                     tr {
                         th { {t!("Aquariums_Name")} }
                         th { {t!("Aquariums_Actions")} }
@@ -42,13 +45,22 @@ pub fn AquariumsView() -> Element {
                                                     });
                                             }
                                         },
+                                        "data-testid": "button-aquarium-edit",
                                         {t!("Aquariums_Edit")}
                                     }
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            delete_aquarium(&aquarium.id);
+                                            let aquarium_id = aquarium.clone().id;
+                                            let delete = move |_| { delete_aquarium(&aquarium_id) };
+                                            let mut current_params = delete_dialog_params();
+                                            current_params
+                                                .text
+                                                .set(t!("Aquariums_DeletePrompt", name = aquarium.name).to_string());
+                                            current_params.on_confirm.set(EventHandler::new(delete));
+                                            current_params.show.set(true);
                                         },
+                                        "data-testid": "button-aquarium-delete",
                                         {t!("Aquariums_Delete")}
                                     }
                                 }
@@ -65,6 +77,7 @@ pub fn AquariumsView() -> Element {
                                 id: { ADD_AQUARIUM_PATH.to_string() },
                             });
                     },
+                    "data-testid": "button-aquarium-add",
                     {t!("Aquariums_AddNewAquarium")}
                 }
             }

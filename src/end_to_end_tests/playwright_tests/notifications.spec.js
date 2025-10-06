@@ -34,6 +34,7 @@ test('edit telegram notification target', async ({ page }) => {
 
     // Assert delete telegram target works
     await page.getByTestId('button-delete-telegram-target').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-telegram-targets')).not.toContainText('1');
 });
 

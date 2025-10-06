@@ -1,4 +1,4 @@
-//! This module contains the edit ESP view component and helper functions needed only by the view.
+//! This module contains the edit ESP view component and helper functions needed by the view.
 
 use super::util::error_handling::{render_error_view, render_load_screen};
 #[cfg(not(target_family = "wasm"))]
@@ -72,15 +72,19 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
     let new_ip: Signal<Option<String>> =
         use_signal(|| Some(esp_signal().ip.map(|ip| ip.to_string()).unwrap_or_default()));
     let ip_input_params =
-        ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip);
+        ValidatedTextInputParameters::new(t!("EditDevice_Ip").to_string(), new_ip)
+            .data_testid("input-esp-ip")
+            .clone();
 
     let new_name: Signal<Option<String>> = use_signal(|| esp.name);
     let name_input_params =
         ValidatedTextInputParameters::new(t!("EditDevice_Name").to_string(), new_name)
             .required(false)
+            .data_testid("input-esp-name")
             .clone();
 
     let initially_mapped_aquarium = get_aquarium_mapped_to_esp(&esp_signal().id);
+    dioxus::logger::tracing::info!("{:?}", initially_mapped_aquarium);
     let initially_mapped_aquarium_signal = use_signal(|| initially_mapped_aquarium);
     let assigned_aquarium: Signal<Option<Aquarium>> =
         use_signal(|| initially_mapped_aquarium_signal());
@@ -136,6 +140,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
             remove_esp_from_initially_mapped_aquarium();
             if let Some(mut aquarium) = assigned_aquarium() {
+                dioxus::logger::tracing::info!("Saving mapped aquarium...");
                 aquarium.esps.insert(esp_signal().id);
                 save_aquarium(&aquarium);
             }
@@ -172,6 +177,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditDevice_EspConfiguration")} }
 
                 {render_errors(custom_errors_signal())}
 
@@ -199,6 +205,7 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
                             esp_status.set(new_status);
                         });
                     },
+                    "data-testid": "button-esp-check-availability",
                     {t!("EditDevice_CheckAvailability")}
                 }
 
@@ -208,7 +215,12 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
                 {render_loading_indicator(is_saving(), t!("EditDevice_SavingDevice").as_ref())}
 
-                button { r#type: "submit", class: "button primary-button", {t!("EditDevice_Save")} }
+                button {
+                    r#type: "submit",
+                    class: "button primary-button",
+                    "data-testid": "button-esp-save",
+                    {t!("EditDevice_Save")}
+                }
             }
         }
     }

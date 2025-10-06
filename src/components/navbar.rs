@@ -1,10 +1,12 @@
-//! This module contains the navbar view component and helper functions needed only by the view.
+//! This module contains the navbar view component and helper functions needed by the view.
 
+use crate::backend::persistency::global_signals::get_info_banner_parameters;
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
 static ICON_BARS: Asset = asset!("/assets/bars-solid.svg");
+static ICON_XMARK: Asset = asset!("/assets/square-xmark.svg");
 
 /*
  * When the Router component is rendered, it looks for an Outlet within it. If an Outlet is present, the current route is rendered inside it.
@@ -75,6 +77,9 @@ pub fn NavBar() -> Element {
                 Link { class: "navbar-item", to: Route::MenuView, id: "home", "〽️" }
             }
         }
+        if navbar_expanded() {
+            div { class: "priority-background" }
+        }
         div { class: if navbar_expanded() { "expand-menu expand-menu-open" } else { "expand-menu" },
             div { class: "navbar navbar-items",
                 img {
@@ -85,7 +90,6 @@ pub fn NavBar() -> Element {
                     },
                 }
             }
-
             button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")} }
             button { onclick: devices, class: "button menu-button navbar-item",
                 {t!("Navbar_MyDevices")}
@@ -101,6 +105,29 @@ pub fn NavBar() -> Element {
             button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")} }
             button { onclick: aquariums, class: "button menu-button navbar-item",
                 {t!("Navbar_Aquariums")}
+            }
+        }
+        Outlet::<Route> {}
+    }
+}
+
+/// Renders an info banner which is shown as a layout in any view
+#[component]
+pub fn InfoBanner() -> Element {
+    let mut parameters = get_info_banner_parameters();
+    rsx! {
+        if let Some(text) = parameters().text {
+            div { class: "msg info-msg info-banner-container",
+                span { class: "show-line-breaks", {text} }
+                img {
+                    class: "button navbar-item",
+                    src: ICON_XMARK,
+                    onclick: move |_| {
+                        let mut params = parameters();
+                        params.text = None;
+                        parameters.set(params);
+                    },
+                }
             }
         }
         Outlet::<Route> {}

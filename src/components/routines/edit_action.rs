@@ -2,16 +2,18 @@
 
 use crate::backend::error_handling::InternalError;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_ds18b20_master,
+    get_device_config_or_default, get_device_configs_from_context, get_ds18b20_master,
 };
 use crate::backend::persistency::routine::validate_action;
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
+use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{EventInput, NotificationTargetsCheckboxSelect};
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::devices::ds18b20::DS18B20Node;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::Event;
@@ -79,7 +81,6 @@ pub fn EditActionInput(
                 action.notify_action_source = new_notify_action_source();
                 action.notification_target_ids = new_notification_target_ids();
             }
-            // Not to be used in actions / routines view, only for triggering node search when editing device config
             ActionType::DS18B20SearchNodesAction => {}
             ActionType::SimplePumpUntilEventAction => {
                 action.simple_pump_until_event_action_event =
@@ -88,8 +89,11 @@ pub fn EditActionInput(
             ActionType::TDSSensorNotifyValueAction => {
                 action.notification_target_ids = new_notification_target_ids();
             }
-            // Not to be used in actions / routines view, only for triggering sensor calibration
             ActionType::TDSSensorCalibrationAction => {}
+            ActionType::AQLightSetNodeAddressAction => {}
+            ActionType::AQLightSetModeAction => {}
+            ActionType::AQLightSetDutyAction => {}
+            ActionType::AQLightNotifyInputRegistersAction => {}
         }
         action
     };
@@ -138,7 +142,10 @@ pub fn EditActionInput(
                 match new_action_type() {
                     ActionType::SimplePumpAmountAction => {
                         rsx! {
-                            SimplePumpAmountActionInput { amount_milliliters: new_simple_pump_amount_action_amount }
+                            SimplePumpAmountActionInput {
+                                amount_milliliters: new_simple_pump_amount_action_amount,
+                                esp_id: esp_id.clone(),
+                            }
                         }
                     }
                     ActionType::DS18B20NotifyTemperatureAction => {
@@ -172,6 +179,12 @@ pub fn EditActionInput(
                         TDSSensorNotifyValueActionInput { esp_id, notification_target_ids: new_notification_target_ids }
                     },
                     ActionType::TDSSensorCalibrationAction => rsx! {},
+                    ActionType::AQLightSetNodeAddressAction => rsx! {},
+                    ActionType::AQLightSetModeAction => rsx! {},
+                    ActionType::AQLightSetDutyAction => rsx! {},
+                    ActionType::AQLightNotifyInputRegistersAction => {
+                        rsx! {}
+                    }
                 }
             }
         }
@@ -195,13 +208,14 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
             {
                 ActionTypeWrapper::iter()
                     .map(|type_wrapper| {
-                        let type_label = type_wrapper.to_string();
+                        let type_identifier = type_wrapper.to_string();
+                        let type_label = type_wrapper.get_label();
                         rsx! {
                             option {
                                 key: "{type_wrapper}",
                                 value: "{type_wrapper}",
                                 initial_selected: "{initially_selected_type == type_wrapper}",
-                                "data-testid": "option-action-type-".to_owned() + &type_label,
+                                "data-testid": "option-action-type-".to_owned() + &type_identifier,
                                 "{type_label}"
                             }
                         }
@@ -227,23 +241,11 @@ pub fn TargetDeviceSelect(
     let initially_selected_target_id = selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
-    let device_config = get_device_config(&esp_id, &device_configs_signal);
+    let device_config = get_device_config_or_default(&esp_id, &device_configs_signal);
 
-    let allowed_devices = match device_config.clone() {
-        Some(devices) => get_allowed_device_identifiers(device_type, &devices),
-        None => Vec::new(),
-    };
+    let allowed_devices = get_allowed_device_identifiers(device_type, &device_config);
     let allowed_devices_clone = allowed_devices.clone();
     dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
-
-    // Write error signal in effect to avoid writing signal while component is running
-    use_effect(move || {
-        if device_config.is_none() {
-            let mut errors: Vec<String> = Vec::new();
-            errors.push(t!("EditRoutine_ErrorDeviceConfigNotRetrievedForEsp").to_string());
-            errors_signal.set(errors);
-        }
-    });
 
     // Unset action target if it no longer exists
     use_effect(move || {
@@ -314,6 +316,10 @@ impl From<ActionType> for DeviceType {
             ActionType::TDSSensorNotifyValueAction => DeviceType::TDSSensor,
             ActionType::TDSSensorCalibrationAction => DeviceType::TDSSensor,
             ActionType::NotifyAction => DeviceType::Undefined,
+            ActionType::AQLightSetNodeAddressAction => DeviceType::Undefined,
+            ActionType::AQLightSetModeAction => DeviceType::Undefined,
+            ActionType::AQLightSetDutyAction => DeviceType::Undefined,
+            ActionType::AQLightNotifyInputRegistersAction => DeviceType::Undefined,
         }
     }
 }
@@ -390,7 +396,10 @@ fn get_identifiers_of_tds_sensors(devices: &Devices) -> Vec<(String, u16)> {
 
 /// Render input fields specific to [ActionType::SimplePumpAmountAction].
 #[component]
-fn SimplePumpAmountActionInput(amount_milliliters: Signal<Option<Milliliter>>) -> Element {
+fn SimplePumpAmountActionInput(
+    amount_milliliters: Signal<Option<Milliliter>>,
+    esp_id: String,
+) -> Element {
     let amount_input_params = ValidatedNumberInputParameters::new(
         t!("EditRoutine_AmountToPumpMilliliters").to_string(),
         amount_milliliters,
@@ -398,7 +407,10 @@ fn SimplePumpAmountActionInput(amount_milliliters: Signal<Option<Milliliter>>) -
     .data_testid("input-simple-pump-amount-action-amount")
     .clone();
 
+    let aquarium_hint_params = AquariumHintParameters::new(&esp_id).with_volume().clone();
+
     rsx! {
+        AquariumHints { parameters: aquarium_hint_params }
         ValidatedNumberInput { parameters: amount_input_params }
     }
 }
@@ -439,15 +451,12 @@ pub fn DS18B20NodeSelect(
     let ds18b20_master_id = device_id.unwrap_or(NO_TARGET_DEVICE_SELECTED);
 
     let device_configs_signal = get_device_configs_from_context();
-    let device_config = get_device_config(&esp_id, &device_configs_signal);
-    let nodes = match device_config {
-        Some(devices) => get_ds18b20_master(&ds18b20_master_id.to_string(), &devices)
-            .iter()
-            .flat_map(|master| master.nodes.clone())
-            .map(|node| node.name)
-            .collect(),
-        None => Vec::new(),
-    };
+    let device_config = get_device_config_or_default(&esp_id, &device_configs_signal);
+    let nodes: Vec<String> = get_ds18b20_master(&ds18b20_master_id.to_string(), &device_config)
+        .iter()
+        .flat_map(|master| master.nodes.clone())
+        .map(|node| node.name)
+        .collect();
 
     // Unset node if the selected node no longer exists
     let nodes_clone = nodes.clone();
@@ -557,13 +566,14 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
             {
                 SeverityLevelWrapper::iter()
                     .map(|level| {
-                        let level_label = level.to_string();
+                        let level_identifier = level.to_string();
+                        let level_label = level.get_label();
                         rsx! {
                             option {
-                                key: "{level_label}",
-                                value: "{level_label}",
-                                initial_selected: "{initially_selected_level.to_string() == *level_label}",
-                                "data-testid": "option-severity-level-".to_owned() + &level_label,
+                                key: "{level_identifier}",
+                                value: "{level_identifier}",
+                                initial_selected: "{initially_selected_level.to_string() == *level_identifier}",
+                                "data-testid": "option-severity-level-".to_owned() + &level_identifier,
                                 "{level_label}"
                             }
                         }
@@ -603,6 +613,26 @@ pub enum ActionTypeWrapper {
     NotifyAction,
     SimplePumpUntilEventAction,
     TDSSensorNotifyValueAction,
+}
+
+impl ActionTypeWrapper {
+    pub fn get_label(&self) -> String {
+        match self {
+            ActionTypeWrapper::SimplePumpAmountAction => {
+                t!("EditAction_SimplePumpAmountAction").to_string()
+            }
+            ActionTypeWrapper::DS18B20NotifyTemperatureAction => {
+                t!("EditAction_Ds18b20NotifyTemperatureAction").to_string()
+            }
+            ActionTypeWrapper::NotifyAction => t!("EditAction_NotifyAction").to_string(),
+            ActionTypeWrapper::SimplePumpUntilEventAction => {
+                t!("EditAction_SimplePumpUntilEventAction").to_string()
+            }
+            ActionTypeWrapper::TDSSensorNotifyValueAction => {
+                t!("EditAction_TdsSensorNotifyValueAction").to_string()
+            }
+        }
+    }
 }
 
 impl From<ActionTypeWrapper> for ActionType {
@@ -645,6 +675,10 @@ impl TryFrom<ActionType> for ActionTypeWrapper {
                 why: "ActionType::TDSSensorCalibrationAction is not supported for use in routines"
                     .to_string(),
             }),
+            ActionType::AQLightSetNodeAddressAction => todo!(),
+            ActionType::AQLightSetModeAction => todo!(),
+            ActionType::AQLightSetDutyAction => todo!(),
+            ActionType::AQLightNotifyInputRegistersAction => todo!(),
         }
     }
 }
@@ -656,6 +690,15 @@ enum SeverityLevelWrapper {
     #[default]
     Info,
     Warning,
+}
+
+impl SeverityLevelWrapper {
+    pub fn get_label(&self) -> String {
+        match self {
+            SeverityLevelWrapper::Info => t!("EditAction_SeverityLevelInfo").to_string(),
+            SeverityLevelWrapper::Warning => t!("EditAction_SeverityLevelWarning").to_string(),
+        }
+    }
 }
 
 impl From<SeverityLevelWrapper> for SeverityLevel {

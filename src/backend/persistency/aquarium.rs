@@ -156,6 +156,7 @@ fn get_aquariums_from_context() -> Signal<Aquariums> {
 /// Returns all existing [Aquarium]s.
 pub fn get_existing_aquariums() -> Aquariums {
     let aquariums = get_aquariums_from_context();
+    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&aquariums).unwrap());
     aquariums()
 }
 

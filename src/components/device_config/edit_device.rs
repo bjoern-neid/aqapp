@@ -2,7 +2,7 @@
 
 use crate::backend::calculations::device_config::get_max_output_num;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, get_existing_device_ids,
+    get_device_config_or_default, get_device_configs_from_context, get_existing_device_ids,
     get_pins_occupied_by_demultiplexers,
 };
 use crate::components::commons::Checkbox;
@@ -11,20 +11,23 @@ use crate::components::input_validation::{
     ValidatedTextInputParameters,
 };
 use crate::components::NotificationTargetsCheckboxSelect;
-use aqlib::schemas::devices::demultiplexer::{self, Demultiplexer};
-use dioxus::dioxus_core::ElementId;
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
+use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
+use std::collections::HashMap;
 
 const NO_PIN_SELECTED: u8 = u8::MAX;
 const NO_DEMULTIPLEXER_SELECTED: u16 = u16::MAX;
+const MAX_RECOMMENDED_DEVICE_ID: u16 = 1000;
 
 /// Represents a pin type on the ESP.
 #[derive(Clone, Copy, PartialEq)]
 pub enum PinType {
     Input,
     InputOutput,
+    ADC,
 }
 
 impl PinType {
@@ -39,9 +42,11 @@ impl PinType {
             }
             PinType::InputOutput => {
                 vec![
-                    0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32,
-                    33,
+                    2, 4, 5, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33,
                 ]
+            }
+            PinType::ADC => {
+                vec![2, 4, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]
             }
         }
     }
@@ -175,8 +180,10 @@ impl DemultiplexerParameters {
 #[component]
 pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Element {
     let device_configs_signal = get_device_configs_from_context();
+    let recommended_id = get_next_allowed_device_id(&parameters.esp_id, device_configs_signal);
     let id_input_params =
         ValidatedNumberInputParameters::new(t!("EditEspDevice_Id").to_string(), parameters.id)
+            .initial_value(recommended_id)
             .min(0)
             .step("1".to_string())
             .data_testid("input-device-id")
@@ -202,15 +209,16 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
             }
         }
 
-        if let Some(devices) = get_device_config(&parameters.esp_id, &device_configs_signal) {
-            let existing_ids = get_existing_device_ids(&devices);
-            if existing_ids.contains(&current_id) {
-                parameters.error.set(Some(
-                    t!("EditEspDevice_ErrorIdAlreadyExists", id = current_id).to_string(),
-                ));
-                return;
-            }
+        let devices = get_device_config_or_default(&parameters.esp_id, &device_configs_signal);
+
+        let existing_ids = get_existing_device_ids(&devices);
+        if existing_ids.contains(&current_id) {
+            parameters.error.set(Some(
+                t!("EditEspDevice_ErrorIdAlreadyExists", id = current_id).to_string(),
+            ));
+            return;
         }
+
         parameters.error.set(None);
     });
 
@@ -218,6 +226,21 @@ pub fn DeviceIdAndNameInput(parameters: DeviceIdAndNameInputParameters) -> Eleme
         ValidatedNumberInput { parameters: id_input_params }
         ValidatedTextInput { parameters: name_input_params }
     }
+}
+
+/// Returns the smallest unused device id for the given ESP and device configuration
+fn get_next_allowed_device_id(
+    esp_id: &str,
+    device_configs_signal: Signal<HashMap<String, Devices>>,
+) -> u16 {
+    let devices = get_device_config_or_default(esp_id, &device_configs_signal);
+    let existing_ids = get_existing_device_ids(&devices);
+    for id in 0..MAX_RECOMMENDED_DEVICE_ID + 1 {
+        if !existing_ids.contains(&id) {
+            return id;
+        }
+    }
+    0
 }
 
 /// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.
@@ -407,7 +430,14 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
 /// Render a select which allows selecting a GPIO pin which has a type compatible with `PinParameters::required_pin_type`.
 #[component]
 pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
-    let initially_selected_pin = (parameters.pin_num)().unwrap_or(NO_PIN_SELECTED);
+    let initially_selected_pin = get_initially_selected_pin(&parameters);
+
+    // Unset pin if it can not be selected
+    use_effect(move || {
+        if initially_selected_pin == NO_PIN_SELECTED {
+            parameters.pin_num.set(None);
+        }
+    });
 
     rsx! {
         label { class: "input-label", {label} }
@@ -451,6 +481,19 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
             }
         }
     }
+}
+
+fn get_initially_selected_pin(parameters: &PinParameters) -> u8 {
+    if let Some(pin) = (parameters.pin_num)() {
+        if parameters
+            .required_pin_type
+            .get_matching_pins()
+            .contains(&pin)
+        {
+            return pin;
+        }
+    }
+    NO_PIN_SELECTED
 }
 
 /// Contains values and signals to edit the notification settings of a device.

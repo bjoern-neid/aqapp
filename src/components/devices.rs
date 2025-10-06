@@ -1,4 +1,4 @@
-//! This module contains the ESPs view component and helper functions needed only by the view.
+//! This module contains the ESPs view component and helper functions needed by the view.
 
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::device_config::get_device_configs_from_context;
@@ -7,6 +7,7 @@ use crate::backend::persistency::esp::{
 };
 use crate::backend::persistency::notifications::get_notification_targets_from_context;
 use crate::backend::persistency::routine::get_routines_from_context;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::input_validation::render_esp_status;
 use crate::components::CONNECT_DEVICE_PATH;
 use crate::Route;
@@ -25,15 +26,17 @@ pub fn DevicesView() -> Element {
     let router = router();
     let existing_devices = get_existing_esps(esps_signal);
     let mut esp_id_to_status: Signal<HashMap<String, EspStatus>> = use_signal(HashMap::new);
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         div { class: "view-container",
 
             div { class: "view-content form-content",
 
-                label { class: "input-label", {t!("Devices_MyDevices")} }
+                label { class: "view-heading-label", {t!("Devices_MyDevices")} }
 
-                table {
+                ConfirmDialog { parameters: delete_dialog_params }
+                table { "data-testid": "table-esps",
                     tr {
                         th { {t!("Devices_IpAddress")} }
                         th { {t!("Devices_Name")} }
@@ -110,13 +113,22 @@ pub fn DevicesView() -> Element {
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            delete_esp(
-                                                &esp.id,
-                                                esps_signal,
-                                                device_configs_signal,
-                                                routines_signal,
-                                                notification_targets_signal,
-                                            );
+                                            let esp_id_signal = use_signal(|| esp.clone().id);
+                                            let delete = move |_| {
+                                                delete_esp(
+                                                    &esp_id_signal(),
+                                                    esps_signal,
+                                                    device_configs_signal,
+                                                    routines_signal,
+                                                    notification_targets_signal,
+                                                );
+                                            };
+                                            let mut current_params = delete_dialog_params();
+                                            current_params
+                                                .text
+                                                .set(t!("Devices_DeletePrompt", ip = esp.ip.to_string()).to_string());
+                                            current_params.on_confirm.set(EventHandler::new(delete));
+                                            current_params.show.set(true);
                                         },
                                         "data-testid": "button-esp-delete",
                                         {t!("Devices_Delete")}
@@ -135,6 +147,7 @@ pub fn DevicesView() -> Element {
                                 id: CONNECT_DEVICE_PATH.to_string(),
                             });
                     },
+                    "data-testid": "button-esp-add",
                     {t!("Devices_ConnectToNewDevice")}
                 }
 
@@ -158,6 +171,7 @@ pub fn DevicesView() -> Element {
                             }
                         });
                     },
+                    "data-testid": "button-esps-check-availability",
                     {t!("Devices_CheckAvailability")}
                 }
             }

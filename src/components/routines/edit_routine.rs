@@ -6,7 +6,7 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
 };
-use crate::components::commons::JsonEditor;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::components::{ActionTypeWrapper, EditActionInput, EventInput, ADD_DEVICE_PATH};
@@ -203,6 +203,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     rsx! {
         div { class: "view-container",
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditRoutine_RoutineConfiguration")} }
                 {render_errors(custom_errors())}
                 if show_json_editor() {
                     JsonEditor {
@@ -241,20 +242,32 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                 errors_signal: action_validation_errors,
                                 is_parallel_action: edit_action_params_signal().sequential_index != ADD_ACTION_INDEX,
                             }
-                            button {
-                                class: "button button-small primary-button",
-                                r#type: "button",
-                                onclick: move |_| {
-                                    match valid_edited_action() {
-                                        Some(action) => {
-                                            let _ = submit_edited_action(action);
-                                            custom_errors.set(Vec::new());
+                            div { class: "horizontal-container",
+                                button {
+                                    class: "button button-small primary-button",
+                                    r#type: "button",
+                                    onclick: move |_| {
+                                        match valid_edited_action() {
+                                            Some(action) => {
+                                                let _ = submit_edited_action(action);
+                                                custom_errors.set(Vec::new());
+                                            }
+                                            None => custom_errors.set(action_validation_errors()),
                                         }
-                                        None => custom_errors.set(action_validation_errors()),
-                                    }
-                                },
-                                "data-testid": "button-routine-submit-action",
-                                {t!("EditRoutine_Submit")}
+                                    },
+                                    "data-testid": "button-routine-submit-action",
+                                    {t!("EditRoutine_Submit")}
+                                }
+                                button {
+                                    class: "button button-small button-red",
+                                    r#type: "button",
+                                    onclick: move |_| {
+                                        custom_errors.set(Vec::new());
+                                        edit_action_params_signal.set(EditActionParameters::default());
+                                    },
+                                    "data-testid": "button-routine-discard-action",
+                                    {t!("EditRoutine_DiscardChanges")}
+                                }
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
@@ -331,7 +344,7 @@ fn get_position_of_routine(routines: &Vec<Routine>, routine_name: &str) -> Optio
         .position(|routine| routine.name == routine_name)
 }
 
-/// Render a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
+/// Renders a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
 #[component]
 fn ActionContainer(
     action: Action,
@@ -341,7 +354,7 @@ fn ActionContainer(
 ) -> Element {
     let mut edit_action_params_signal = use_context::<Signal<EditActionParameters>>();
     let action_label = ActionTypeWrapper::try_from(action.action_type.clone())
-        .map(|action_type| action_type.to_string())
+        .map(|action_type| action_type.get_label())
         .unwrap_or(t!("EditRoutine_UnsupportedActionType").to_string());
 
     let edit_action = {
@@ -370,19 +383,30 @@ fn ActionContainer(
         Ok(())
     };
 
+    let delete_dialog_params_initial = ConfirmDialogParams::new(
+        t!("EditRoutine_DeleteActionPrompt").to_string(),
+        EventHandler::new(delete_action),
+    );
+    let delete_dialog_params_signal = use_signal(|| delete_dialog_params_initial);
+
     rsx! {
+        ConfirmDialog { parameters: delete_dialog_params_signal }
         div { class: "action-list-entry",
             div { {action_label} }
             button {
                 class: "button button-small primary-button",
                 r#type: "button",
+                "data-testid": "button-edit-action",
                 onclick: edit_action,
                 {t!("EditRoutine_Edit")}
             }
             button {
                 class: "button button-small button-red",
+                "data-testid": "button-delete-action",
                 r#type: "button",
-                onclick: delete_action,
+                onclick: move |_| {
+                    delete_dialog_params_signal().show.set(true);
+                },
                 {t!("EditRoutine_Delete")}
             }
         }

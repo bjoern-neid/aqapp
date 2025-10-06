@@ -1,8 +1,12 @@
 export const SINGLE_ESP = '78da8dcac10d80200c05d0347114af4df8b68a0ce0dd840908b4b3716107466305ee8fce5411df20898120ac168dcb03e526b75d8e6aeeba8566a741c7977f2c74f41606'
-export const DEVICE_CONFIG_FOR_SINGLE_ESP = '78da01660099ff012439633137383033392d313130332d346537652d613631342d6433356532663163656666340001010550756d70310000a041010c0000000001021254656d706572617475726553656e736f72310d010f54656d7053656e736f724e6f646531d20903000000eb341a42'
+export const DEVICE_CONFIG_FOR_SINGLE_ESP = '78da258a4b0e40401005bb2396489cc176126dc66fe90222e102c29b9d4f06f7715444edaa529cd4939455aa6b25926a6550428d851835eb1c999509d61a62f2bb6bd985e86e38a017e678c0b2c38de7e5d0633d362721475ffcaddd660879dffc00e5fe1967'
 
 export const STORAGE_KEY_ESPS = 'esps'
 export const STORAGE_KEY_DEVICE_CONFIGS = 'edited_device_configs'
+
+export const STORAGE_KEY_AQUARIUMS = 'aquariums'
+export const AQUARIUMS_FOR_SINGLE_ESP = '78da8dceb111c2300c4051858e3dd2eaceb264c7ee089bc88e7c47410177d98311188792111881113014d4297ef78bb71bb95a8ea11a525442c949316921ccec0a9114df0a6d9af6f365d5eb693d13c0fb3800dc0fbd19e0390f63ae3425c719891ca3d864a89104170ee61b556b4d46f1915b2909c3e2973e99a08a0fa8c137e11c2355b769fa533cc0e34b7975caed47810f76a23e5b'
+export const SINGLE_UNMAPPED_AQUARIUM = '78da8dcab10d80201005d0a3740fdb4bfc82043acf4dee082616169ab08f23398a23e80816af7baef7a5e63895ca880a0e3929273570f68301c1c6d5f02b7572343db7b683e8591cd1357f84e8167a0156b41a9c'
 
 /*
 dioxus-sdk serializes persistent storage entries via custom method using serde and zlib. See dioxus-sdk/src/storage/mod.rs::serde_to_string.
@@ -20,37 +24,75 @@ esps = SINGLE_ESP
 }
 
 device_configs = DEVICE_CONFIG_FOR_SINGLE_ESP
-device_configs: "9c178039-1103-4e7e-a614-d35e2f1ceff4": {
-  "demultiplexers": [],
-  "simple_pumps": [
-    {
-      "id": 1,
-      "name": "Pump1",
-      "throughput": 20.0,
-      "pin_num": 12,
-      "demultiplexer_data": null,
-      "preferred_notification_target_ids": [],
-      "suppress_notifications": false
-    }
-  ],
-  "simple_sensors": [],
-  "ds18b20": [
-    {
-      "id": 2,
-      "name": "TemperatureSensor1",
-      "pin_num": 13,
-      "nodes": [
-        {
-          "name": "TempSensorNode1",
-          "rom_code": 1234,
-          "measure_resolution": "B12"
-        }
-      ],
-      "preferred_notification_target_ids": [],
-      "suppress_notifications": false
-    }
-  ],
-  "tds_sensors": []
+device_configs: {
+  "9c178039-1103-4e7e-a614-d35e2f1ceff4": {
+    "demultiplexers": [],
+    "simple_pumps": [
+      {
+        "id": 0,
+        "name": "Pump1",
+        "throughput": 20.0,
+        "pin_num": 13,
+        "demultiplexer_data": null,
+        "preferred_notification_target_ids": [],
+        "suppress_notifications": false
+      }
+    ],
+    "simple_sensors": [],
+    "ds18b20": [
+      {
+        "id": 1,
+        "name": "TemperatureSensor1",
+        "pin_num": 14,
+        "nodes": [
+          {
+            "name": "TempSensorNode1",
+            "rom_code": 0,
+            "measure_resolution": "B12"
+          }
+        ],
+        "preferred_notification_target_ids": [],
+        "suppress_notifications": false
+      }
+    ],
+    "tds_sensors": []
+  }
+}
+
+aquariums = AQUARIUMS_FOR_SINGLE_ESP
+"aquariums": {
+  "3ce965ce-16a1-498a-8ab1-930b114b2fb1": {
+    "id": "3ce965ce-16a1-498a-8ab1-930b114b2fb1",
+    "name": "Aquarium1",
+    "volume_liters": 120.0,
+    "floor_height_cm": 5.0,
+    "min_temp_c": 20.0,
+    "max_temp_c": 26.0,
+    "esps": [
+      "9c178039-1103-4e7e-a614-d35e2f1ceff4"
+    ]
+  },
+  "4263fbb8-5d2d-4ee4-a425-a52f439661c0": {
+    "id": "4263fbb8-5d2d-4ee4-a425-a52f439661c0",
+    "name": "Aquarium2",
+    "volume_liters": 100.0,
+    "floor_height_cm": 7.0,
+    "min_temp_c": 18.0,
+    "max_temp_c": 26.0,
+    "esps": []
+  }
+}
+
+aquariums = SINGLE_UNMAPPED_AQUARIUM
+"aquariums": {                                                                                                                                                                                                                       
+  "3ce965ce-16a1-498a-8ab1-930b114b2fb1": {                                                                                                                                                                                          
+    "id": "3ce965ce-16a1-498a-8ab1-930b114b2fb1",                                                                                                                                                                                    
+    "name": "Aquarium1",
+    "volume_liters": 120.0,
+    "floor_height_cm": 5.0,
+    "min_temp_c": 20.0,
+    "max_temp_c": 26.0,
+    "esps": []
   }
 }
 

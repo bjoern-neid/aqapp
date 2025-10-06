@@ -7,9 +7,10 @@ use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
-    get_notification_targets, get_notification_targets_from_context,
-    get_notification_targets_without_subscribing, save_notification_targets,
+    get_notification_targets_from_context, get_notification_targets_or_default,
+    get_notification_targets_or_default_without_subscribing, save_notification_targets,
 };
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -44,16 +45,15 @@ fn render_view(esp_id: String) -> Element {
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
 
     let initial_default_notification_target =
-        get_notification_targets(&esp_id, &notification_targets_signal)
-            .unwrap_or_default()
-            .default_id;
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal).default_id;
     let default_notification_target_id = use_signal(|| initial_default_notification_target);
     // Update default notification target on change
     use_effect(move || {
         let new_default_target = default_notification_target_id();
-        let mut notification_targets =
-            get_notification_targets_without_subscribing(&esp_id, &notification_targets_signal)
-                .unwrap_or_default();
+        let mut notification_targets = get_notification_targets_or_default_without_subscribing(
+            &esp_id,
+            &notification_targets_signal,
+        );
         notification_targets.default_id = new_default_target;
         save_notification_targets(
             &esp_id_signal(),
@@ -82,13 +82,13 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
+    let load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     let upload_notification_targets_to_esp = move |_| {
         is_uploading.set(true);
         spawn(async move {
             let notification_targets =
-                get_notification_targets(&esp_id_signal(), &notification_targets_signal)
-                    .unwrap_or_default();
+                get_notification_targets_or_default(&esp_id_signal(), &notification_targets_signal);
             let upload_result =
                 upload_notification_targets(&esp_id_signal(), &notification_targets, esps_signal)
                     .await;
@@ -103,13 +103,21 @@ fn render_view(esp_id: String) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
-
+                label { class: "view-heading-label", {t!("NotificationTargets_EspNotificationTargets")} }
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_request_result(request_result)}
 
+                ConfirmDialog { parameters: load_prompt_params }
                 button {
                     class: "button primary-button",
-                    onclick: load_notification_targets_from_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text.set(t!("NotificationTargets_LoadFromEspPrompt").to_string());
+                        current_params
+                            .on_confirm
+                            .set(EventHandler::new(load_notification_targets_from_esp));
+                        current_params.show.set(true);
+                    },
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
@@ -128,7 +136,14 @@ fn render_view(esp_id: String) -> Element {
                 }
                 button {
                     class: "button primary-button",
-                    onclick: upload_notification_targets_to_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text.set(t!("NotificationTargets_UploadToEspPrompt").to_string());
+                        current_params
+                            .on_confirm
+                            .set(EventHandler::new(upload_notification_targets_to_esp));
+                        current_params.show.set(true);
+                    },
                     {t!("NotificationTargets_UploadToEsp")}
                 }
             }
@@ -144,7 +159,7 @@ fn NotificationTargetSelect(esp_id: String, selected_notification_target: Signal
     let initially_selected_target = selected_notification_target();
     let notification_targets_signal = get_notification_targets_from_context();
     let notification_targets =
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal);
     let identifiers = get_identifiers_of_notification_targets(&notification_targets);
     rsx! {
         select {
@@ -197,7 +212,9 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
     let router = router();
     let mut notification_targets_signal = get_notification_targets_from_context();
     let current_notification_targets =
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal);
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+    let esp_id_signal = use_signal(|| esp_id.clone());
 
     rsx! {
         label { class: "input-label", {t!("NotificationTargets_TelegramTargets")} }
@@ -218,6 +235,7 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
             {t!("NotificationTargets_AddTelegramTarget")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-telegram-targets",
             tr {
                 th { {t!("NotificationTargets_Id")} }
@@ -246,21 +264,30 @@ fn TelegramTargetsTable(esp_id: String) -> Element {
                             button {
                                 class: "button button-small button-red",
                                 onclick: {
-                                    let esp_id_clone = esp_id.clone();
                                     move |_| {
-                                        let mut notification_targets = get_notification_targets(
-                                                &esp_id_clone,
+                                        let delete = move |_| {
+                                            let mut notification_targets = get_notification_targets_or_default(
+                                                &esp_id_signal(),
                                                 &notification_targets_signal,
-                                            )
-                                            .unwrap_or_default();
-                                        let mut telegram_targets = notification_targets.telegram_targets.clone();
-                                        telegram_targets.retain(|x| x.id != target.id);
-                                        notification_targets.telegram_targets = telegram_targets;
-                                        save_notification_targets(
-                                            &esp_id_clone,
-                                            &notification_targets,
-                                            &mut notification_targets_signal,
-                                        );
+                                            );
+                                            let mut telegram_targets = notification_targets.telegram_targets.clone();
+                                            telegram_targets.retain(|x| x.id != target.id);
+                                            notification_targets.telegram_targets = telegram_targets;
+                                            save_notification_targets(
+                                                &esp_id_signal(),
+                                                &notification_targets,
+                                                &mut notification_targets_signal,
+                                            );
+                                        };
+                                        let mut current_params = delete_dialog_params();
+                                        current_params
+                                            .text
+                                            .set(
+                                                t!("NotificationTargets_TargetDeletePrompt", id = target.id)
+                                                    .to_string(),
+                                            );
+                                        current_params.on_confirm.set(EventHandler::new(delete));
+                                        current_params.show.set(true);
                                     }
                                 },
                                 "data-testid": "button-delete-telegram-target",
@@ -285,12 +312,12 @@ pub fn NotificationTargetsCheckboxSelect(
 ) -> Element {
     let notification_targets_signal = get_notification_targets_from_context();
     let notification_targets =
-        get_notification_targets(&esp_id, &notification_targets_signal).unwrap_or_default();
+        get_notification_targets_or_default(&esp_id, &notification_targets_signal);
     let identifiers = get_identifiers_of_notification_targets(&notification_targets);
 
     let notification_targets_rendered = identifiers.into_iter().map(|(id, target_type)| {
         let checkbox_id = "checkbox".to_string() + &id.to_string();
-        let label = format!("{id} ({target_type}");
+        let label = format!("{id} ({target_type})");
         rsx! {
             div {
                 input {

@@ -1,4 +1,4 @@
-//! This module contains the routines view component and helper functions needed only by the view.
+//! This module contains the routines view component and helper functions needed by the view.
 
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::persistency::esp::{self, get_esp, get_esps_from_context};
@@ -6,6 +6,7 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routines, get_routines_from_context, save_routines,
 };
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
     render_success_message,
@@ -51,13 +52,15 @@ fn render_view(esp_id: String) -> Element {
                     save_routines(&esp_id_signal(), &routines_on_esp, &mut routines_signal);
                 }
                 Err(err) => {
-                    errors.set(vec![err]);
+                    let error_msg = t!("Routines_LoadFromEspError", error = err).to_string();
+                    errors.set(vec![error_msg]);
                     success_message.set(None);
                 }
             }
             is_loading.set(false);
         });
     };
+    let load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
     let upload_routines_to_esp = move |_| {
         is_uploading.set(true);
@@ -84,14 +87,21 @@ fn render_view(esp_id: String) -> Element {
         div { class: "view-container",
 
             div { class: "view-content form-content",
+                label { class: "view-heading-label", {t!("Routines_EspRoutines")} }
 
                 {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
                 {render_errors(errors())}
                 {render_success_message(success_message())}
 
+                ConfirmDialog { parameters: load_prompt_params }
                 button {
                     class: "button primary-button",
-                    onclick: load_routines_from_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text.set(t!("Routines_LoadFromEspPrompt").to_string());
+                        current_params.on_confirm.set(EventHandler::new(load_routines_from_esp));
+                        current_params.show.set(true);
+                    },
                     {t!("Routines_LoadRoutinesFromEsp")}
                 }
 
@@ -99,7 +109,12 @@ fn render_view(esp_id: String) -> Element {
                 {render_loading_indicator(is_uploading(), t!("Routines_UploadingToEsp").as_ref())}
                 button {
                     class: "button primary-button",
-                    onclick: upload_routines_to_esp,
+                    onclick: move |_| {
+                        let mut current_params = load_prompt_params();
+                        current_params.text.set(t!("Routines_UploadToEspPrompt").to_string());
+                        current_params.on_confirm.set(EventHandler::new(upload_routines_to_esp));
+                        current_params.show.set(true);
+                    },
                     {t!("Routines_UploadToESP")}
                 }
             }
@@ -112,6 +127,7 @@ fn RoutinesTable(esp_id: String) -> Element {
     let router = router();
     let mut routines_signal = get_routines_from_context();
     let existing_routines = get_routines(&esp_id, &routines_signal);
+    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
     rsx! {
         label { class: "input-label", {t!("Routines_Routines")} }
@@ -129,6 +145,7 @@ fn RoutinesTable(esp_id: String) -> Element {
             {t!("Routines_AddRoutine")}
         }
 
+        ConfirmDialog { parameters: delete_dialog_params }
         table { "data-testid": "table-routines",
             tr {
                 th { {t!("Routines_Name")} }
@@ -158,14 +175,26 @@ fn RoutinesTable(esp_id: String) -> Element {
                             button {
                                 class: "button button-small button-red",
                                 onclick: {
-                                    let esp_id_clone = esp_id.clone();
-                                    let routine_name = routine.name.clone();
+                                    let esp_id_signal = use_signal(|| esp_id.clone());
+                                    let routine_name_signal = use_signal(|| routine.name);
                                     move |_| {
-                                        let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
-                                        all_routines.retain(|other_routine| other_routine.name != routine_name);
-                                        save_routines(&esp_id_clone, &all_routines, &mut routines_signal);
+                                        let delete = move |_| {
+                                            let mut all_routines = get_routines(&esp_id_signal(), &routines_signal);
+                                            all_routines
+                                                .retain(|other_routine| other_routine.name != routine_name_signal());
+                                            save_routines(&esp_id_signal(), &all_routines, &mut routines_signal);
+                                        };
+                                        let mut current_params = delete_dialog_params();
+                                        current_params
+                                            .text
+                                            .set(
+                                                t!("Routines_DeletePrompt", name = routine_name_signal()).to_string(),
+                                            );
+                                        current_params.on_confirm.set(EventHandler::new(delete));
+                                        current_params.show.set(true);
                                     }
                                 },
+
                                 "data-testid": "button-delete-routine",
                                 {t!("Routines_Remove")}
                             }

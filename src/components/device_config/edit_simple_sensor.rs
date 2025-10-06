@@ -1,12 +1,16 @@
-//! This module contains the edit simple sensor view component and helper functions needed only by the view.
+//! This module contains the edit simple sensor view component and helper functions needed by the view.
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config, get_device_configs_from_context, save_device_config, SimpleSensorBuilder,
+    get_device_config_or_default, get_device_configs_from_context, save_device_config,
+    SimpleSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{render_error, render_error_view, render_load_screen};
-use crate::components::{DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, PinType};
+use crate::components::{
+    DeviceBaseAttributesInput, DeviceBaseAttributesInputParameters, DeviceNotificationSettings,
+    NotificationSettings, PinType,
+};
 use crate::Route;
 use aqlib::schemas::devices::simple_sensor::SimpleSensor;
 use aqlib::schemas::devices::Devices;
@@ -22,40 +26,32 @@ pub fn EditSimpleSensorView(esp_id: String, simple_sensor_id: String) -> Element
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    match get_device_config(&esp_id, &saved_configs) {
-        Some(devices) => {
-            if simple_sensor_id == ADD_DEVICE_PATH {
-                return render_view(
-                    esp_id,
-                    simple_sensor_id,
-                    SimpleSensorBuilder::new(),
-                    devices,
-                );
-            }
-            match get_simple_sensor(&simple_sensor_id, &devices) {
-                Some(simple_sensor) => {
-                    return render_view(
-                        esp_id,
-                        simple_sensor_id,
-                        SimpleSensorBuilder::from(&simple_sensor),
-                        devices,
-                    );
-                }
-                None => {
-                    let error_msg = t!(
-                        "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
-                        device_type = t!("EditEspDevice_SimpleSensor"),
-                        device_id = simple_sensor_id,
-                        esp_id = esp_id
-                    )
-                    .to_string();
-                    return render_error_view(error_msg);
-                }
-            }
+    let devices = get_device_config_or_default(&esp_id, &saved_configs);
+    if simple_sensor_id == ADD_DEVICE_PATH {
+        return render_view(
+            esp_id,
+            simple_sensor_id,
+            SimpleSensorBuilder::new(),
+            devices,
+        );
+    }
+    match get_simple_sensor(&simple_sensor_id, &devices) {
+        Some(simple_sensor) => {
+            return render_view(
+                esp_id,
+                simple_sensor_id,
+                SimpleSensorBuilder::from(&simple_sensor),
+                devices,
+            );
         }
         None => {
-            let error_msg =
-                t!("EditEspDevice_ErrorNoDeviceConfigForEspFound", id = esp_id).to_string();
+            let error_msg = t!(
+                "EditEspDevice_NoDeviceWithIdExistsForEspWithId",
+                device_type = t!("EditEspDevice_SimpleSensor"),
+                device_id = simple_sensor_id,
+                esp_id = esp_id
+            )
+            .to_string();
             return render_error_view(error_msg);
         }
     }
@@ -86,6 +82,12 @@ fn render_view(
         esp_id.clone(),
     );
 
+    let notification_settings = DeviceNotificationSettings::new(
+        esp_id.clone(),
+        sensor_builder_signal().preferred_notification_target_ids,
+        sensor_builder_signal().suppress_notifications,
+    );
+
     let save = move |_| {
         if let Some(error) = (base_attributes_input_params.error)() {
             custom_error.set(Some(error));
@@ -98,6 +100,10 @@ fn render_view(
             builder.name(name);
         }
         builder.pin_num((base_attributes_input_params.pin_parameters.pin_num)());
+        builder.preferred_notification_target_ids(
+            (notification_settings.preferred_notification_targets)()
+        );
+        builder.suppress_notifications((notification_settings.suppress_notifications)());
 
         let simple_sensor = builder.build();
         if let Some(original_sensor_id) = sensor_id_u16 {
@@ -121,10 +127,12 @@ fn render_view(
         div { class: "view-container",
 
             form { class: "view-content form-content", onsubmit: save,
+                label { class: "view-heading-label", {t!("EditSimpleSensor_SimpleSensorConfiguration")} }
 
                 {render_error(custom_error())}
 
                 DeviceBaseAttributesInput { parameters: base_attributes_input_params }
+                NotificationSettings { notification_settings }
 
                 button {
                     r#type: "submit",

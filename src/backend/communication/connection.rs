@@ -46,7 +46,6 @@ pub async fn scan_wifi(
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
                 .iter()
-                .flatten()
                 .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
                 .collect();
 
