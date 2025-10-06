@@ -21,6 +21,7 @@ use rust_i18n::t;
 use strum::IntoEnumIterator;
 
 const CALIBRATION_VALUE_MIN: f32 = 0.01;
+const CALIBRATION_VALUE_DEFAULT: f32 = 1.0;
 
 /// Renders a view containing input fields to edit a [SimpleSensor].
 /// * `esp_id` The id of the [Esp] the sensor belongs to.
@@ -95,12 +96,15 @@ fn render_view(
     .clone();
 
     let new_adc_calibration = use_signal(|| tds_sensor_builder.calibration);
-    let new_calibration_value = use_signal(|| tds_sensor_builder.calibration_value);
+    let new_calibration_value = use_signal(|| {
+        tds_sensor_builder
+            .calibration_value
+            .or(Some(CALIBRATION_VALUE_DEFAULT))
+    });
     let calibration_value_input_params = ValidatedNumberInputParameters::new(
         t!("EditTdsSensor_CalibrationValue").to_string(),
         new_calibration_value,
     )
-    .required(false)
     .min(CALIBRATION_VALUE_MIN)
     .data_testid("input-tds-sensor-calibration-value")
     .clone();
