@@ -29,6 +29,7 @@ const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
 const DS18B20_TEMPERATURE_THRESHOLD_MIN: DegreesCelsius = 1.;
 const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
 const EVENT_TIMEOUT_MIN: Second = 1;
+const EVENT_TIMEOUT_DEFAULT: Second = 120;
 const TDS_THRESHOLD_MIN: PartsPerMillion = 0.0;
 
 /// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
@@ -67,7 +68,7 @@ pub fn EventInput(
     let mut ds18b20_temp_event_temp_threshold =
         use_signal(|| event_to_edit.ds18b20_temperature_event_temperature_threshold);
     let initial_event_timeout = if event_to_edit.event_timeout == 0 {
-        EVENT_TIMEOUT_MIN
+        EVENT_TIMEOUT_DEFAULT
     } else {
         event_to_edit.event_timeout
     };
