@@ -208,13 +208,14 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
             {
                 ActionTypeWrapper::iter()
                     .map(|type_wrapper| {
-                        let type_label = type_wrapper.to_string();
+                        let type_identifier = type_wrapper.to_string();
+                        let type_label = type_wrapper.get_label();
                         rsx! {
                             option {
                                 key: "{type_wrapper}",
                                 value: "{type_wrapper}",
                                 initial_selected: "{initially_selected_type == type_wrapper}",
-                                "data-testid": "option-action-type-".to_owned() + &type_label,
+                                "data-testid": "option-action-type-".to_owned() + &type_identifier,
                                 "{type_label}"
                             }
                         }
@@ -565,13 +566,14 @@ fn SeverityLevelSelect(selected_severity_level: Signal<SeverityLevel>) -> Elemen
             {
                 SeverityLevelWrapper::iter()
                     .map(|level| {
-                        let level_label = level.to_string();
+                        let level_identifier = level.to_string();
+                        let level_label = level.get_label();
                         rsx! {
                             option {
-                                key: "{level_label}",
-                                value: "{level_label}",
-                                initial_selected: "{initially_selected_level.to_string() == *level_label}",
-                                "data-testid": "option-severity-level-".to_owned() + &level_label,
+                                key: "{level_identifier}",
+                                value: "{level_identifier}",
+                                initial_selected: "{initially_selected_level.to_string() == *level_identifier}",
+                                "data-testid": "option-severity-level-".to_owned() + &level_identifier,
                                 "{level_label}"
                             }
                         }
@@ -611,6 +613,26 @@ pub enum ActionTypeWrapper {
     NotifyAction,
     SimplePumpUntilEventAction,
     TDSSensorNotifyValueAction,
+}
+
+impl ActionTypeWrapper {
+    pub fn get_label(&self) -> String {
+        match self {
+            ActionTypeWrapper::SimplePumpAmountAction => {
+                t!("EditAction_SimplePumpAmountAction").to_string()
+            }
+            ActionTypeWrapper::DS18B20NotifyTemperatureAction => {
+                t!("EditAction_Ds18b20NotifyTemperatureAction").to_string()
+            }
+            ActionTypeWrapper::NotifyAction => t!("EditAction_NotifyAction").to_string(),
+            ActionTypeWrapper::SimplePumpUntilEventAction => {
+                t!("EditAction_SimplePumpUntilEventAction").to_string()
+            }
+            ActionTypeWrapper::TDSSensorNotifyValueAction => {
+                t!("EditAction_TdsSensorNotifyValueAction").to_string()
+            }
+        }
+    }
 }
 
 impl From<ActionTypeWrapper> for ActionType {
@@ -668,6 +690,15 @@ enum SeverityLevelWrapper {
     #[default]
     Info,
     Warning,
+}
+
+impl SeverityLevelWrapper {
+    pub fn get_label(&self) -> String {
+        match self {
+            SeverityLevelWrapper::Info => t!("EditAction_SeverityLevelInfo").to_string(),
+            SeverityLevelWrapper::Warning => t!("EditAction_SeverityLevelWarning").to_string(),
+        }
+    }
 }
 
 impl From<SeverityLevelWrapper> for SeverityLevel {

@@ -344,7 +344,7 @@ fn get_position_of_routine(routines: &Vec<Routine>, routine_name: &str) -> Optio
         .position(|routine| routine.name == routine_name)
 }
 
-/// Render a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
+/// Renders a div which shows basic details of the given [Action] and provides buttons to edit or delete the action.
 #[component]
 fn ActionContainer(
     action: Action,
@@ -354,7 +354,7 @@ fn ActionContainer(
 ) -> Element {
     let mut edit_action_params_signal = use_context::<Signal<EditActionParameters>>();
     let action_label = ActionTypeWrapper::try_from(action.action_type.clone())
-        .map(|action_type| action_type.to_string())
+        .map(|action_type| action_type.get_label())
         .unwrap_or(t!("EditRoutine_UnsupportedActionType").to_string());
 
     let edit_action = {

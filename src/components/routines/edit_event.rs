@@ -416,19 +416,33 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
             {
                 EventType::iter()
                     .map(|event_type| {
-                        let type_label = event_type.to_string();
+                        let type_identifier = event_type.to_string();
+                        let type_label = get_event_type_label(&event_type);
                         rsx! {
                             option {
                                 key: "{event_type}",
                                 value: "{event_type}",
                                 initial_selected: "{initially_selected_type == event_type}",
-                                "data-testid": "option-event-type-".to_owned() + &type_label,
+                                "data-testid": "option-event-type-".to_owned() + &type_identifier,
                                 "{type_label}"
                             }
                         }
                     })
             }
         }
+    }
+}
+
+fn get_event_type_label(event_type: &EventType) -> String {
+    match event_type {
+        EventType::AndEvent => t!("EditEvent_AndEvent").to_string(),
+        EventType::OrEvent => t!("EditEvent_OrEvent").to_string(),
+        EventType::NotEvent => t!("EditEvent_NotEvent").to_string(),
+        EventType::ClockEvent => t!("EditEvent_ClockEvent").to_string(),
+        EventType::SimpleSensorHighEvent => t!("EditEvent_SimpleSensorHighEvent").to_string(),
+        EventType::SimpleSensorLowEvent => t!("EditEvent_SimpleSensorLowEvent").to_string(),
+        EventType::DS18B20TemperatureEvent => t!("EditEvent_Ds118b20TemperatureEvent").to_string(),
+        EventType::TDSSensorValueEvent => t!("EditEvent_TdsSensorValueEvent").to_string(),
     }
 }
 
@@ -497,13 +511,14 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
             {
                 Frequency::iter()
                     .map(|frequency| {
-                        let frequency_label = frequency.to_string();
+                        let frequency_identifier = frequency.to_string();
+                        let frequency_label = get_frequency_label(&frequency);
                         rsx! {
                             option {
                                 key: "{frequency}",
                                 value: "{frequency}",
                                 initial_selected: "{initially_selected_frequency == frequency}",
-                                "data-testid": "option-frequency-".to_owned() + &frequency_label,
+                                "data-testid": "option-frequency-".to_owned() + &frequency_identifier,
                                 "{frequency_label}"
                             }
                         }
@@ -513,6 +528,16 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
         if let Frequency::Custom { .. } = frequency().unwrap_or_default() {
             ValidatedNumberInput { parameters: custom_seconds_input_params }
         }
+    }
+}
+
+fn get_frequency_label(frequency: &Frequency) -> String {
+    match frequency {
+        Frequency::Hourly => t!("EditEvent_FrequencyHourly").to_string(),
+        Frequency::Daily => t!("EditEvent_FrequencyDaily").to_string(),
+        Frequency::Monthly => t!("EditEvent_FrequencyMonthly").to_string(),
+        Frequency::Yearly => t!("EditEvent_FrequencyYearly").to_string(),
+        Frequency::Custom { seconds } => t!("EditEvent_FrequencyCustom").to_string(),
     }
 }
 
@@ -622,19 +647,27 @@ fn EventOperatorSelect(event_operator_signal: Signal<Option<EventOperator>>) -> 
             {
                 EventOperator::iter()
                     .map(|operator| {
-                        let operator_label = operator.to_string();
+                        let operator_identifier = operator.to_string();
+                        let operator_label = get_event_operator_label(&operator);
                         rsx! {
                             option {
                                 key: "{operator}",
                                 value: "{operator}",
                                 initial_selected: "{initially_selected_operator == operator}",
-                                "data-testid": "option-event-operator-".to_owned() + &operator_label,
+                                "data-testid": "option-event-operator-".to_owned() + &operator_identifier,
                                 "{operator_label}"
                             }
                         }
                     })
             }
         }
+    }
+}
+
+fn get_event_operator_label(event_operator: &EventOperator) -> String {
+    match event_operator {
+        EventOperator::LessThan => t!("EditEvent_LessThan").to_string(),
+        EventOperator::GreaterThan => t!("EditEvent_GreaterThan").to_string(),
     }
 }
 
