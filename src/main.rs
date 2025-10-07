@@ -2,7 +2,9 @@
 
 mod backend;
 mod components;
-use crate::backend::persistency::global_signals::init_info_banner_parameters;
+use crate::backend::persistency::global_signals::{
+    init_info_banner_parameters, init_skip_config_compare,
+};
 use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
 use crate::backend::persistency::notifications::init_notification_targets_context;
 use crate::backend::persistency::routine::init_routines_context;
@@ -160,4 +162,5 @@ fn init_persistent_signals() {
 
 fn init_global_signals() {
     init_info_banner_parameters();
+    init_skip_config_compare();
 }
