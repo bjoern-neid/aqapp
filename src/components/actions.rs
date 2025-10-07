@@ -57,14 +57,6 @@ pub fn ActionsView() -> Element {
         }
     };
 
-    use_effect(move || {
-        if let Some(esp) = selected_esp() {
-            spawn(async move {
-                let _ = get_config_devices(esp.id, esps_signal).await; // get config on start of ActionView
-            });
-        }
-    });
-
     rsx! {
         div { class: "view-container",
 
