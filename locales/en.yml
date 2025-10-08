@@ -18,7 +18,6 @@ Connection_ErrorWifiScanFailed: "Scanning for WiFi networks failed: %{reason}"
 ConfigCompare_ErrorDeserializingConfig: |
   An error occurred while deserializing the configuration. See below for details:
   %{message}
-ConfigCompare_ConfigTypeNotExisting: "The given configuration type does not exist"
 ConfigCompare_ErrorLoadingConfigFromEsp: |
   An error occurred while loading the configuration from the Esp
   %{message}
@@ -26,6 +25,9 @@ ConfigCompare_Devices: "Devices"
 ConfigCompare_NotificationTargets: "Notification targets"
 ConfigCompare_Routines: "Routines"
 ConfigCompare_ConfigurationCompare: "Configuration compare"
+ConfigCompare_ConfigurationType: "Configuration type"
+ConfigCompare_SelctConfigurationType: "-- Select configuration type --"
+ConfigCompare_Loading: "Loading..."
 Devices_MyDevices: "My devices"
 Devices_IpAddress: "IP address"
 Devices_Name: "Name"
@@ -290,6 +292,7 @@ Navbar_LoadConfigFile: "Load Config File"
 Navbar_Actions: "Actions"
 Navbar_Aquariums: "Aquariums"
 Navbar_MyDevices: "My devices"
+Navbar_ConfigCompare: "Configuration compare"
 Notifications_GetNotificationTargets: "get notification targets"
 Notifications_UploadNotificationTargets: "upload notification targets"
 NotificationTargets_LoadFromEspSuccessful: "Notification targets successfully loaded"

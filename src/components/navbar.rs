@@ -36,6 +36,13 @@ pub fn NavBar() -> Element {
             esp_id: "default".to_string(),
         });
     };
+    let config_compare = move |_| {
+        toggle_expand_menu();
+        router.push(Route::ConfigCompareView {
+            esp_id: "default".to_string(),
+            config_type: "default".to_string(),
+        });
+    };
     let loadCfg = move |_| {
         toggle_expand_menu();
         router.push(Route::LoadConfig);
@@ -98,6 +105,11 @@ pub fn NavBar() -> Element {
                 onclick: device_config,
                 class: "button menu-button navbar-item",
                 {t!("Navbar_DeviceConfig")}
+            }
+            button {
+                onclick: config_compare,
+                class: "button menu-button navbar-item",
+                {t!("Navbar_ConfigCompare")}
             }
             button { onclick: loadCfg, class: "button menu-button navbar-item",
                 {t!("Navbar_LoadConfigFile")}

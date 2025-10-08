@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "aqlib",
  "chrono",
+ "difference",
  "dioxus",
  "dioxus-sdk",
  "num-traits",
@@ -17,7 +18,6 @@ dependencies = [
  "rust-i18n",
  "serde",
  "serde_json",
- "similar",
  "strum",
  "strum_macros",
  "tokio",
@@ -974,6 +974,12 @@ dependencies = [
  "rustc_version",
  "syn 2.0.101",
 ]
+
+[[package]]
+name = "difference"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "524cbf6897b527295dff137cec09ecf3a05f4fddffd7dfcd1585403449e74198"
 
 [[package]]
 name = "digest"
@@ -4917,12 +4923,6 @@ name = "simd-adler32"
 version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d66dc143e6b11c1eddc06d5c423cfc97062865baf299914ab64caa38182078fe"
-
-[[package]]
-name = "similar"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
 
 [[package]]
 name = "siphasher"
