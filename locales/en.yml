@@ -301,6 +301,7 @@ NotificationTargets_TargetDeletePrompt: |
   Routines using the target should be adapted. In case they do not use any other available target, the default target will be used instead.
 NotificationTargets_LoadFromEspPrompt: "Are you sure you want to load the notification targets configuration state from the ESP? This will overwrite any local changes."
 NotificationTargets_UploadToEspPrompt: Are you sure you want to replace the notification targets configuration currently active on the ESP with your local changes?
+PageNotFound_NotFound: "No page exists for the given URL"
 Persistency_LabelDevice: "Device:"
 Persistency_LabelSelectDevice: "-- Select device --"
 Persistency_LabelAssignToAquarium: "Assign to aquarium:"

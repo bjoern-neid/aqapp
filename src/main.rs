@@ -109,6 +109,10 @@ enum Route {
             AquariumsView,
             #[route("/edit/:id")]
             EditAquariumView { id: String },
+            #[end_nest]
+            // Show error view if route does not exist
+            #[route("/:..segments")]
+            PageNotFound { segments: Vec<String> },
 }
 
 fn main() {
