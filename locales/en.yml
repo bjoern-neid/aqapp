@@ -15,6 +15,17 @@ Aquariums_DeletePrompt: 'Do you really wish to delete the aquarium "%{name}"?'
 Commons_Yes: "Yes"
 Commons_No: "No"
 Connection_ErrorWifiScanFailed: "Scanning for WiFi networks failed: %{reason}"
+ConfigCompare_ErrorDeserializingConfig: |
+  An error occurred while deserializing the configuration. See below for details:
+  %{message}
+ConfigCompare_ConfigTypeNotExisting: "The given configuration type does not exist"
+ConfigCompare_ErrorLoadingConfigFromEsp: |
+  An error occurred while loading the configuration from the Esp
+  %{message}
+ConfigCompare_Devices: "Devices"
+ConfigCompare_NotificationTargets: "Notification targets"
+ConfigCompare_Routines: "Routines"
+ConfigCompare_ConfigurationCompare: "Configuration compare"
 Devices_MyDevices: "My devices"
 Devices_IpAddress: "IP address"
 Devices_Name: "Name"

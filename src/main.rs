@@ -8,6 +8,7 @@ use crate::backend::persistency::global_signals::{
 use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
 use crate::backend::persistency::notifications::init_notification_targets_context;
 use crate::backend::persistency::routine::init_routines_context;
+use crate::config_compare::ConfigCompareView;
 use backend::persistency::aquarium::init_aquariums_context;
 use backend::persistency::device_config::init_device_configs_context;
 use backend::persistency::esp::init_esps_context;
@@ -110,6 +111,8 @@ enum Route {
             #[route("/edit/:id")]
             EditAquariumView { id: String },
             #[end_nest]
+            #[route("/config_compare/:esp_id/:config_type")]
+            ConfigCompareView {esp_id: String, config_type: String},
             // Show error view if route does not exist
             #[route("/:..segments")]
             PageNotFound { segments: Vec<String> },

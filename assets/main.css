@@ -613,6 +613,25 @@ select option:disabled {
     white-space: pre-line;
 }
 
+.text-diff-container {
+    background-color: #787878;
+    padding: 1rem;
+    border-radius: 1rem;
+}
+
+.text-diff {
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.text-diff-delete {
+    background-color: #FC3546;
+}
+
+.text-diff-insert {
+    background-color: #00E865;
+}
+
 @keyframes rotation {
     0% {
         transform: rotate(0deg);
