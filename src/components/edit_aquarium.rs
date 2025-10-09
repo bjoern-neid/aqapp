@@ -4,7 +4,7 @@ use super::util::error_handling::{render_error_view, render_load_screen};
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
-    get_esps_from_context, get_esps_not_mapped_to_other_aquariums,
+    create_esp_label, get_esps_from_context, get_esps_not_mapped_to_other_aquariums,
 };
 use crate::backend::persistency::global_signals::get_info_banner_parameters;
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -187,10 +187,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             .into_iter()
             .map(|esp| {
                 let checkbox_id = "checkbox-".to_string() + &esp.id;
-                let esp_name = esp
-                    .name
-                    .unwrap_or(t!("EditAquarium_UnnamedEsp").to_string());
-                let esp_label = format!("{esp_name} ({esp_ip})", esp_ip = esp.ip);
+                let esp_label = create_esp_label(&esp);
                 rsx! {
                     div {
                         input {

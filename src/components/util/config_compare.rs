@@ -6,7 +6,7 @@ use crate::backend::communication::routines::get_routines_from_esp;
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_configs_from_context,
 };
-use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::esp::{create_esp_label, get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets_from_context, get_notification_targets_or_default,
@@ -228,4 +228,15 @@ fn ConfigTypeSelect(selected_type: Signal<Option<ConfigurationType>>) -> Element
             }
         }
     }
+}
+
+/// Returns a message stating that the config version stored on the given ESP is different from the version in the app.
+pub fn create_config_version_compare_message(esp: &Esp, config_type: ConfigurationType) -> String {
+    let esp_label = create_esp_label(esp);
+    t!(
+        "ConfigCompare_ConfigVersionsDiffer",
+        config_type = config_type.get_label().to_ascii_lowercase(),
+        esp = esp_label,
+    )
+    .to_string()
 }

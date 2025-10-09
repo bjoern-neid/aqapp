@@ -250,3 +250,10 @@ pub fn get_esps_not_mapped_to_other_aquariums(
         .filter(|esp| !esps_mapped_to_other_aquariums.contains(&esp.id))
         .collect()
 }
+
+/// Returns a label containing the ESP's name and ip address
+pub fn create_esp_label(esp: &Esp) -> String {
+    let name = esp.name.clone().unwrap_or(t!("Esp_UnnamedEsp").to_string());
+    let ip = esp.ip;
+    format!("{name} ({ip})")
+}

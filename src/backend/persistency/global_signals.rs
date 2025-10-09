@@ -22,16 +22,17 @@ pub fn get_info_banner_parameters() -> Signal<InfoBannerParameters> {
 }
 
 /// Struct which contains the ids of ESP for which a specific configuration (devices, notification target, routines) active on the ESP shall not be compared to the version stored in the app
-#[derive(Default)]
+#[derive(Default, Clone, PartialEq)]
 pub struct EspSkipConfigCompare {
-    pub skip_device_config_esps: BTreeSet<String>,
-    pub skip_notification_target_config_esps: BTreeSet<String>,
-    pub skip_routine_config_esps: BTreeSet<String>,
+    pub skip_device_config_esps: Signal<BTreeSet<String>>,
+    pub skip_notification_target_config_esps: Signal<BTreeSet<String>>,
+    pub skip_routine_config_esps: Signal<BTreeSet<String>>,
 }
 
 /// Must be called once at startup to initialize the global signal used to store the the ESPs for which configuration compare shall be skipped
 pub fn init_skip_config_compare() {
-    let initial_signal = use_signal(EspSkipConfigCompare::default);
+    let initial_value = EspSkipConfigCompare::default;
+    let initial_signal = use_signal(initial_value);
     use_context_provider(|| initial_signal);
 }
 

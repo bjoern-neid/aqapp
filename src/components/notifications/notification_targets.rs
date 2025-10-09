@@ -5,12 +5,16 @@ use crate::backend::communication::notifications::{
 };
 use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
+use crate::backend::persistency::global_signals::{
+    get_esps_to_skip_config_compare, get_info_banner_parameters, InfoBannerParameters,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets_from_context, get_notification_targets_or_default,
     get_notification_targets_or_default_without_subscribing, save_notification_targets,
 };
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
+use crate::components::config_compare::{create_config_version_compare_message, ConfigurationType};
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -60,6 +64,53 @@ fn render_view(esp_id: String) -> Element {
             &notification_targets,
             &mut notification_targets_signal,
         );
+    });
+
+    // Compare config active on ESP with version stored in app
+    let skip_config_compare = get_esps_to_skip_config_compare();
+    let mut info_banner_params = get_info_banner_parameters();
+    use_effect(move || {
+        let current_esp_option = get_esp(&esp_id_signal(), esps_signal);
+        if current_esp_option.is_none() {
+            return;
+        }
+        let current_esp = current_esp_option.unwrap();
+        if skip_config_compare
+            .peek()
+            .skip_notification_target_config_esps
+            .peek()
+            .contains(&current_esp.id)
+        {
+            return;
+        }
+        let config_in_app = get_notification_targets_or_default_without_subscribing(
+            &current_esp.id,
+            &notification_targets_signal,
+        );
+        spawn(async move {
+            let config_from_esp =
+                get_notification_targets_from_esp(&current_esp.id, esps_signal).await;
+            if config_from_esp.is_err() {
+                return;
+            }
+            if config_from_esp.unwrap() != config_in_app {
+                let compare_msg = create_config_version_compare_message(
+                    &current_esp,
+                    ConfigurationType::NotificationTargets,
+                );
+                info_banner_params.set(InfoBannerParameters {
+                    text: Some(compare_msg),
+                });
+                let mut skip_notification_config_esps = skip_config_compare()
+                    .skip_notification_target_config_esps
+                    .peek()
+                    .clone();
+                skip_notification_config_esps.insert(current_esp.id.clone());
+                skip_config_compare()
+                    .skip_notification_target_config_esps
+                    .set(skip_notification_config_esps);
+            }
+        });
     });
 
     let load_notification_targets_from_esp = move |_| {
