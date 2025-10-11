@@ -7,6 +7,7 @@ use crate::backend::persistency::routine::delete_routines;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use aqlib::schemas::routine::Routine;
+use aqlib::units::Second;
 use aqlib::AQServer;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
@@ -77,56 +78,15 @@ impl Esp {
         }
     }
 
-    /// Returns the [AQServer] instance used to communicate with the respective [Esp].
-    pub fn get_instance(
-        &mut self,
-        esps_signal: Signal<HashMap<String, Esp>>,
-    ) -> &Arc<Mutex<AQServer>> {
-        if self.instance.is_none() {
-            self.instance = Some(Arc::new(Mutex::new(AQServer::new(
-                self.ip,
-                DEFAULT_SERVER_TIMEOUT_SECONDS,
-            ))));
-            save_esp(self, esps_signal);
-        }
-        // Update instance if ip has changed
-        if self.instance.as_ref().unwrap().lock().unwrap().ip != self.ip {
-            self.update_ip(esps_signal);
-        }
-        self.instance.as_ref().unwrap()
+    /// Returns an [AQServer] instance which can be used to communicate with the respective [Esp].
+    pub fn get_instance(&mut self) -> AQServer {
+        AQServer::new(self.ip, DEFAULT_SERVER_TIMEOUT_SECONDS)
     }
 
-    /// Sets the timeout to the custom value.
-    /// Can be used for requests requiring a longer time before sending a response (e.g. WiFi scan).
-    /// * `timeout_seconds` The maximum number of seconds to wait for the result of a request.
-    /// * `esps_signal` Persistent storage [Signal] used to store the ESPs. Must not be retrieved conditionally.
-    pub fn timeout(&mut self, timeout_seconds: u64, esps_signal: Signal<HashMap<String, Esp>>) {
-        let instance = self.get_instance(esps_signal);
-        instance.lock().unwrap().timeout(timeout_seconds);
-    }
-
-    /// Resets the timeout to the default value.
-    /// To be used after a long running request which used [`Esp::timeout`].
-    pub fn reset_timeout(&mut self, esps_signal: Signal<HashMap<String, Esp>>) {
-        let instance = self.get_instance(esps_signal);
-        instance
-            .lock()
-            .unwrap()
-            .timeout(DEFAULT_SERVER_TIMEOUT_SECONDS);
-    }
-
-    fn update_ip(&mut self, esps_signal: Signal<HashMap<String, Esp>>) {
-        if self.instance.is_none() {
-            return;
-        }
-        let current_ip = self.ip;
-        self.instance
-            .as_ref()
-            .unwrap()
-            .lock()
-            .unwrap()
-            .ip(current_ip);
-        save_esp(self, esps_signal);
+    /// Returns an [AQServer] instance which can be used to communicate with the respective [Esp].
+    /// A custom timeout for requests made via the instance can be specified.
+    pub fn get_instance_with_custom_timeout(&mut self, timeout: Second) -> AQServer {
+        AQServer::new(self.ip, timeout)
     }
 }
 

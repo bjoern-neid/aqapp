@@ -30,13 +30,10 @@ pub async fn scan_wifi(
 
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     // WiFi scan takes longer than default timeout
-    esp.timeout(SCAN_WIFI_TIMEOUT_SECONDS, esps_signal);
-    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
+    let aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
 
     let mut result = Ok(Vec::new());
     if let Err(err) = aq_server.post_wifi_scan().await {
-        drop(aq_server);
-        esp.reset_timeout(esps_signal);
         return create_wifi_scan_error(&err);
     }
 
@@ -58,8 +55,6 @@ pub async fn scan_wifi(
             result = create_wifi_scan_error(&e);
         }
     }
-    drop(aq_server);
-    esp.reset_timeout(esps_signal);
     result
 }
 
@@ -84,7 +79,7 @@ pub async fn connect_wifi(
     }
 
     let mut esp = esp_option.unwrap();
-    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
+    let aq_server = esp.get_instance();
 
     let ap_config = WifiApConfiguration {
         ssid: Some("second-esp".to_string()),
@@ -148,9 +143,7 @@ pub async fn set_server_name(
 ) -> Result<(), String> {
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     return esp
-        .get_instance(esps_signal)
-        .lock()
-        .unwrap()
+        .get_instance()
         .post_server_name(name)
         .await
         .map_err(|err| err.to_string());
