@@ -1,6 +1,8 @@
 //! This module contains the device configuration view component and helper functions needed by the view.
 
-use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
+use crate::backend::communication::configuration::{
+    get_config_devices, get_config_devices_active, upload_device_config,
+};
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_config_or_default_without_subscribing,
     get_device_configs_from_context, save_device_config,
@@ -114,7 +116,7 @@ fn render_view(esp_id: String) -> Element {
         is_loading.set(true);
         spawn(async move {
             let esp_id = selected_esp().unwrap().id;
-            match get_config_devices(esp_id.clone(), esps_signal).await {
+            match get_config_devices_active(esp_id.clone(), esps_signal).await {
                 Ok(config) => {
                     current_config.set(Some(config.clone()));
                     errors.set(Vec::new());
