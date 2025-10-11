@@ -1,7 +1,9 @@
 //! This module contains global signals which are used throughout the app. They are not necessarily persistent across application restarts.
 
+use crate::components::config_compare::ConfigurationType;
+use crate::components::persistency::EspSelect;
 use dioxus::hooks::{use_context, use_context_provider, use_signal};
-use dioxus::signals::Signal;
+use dioxus::signals::{Readable, Signal, Writable};
 use std::collections::BTreeSet;
 
 /// Parameters used to display a info banner shown in the currently opened view
@@ -40,4 +42,39 @@ pub fn init_skip_config_compare() {
 /// The signal is reset on each reload of the app. Values are not stored persistently.
 pub fn get_esps_to_skip_config_compare() -> Signal<EspSkipConfigCompare> {
     use_context::<Signal<EspSkipConfigCompare>>()
+}
+
+/// Disables configuration compare for the given ESP id and configuration type
+pub fn disable_config_compare_for(
+    esp_id: String,
+    config_type: ConfigurationType,
+    signal: Signal<EspSkipConfigCompare>,
+) {
+    let mut skipped_esps = get_esps_to_skip_signal(config_type, signal);
+    let mut skipped_esp_ids = skipped_esps.peek().clone();
+    skipped_esp_ids.insert(esp_id);
+    skipped_esps.set(skipped_esp_ids);
+}
+
+fn get_esps_to_skip_signal(
+    config_type: ConfigurationType,
+    signal: Signal<EspSkipConfigCompare>,
+) -> Signal<BTreeSet<String>> {
+    match config_type {
+        ConfigurationType::Devices => signal().skip_device_config_esps,
+        ConfigurationType::NotificationTargets => signal().skip_notification_target_config_esps,
+        ConfigurationType::Routines => signal().skip_routine_config_esps,
+    }
+}
+
+/// Enables configuration compare for the given ESP id and configuration type
+pub fn enable_config_compare_for(
+    esp_id: &str,
+    config_type: ConfigurationType,
+    signal: Signal<EspSkipConfigCompare>,
+) {
+    let mut skipped_esps = get_esps_to_skip_signal(config_type, signal);
+    let mut skipped_esp_ids = skipped_esps.peek().clone();
+    skipped_esp_ids.remove(esp_id);
+    skipped_esps.set(skipped_esp_ids);
 }

@@ -7,7 +7,8 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::global_signals::{
-    get_esps_to_skip_config_compare, get_info_banner_parameters, InfoBannerParameters,
+    disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
+    get_info_banner_parameters, InfoBannerParameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
@@ -22,6 +23,7 @@ use dioxus::prelude::*;
 use rust_i18n::t;
 
 pub const ADD_DEVICE_PATH: &str = "add";
+const CONFIGURATION_TYPE: ConfigurationType = ConfigurationType::Devices;
 
 /// Renders a view allowing to show and edit the [Devices] configuration of all persisted [Esp]s.
 /// * `esp_id` The id of the [Esp] of which the [Devices] shall be shown.
@@ -90,16 +92,16 @@ fn render_view(esp_id: String) -> Element {
             }
             if config_from_esp.unwrap() != config_in_app {
                 let compare_msg =
-                    create_config_version_compare_message(&current_esp, ConfigurationType::Devices);
+                    create_config_version_compare_message(&current_esp, CONFIGURATION_TYPE);
                 info_banner_params.set(InfoBannerParameters {
                     text: Some(compare_msg),
                 });
-                let mut skip_device_config_esps =
-                    skip_config_compare().skip_device_config_esps.peek().clone();
-                skip_device_config_esps.insert(current_esp.id.clone());
-                skip_config_compare()
-                    .skip_device_config_esps
-                    .set(skip_device_config_esps);
+                // Only show warning once per ESP and app session
+                disable_config_compare_for(
+                    current_esp.id.clone(),
+                    CONFIGURATION_TYPE,
+                    skip_config_compare,
+                );
             }
         });
     });
@@ -179,7 +181,11 @@ fn render_view(esp_id: String) -> Element {
                     .await
                     .map(|_ok| t!("DeviceConfig_UploadSuccessful").to_string())
                     .map_err(|err| t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string());
-            upload_config_result.set(Some(upload_result));
+            upload_config_result.set(Some(upload_result.clone()));
+            if let Ok(_msg) = upload_result {
+                // Show warning if initialization of config fails
+                enable_config_compare_for(&esp_id, CONFIGURATION_TYPE, skip_config_compare);
+            }
             is_uploading.set(false);
         });
     };

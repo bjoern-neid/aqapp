@@ -3,7 +3,8 @@
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::persistency::esp::{self, get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
-    get_esps_to_skip_config_compare, get_info_banner_parameters, InfoBannerParameters,
+    disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
+    get_info_banner_parameters, InfoBannerParameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
@@ -20,6 +21,8 @@ use crate::Route;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
+
+const CONFIGURATION_TYPE: ConfigurationType = ConfigurationType::Routines;
 
 /// Renders a view allowing to show and edit the [Routine]s  of the given ESP.
 /// * `esp_id` The id of the [Esp] of which the [Routine]s shall be shown.
@@ -85,26 +88,23 @@ fn render_view(esp_id: String) -> Element {
         }
         let config_in_app = get_routines_without_subscribing(&current_esp.id, &routines_signal);
         spawn(async move {
+            dioxus::logger::tracing::info!("Inside spawned future");
             let config_from_esp = get_routines_from_esp(&current_esp.id, esps_signal).await;
             if config_from_esp.is_err() {
                 return;
             }
             if config_from_esp.unwrap() != config_in_app {
-                let compare_msg = create_config_version_compare_message(
-                    &current_esp,
-                    ConfigurationType::Routines,
-                );
+                let compare_msg =
+                    create_config_version_compare_message(&current_esp, CONFIGURATION_TYPE);
                 info_banner_params.set(InfoBannerParameters {
                     text: Some(compare_msg),
                 });
-                let mut skip_routines_config_esps = skip_config_compare()
-                    .skip_routine_config_esps
-                    .peek()
-                    .clone();
-                skip_routines_config_esps.insert(current_esp.id.clone());
-                skip_config_compare()
-                    .skip_routine_config_esps
-                    .set(skip_routines_config_esps);
+                // Only show warning once per ESP and app session
+                disable_config_compare_for(
+                    current_esp.id.clone(),
+                    CONFIGURATION_TYPE,
+                    skip_config_compare,
+                );
             }
         });
     });
@@ -120,6 +120,13 @@ fn render_view(esp_id: String) -> Element {
                     success_message.set(Some(
                         t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
                     ));
+
+                    // Show warning if initialization of config fails
+                    enable_config_compare_for(
+                        &esp_id_signal(),
+                        CONFIGURATION_TYPE,
+                        skip_config_compare,
+                    );
                 }
                 Err(error) => {
                     errors.set(vec![error]);

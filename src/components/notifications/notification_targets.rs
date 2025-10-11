@@ -6,7 +6,8 @@ use crate::backend::communication::notifications::{
 use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
-    get_esps_to_skip_config_compare, get_info_banner_parameters, InfoBannerParameters,
+    disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
+    get_info_banner_parameters, InfoBannerParameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
@@ -23,6 +24,8 @@ use crate::Route;
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;
 use rust_i18n::t;
+
+const CONFIGURATION_TYPE: ConfigurationType = ConfigurationType::NotificationTargets;
 
 /// Renders a view allowing to show and edit the [Routine]s  of the given ESP.
 /// * `esp_id` The id of the [Esp] of which the [Routine]s shall be shown.
@@ -94,21 +97,17 @@ fn render_view(esp_id: String) -> Element {
                 return;
             }
             if config_from_esp.unwrap() != config_in_app {
-                let compare_msg = create_config_version_compare_message(
-                    &current_esp,
-                    ConfigurationType::NotificationTargets,
-                );
+                let compare_msg =
+                    create_config_version_compare_message(&current_esp, CONFIGURATION_TYPE);
                 info_banner_params.set(InfoBannerParameters {
                     text: Some(compare_msg),
                 });
-                let mut skip_notification_config_esps = skip_config_compare()
-                    .skip_notification_target_config_esps
-                    .peek()
-                    .clone();
-                skip_notification_config_esps.insert(current_esp.id.clone());
-                skip_config_compare()
-                    .skip_notification_target_config_esps
-                    .set(skip_notification_config_esps);
+                // Only show warning once per ESP and app session
+                disable_config_compare_for(
+                    current_esp.id.clone(),
+                    CONFIGURATION_TYPE,
+                    skip_config_compare,
+                );
             }
         });
     });
@@ -144,8 +143,18 @@ fn render_view(esp_id: String) -> Element {
                 upload_notification_targets(&esp_id_signal(), &notification_targets, esps_signal)
                     .await;
             request_result.set(Some(
-                upload_result.map(|_ok| t!("NotificationTargets_UploadSuccessful").to_string()),
+                upload_result
+                    .clone()
+                    .map(|_ok| t!("NotificationTargets_UploadSuccessful").to_string()),
             ));
+            if let Ok(_msg) = upload_result {
+                // Show warning if initialization of config fails
+                enable_config_compare_for(
+                    &esp_id_signal(),
+                    CONFIGURATION_TYPE,
+                    skip_config_compare,
+                );
+            }
             is_uploading.set(false);
         });
     };
