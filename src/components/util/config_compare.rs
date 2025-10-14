@@ -7,6 +7,9 @@ use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_configs_from_context,
 };
 use crate::backend::persistency::esp::{create_esp_label, get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::global_signals::{
+    disable_config_compare_for, get_esps_to_skip_config_compare,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets_from_context, get_notification_targets_or_default,
@@ -16,6 +19,7 @@ use crate::components::error_handling::{
     render_error, render_error_view, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
+use crate::Route;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use aqlib::schemas::routine::Routine;
@@ -37,7 +41,8 @@ pub enum ConfigurationType {
 }
 
 impl ConfigurationType {
-    pub async fn get_config_from_esp(
+    /// Returns the respective configuration currently active on the given ESP. An error message is returned if the config can not be retrieved.
+    async fn get_config_from_esp(
         &self,
         esp_id: String,
         esps_signal: Signal<HashMap<String, Esp>>,
@@ -57,7 +62,9 @@ impl ConfigurationType {
                 .and_then(deserialize_config),
         }
     }
-    pub fn get_config_stored_in_app(
+
+    /// Returns the respective configuration stored in the app. An error message is returned if the config can not be retrieved.
+    fn get_config_stored_in_app(
         &self,
         esp_id: String,
         devices_signal: Signal<HashMap<String, Devices>>,
@@ -80,13 +87,22 @@ impl ConfigurationType {
             }
         }
     }
-    pub fn get_label(&self) -> String {
+    /// Returns a label describing the [ConfigurationType].
+    fn get_label(&self) -> String {
         match self {
             ConfigurationType::Devices => t!("ConfigCompare_Devices").to_string(),
             ConfigurationType::NotificationTargets => {
                 t!("ConfigCompare_NotificationTargets").to_string()
             }
             ConfigurationType::Routines => t!("ConfigCompare_Routines").to_string(),
+        }
+    }
+    /// Returns the navigation target associated with the [ConfigurationType] and ESP id.
+    fn get_configuration_view_route(&self, esp_id: String) -> impl Into<NavigationTarget<String>> {
+        match self {
+            ConfigurationType::Devices => Route::DeviceConfigView { esp_id },
+            ConfigurationType::NotificationTargets => Route::NotificationTargetsView { esp_id },
+            ConfigurationType::Routines => Route::RoutinesView { esp_id },
         }
     }
 }
@@ -121,9 +137,11 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
     let devices_signal = get_device_configs_from_context();
     let notification_targets_signal = get_notification_targets_from_context();
     let routines_signal = get_routines_from_context();
+    let skip_compare_esps = get_esps_to_skip_config_compare();
 
     let mut is_loading = use_signal(|| false);
     let mut error: Signal<Option<String>> = use_signal(|| None);
+    let router = router();
 
     use_effect(move || {
         let esp = esp_signal();
@@ -144,9 +162,10 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
         spawn(async move {
             is_loading.set(true);
             dioxus::logger::tracing::info!("Getting config from esp");
+            let esp_id = esp.unwrap().id;
             let config_on_esp = config_type
                 .unwrap()
-                .get_config_from_esp(esp.unwrap().id, esps_signal)
+                .get_config_from_esp(esp_id.clone(), esps_signal)
                 .await;
             if let Err(err) = config_in_app {
                 error.set(Some(err));
@@ -157,11 +176,25 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                     Changeset::new(&config_on_esp.unwrap(), &config_in_app.unwrap(), "\n");
 
                 diff.set(Some(new_diff));
+                // Do not show notification for ESPs manually compared before.
+                disable_config_compare_for(esp_id.clone(), config_type.unwrap(), skip_compare_esps);
             }
 
             is_loading.set(false);
         });
     });
+
+    let go_to_config_view = move |_| {
+        let current_config_type = config_type_signal();
+        let current_esp = esp_signal();
+        if current_config_type.is_none() || current_esp.is_none() {
+            return;
+        }
+        let config_view = current_config_type
+            .unwrap()
+            .get_configuration_view_route(current_esp.unwrap().id);
+        router.push(config_view);
+    };
 
     rsx! {
         div { class: "view-container",
@@ -185,6 +218,15 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                                 Difference::Add(text) => rsx! {
                                     div { class: "text-diff text-diff-insert", {text.clone()} }
                                 },
+                            }
+                        }
+                    }
+                    button {
+                        class: "button primary-button",
+                        onclick: go_to_config_view,
+                        {
+                            t! {
+                                "ConfigCompare_GoToConfigurationView"
                             }
                         }
                     }

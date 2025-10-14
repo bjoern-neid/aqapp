@@ -29,6 +29,7 @@ ConfigCompare_ConfigurationType: "Configuration type"
 ConfigCompare_SelectConfigurationType: "-- Select configuration type --"
 ConfigCompare_Loading: "Loading..."
 ConfigCompare_ConfigVersionsDiffer: 'The %{config_type} configuration active on "%{esp}" differs from the version stored in the app'
+ConfigCompare_GoToConfigurationView: "Go to configuration view"
 Devices_MyDevices: "My devices"
 Devices_IpAddress: "IP address"
 Devices_Name: "Name"
