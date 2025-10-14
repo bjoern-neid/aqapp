@@ -15,6 +15,21 @@ Aquariums_DeletePrompt: 'Do you really wish to delete the aquarium "%{name}"?'
 Commons_Yes: "Yes"
 Commons_No: "No"
 Connection_ErrorWifiScanFailed: "Scanning for WiFi networks failed: %{reason}"
+ConfigCompare_ErrorDeserializingConfig: |
+  An error occurred while deserializing the configuration. See below for details:
+  %{message}
+ConfigCompare_ErrorLoadingConfigFromEsp: |
+  An error occurred while loading the configuration from the Esp
+  %{message}
+ConfigCompare_Devices: "Devices"
+ConfigCompare_NotificationTargets: "Notification targets"
+ConfigCompare_Routines: "Routines"
+ConfigCompare_ConfigurationCompare: "Configuration compare"
+ConfigCompare_ConfigurationType: "Configuration type"
+ConfigCompare_SelectConfigurationType: "-- Select configuration type --"
+ConfigCompare_Loading: "Loading..."
+ConfigCompare_ConfigVersionsDiffer: 'The %{config_type} configuration active on "%{esp}" differs from the version stored in the app'
+ConfigCompare_GoToConfigurationView: "Go to configuration view"
 Devices_MyDevices: "My devices"
 Devices_IpAddress: "IP address"
 Devices_Name: "Name"
@@ -109,7 +124,6 @@ EditAquarium_MaxTemperature: "Maximum temperature [°C]"
 EditAquarium_ErrorAquariumNotFound: "An aquarium with the id %{id} can not be found."
 EditAquarium_AssignedDevices: "Assigned devices:"
 EditAquarium_NoteOnlyUnmappedDevicesShown: "Only the devices assigned to this aquarium as well as unassigned devices are shown here. If you want to assign a device that is not shown here, remove it from the currently assigned aquarium first."
-EditAquarium_UnnamedEsp: "Unnamed ESP"
 EditAquarium_AquariumConfiguration: "Aquarium configuration"
 EditAquarium_AquariumAttributesChangedAdaptRoutines: "Volume or temperature constraints of the aquarium were changed. Please adapt routines if necessary."
 EditDevice_ErrorDeviceNotFound: "A device with the id %{id} can not be found."
@@ -262,6 +276,8 @@ Esp_StatusUnknown: "Unknown"
 Esp_StatusChecking: "Checking..."
 Esp_StatusAvailable: "Available"
 Esp_StatusUnavailable: "Unavailable"
+Esp_UnnamedEsp: "Unnamed ESP"
+InfoBanner_ShowText: "Show"
 JsonEditor_ErrorJsonCanNotBeConvertedToType: |
   The given JSON can not be converted to a %{type_name}:
   %{message}
@@ -279,6 +295,7 @@ Navbar_LoadConfigFile: "Load Config File"
 Navbar_Actions: "Actions"
 Navbar_Aquariums: "Aquariums"
 Navbar_MyDevices: "My devices"
+Navbar_ConfigCompare: "Configuration compare"
 Notifications_GetNotificationTargets: "get notification targets"
 Notifications_UploadNotificationTargets: "upload notification targets"
 NotificationTargets_LoadFromEspSuccessful: "Notification targets successfully loaded"
@@ -301,6 +318,7 @@ NotificationTargets_TargetDeletePrompt: |
   Routines using the target should be adapted. In case they do not use any other available target, the default target will be used instead.
 NotificationTargets_LoadFromEspPrompt: "Are you sure you want to load the notification targets configuration state from the ESP? This will overwrite any local changes."
 NotificationTargets_UploadToEspPrompt: Are you sure you want to replace the notification targets configuration currently active on the ESP with your local changes?
+PageNotFound_NotFound: "No page exists for the given URL"
 Persistency_LabelDevice: "Device:"
 Persistency_LabelSelectDevice: "-- Select device --"
 Persistency_LabelAssignToAquarium: "Assign to aquarium:"

@@ -2,11 +2,18 @@
 
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::persistency::esp::{self, get_esp, get_esps_from_context};
+use crate::backend::persistency::global_signals::{
+    disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
+    get_info_banner_parameters, InfoBannerParameters,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
-    get_routines, get_routines_from_context, save_routines,
+    get_routines, get_routines_from_context, get_routines_without_subscribing, save_routines,
 };
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
+use crate::components::config_compare::{
+    create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
+};
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
     render_success_message,
@@ -16,6 +23,8 @@ use crate::Route;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
+
+const CONFIGURATION_TYPE: ConfigurationType = ConfigurationType::Routines;
 
 /// Renders a view allowing to show and edit the [Routine]s  of the given ESP.
 /// * `esp_id` The id of the [Esp] of which the [Routine]s shall be shown.
@@ -62,6 +71,46 @@ fn render_view(esp_id: String) -> Element {
     };
     let load_prompt_params = use_signal(|| ConfirmDialogParams::default());
 
+    // Compare config active on ESP with version stored in app
+    let skip_config_compare = get_esps_to_skip_config_compare();
+    let mut info_banner_params = get_info_banner_parameters();
+    use_effect(move || {
+        let current_esp_option = get_esp(&esp_id_signal(), esps_signal);
+        if current_esp_option.is_none() {
+            return;
+        }
+        let current_esp = current_esp_option.unwrap();
+        if skip_config_compare
+            .peek()
+            .skip_routine_config_esps
+            .peek()
+            .contains(&current_esp.id)
+        {
+            return;
+        }
+        let config_in_app = get_routines_without_subscribing(&current_esp.id, &routines_signal);
+        spawn(async move {
+            dioxus::logger::tracing::info!("Inside spawned future");
+            let config_from_esp = get_routines_from_esp(&current_esp.id, esps_signal).await;
+            if config_from_esp.is_err() {
+                return;
+            }
+            if config_from_esp.unwrap() != config_in_app {
+                show_config_compare_info_banner(
+                    &current_esp,
+                    CONFIGURATION_TYPE,
+                    info_banner_params,
+                );
+                // Only show warning once per ESP and app session
+                disable_config_compare_for(
+                    current_esp.id.clone(),
+                    CONFIGURATION_TYPE,
+                    skip_config_compare,
+                );
+            }
+        });
+    });
+
     let upload_routines_to_esp = move |_| {
         is_uploading.set(true);
         success_message.set(None);
@@ -73,6 +122,13 @@ fn render_view(esp_id: String) -> Element {
                     success_message.set(Some(
                         t!("Routines_RoutinesSuccessfullyUploaded").to_string(),
                     ));
+
+                    // Show warning if initialization of config fails
+                    enable_config_compare_for(
+                        &esp_id_signal(),
+                        CONFIGURATION_TYPE,
+                        skip_config_compare,
+                    );
                 }
                 Err(error) => {
                     errors.set(vec![error]);

@@ -1,13 +1,22 @@
 //! This module contains the device configuration view component and helper functions needed by the view.
 
-use crate::backend::communication::configuration::{get_config_devices, upload_device_config};
+use crate::backend::communication::configuration::{
+    get_config_devices, get_config_devices_active, upload_device_config,
+};
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_config_or_default_without_subscribing,
     get_device_configs_from_context, save_device_config,
 };
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::global_signals::{
+    disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
+    get_info_banner_parameters, InfoBannerParameters,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
+use crate::components::config_compare::{
+    create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
+};
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -18,6 +27,7 @@ use dioxus::prelude::*;
 use rust_i18n::t;
 
 pub const ADD_DEVICE_PATH: &str = "add";
+const CONFIGURATION_TYPE: ConfigurationType = ConfigurationType::Devices;
 
 /// Renders a view allowing to show and edit the [Devices] configuration of all persisted [Esp]s.
 /// * `esp_id` The id of the [Esp] of which the [Devices] shall be shown.
@@ -60,6 +70,46 @@ fn render_view(esp_id: String) -> Element {
         }
     });
 
+    // Compare config active on ESP with version stored in app
+    let skip_config_compare = get_esps_to_skip_config_compare();
+    let mut info_banner_params = get_info_banner_parameters();
+    use_effect(move || {
+        let current_esp_option = selected_esp();
+        if current_esp_option.is_none() {
+            return;
+        }
+        let current_esp = current_esp_option.unwrap();
+        if skip_config_compare
+            .peek()
+            .skip_device_config_esps
+            .peek()
+            .contains(&current_esp.id)
+        {
+            return;
+        }
+        let config_in_app =
+            get_device_config_or_default_without_subscribing(&current_esp.id, &saved_configs);
+        spawn(async move {
+            let config_from_esp = get_config_devices(current_esp.id.clone(), esps_signal).await;
+            if config_from_esp.is_err() {
+                return;
+            }
+            if config_from_esp.unwrap() != config_in_app {
+                show_config_compare_info_banner(
+                    &current_esp,
+                    CONFIGURATION_TYPE,
+                    info_banner_params,
+                );
+                // Only show warning once per ESP and app session
+                disable_config_compare_for(
+                    current_esp.id.clone(),
+                    CONFIGURATION_TYPE,
+                    skip_config_compare,
+                );
+            }
+        });
+    });
+
     let load_config_from_esp = move |_| {
         if selected_esp().is_none() {
             return;
@@ -68,7 +118,7 @@ fn render_view(esp_id: String) -> Element {
         is_loading.set(true);
         spawn(async move {
             let esp_id = selected_esp().unwrap().id;
-            match get_config_devices(esp_id.clone(), esps_signal).await {
+            match get_config_devices_active(esp_id.clone(), esps_signal).await {
                 Ok(config) => {
                     current_config.set(Some(config.clone()));
                     errors.set(Vec::new());
@@ -135,7 +185,11 @@ fn render_view(esp_id: String) -> Element {
                     .await
                     .map(|_ok| t!("DeviceConfig_UploadSuccessful").to_string())
                     .map_err(|err| t!("DeviceConfig_ErrorUploadingToESP", error = err).to_string());
-            upload_config_result.set(Some(upload_result));
+            upload_config_result.set(Some(upload_result.clone()));
+            if let Ok(_msg) = upload_result {
+                // Show warning if initialization of config fails
+                enable_config_compare_for(&esp_id, CONFIGURATION_TYPE, skip_config_compare);
+            }
             is_uploading.set(false);
         });
     };

@@ -14,9 +14,7 @@ pub async fn get_routines_from_esp(
 ) -> Result<Vec<Routine>, String> {
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     return esp
-        .get_instance(esps_signal)
-        .lock()
-        .unwrap()
+        .get_instance()
         .get_config_routines()
         .await
         .map_err(|err| err.to_string());
@@ -31,9 +29,7 @@ pub async fn save_routines_on_esp(
 ) -> Result<(), String> {
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     return esp
-        .get_instance(esps_signal)
-        .lock()
-        .unwrap()
+        .get_instance()
         .post_config_routines(&routines)
         .await
         .map_err(|err| err.to_string());

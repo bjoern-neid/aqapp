@@ -45,9 +45,7 @@ pub async fn upload_device_config(
 ) -> Result<(), String> {
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     return esp
-        .get_instance(esps_signal)
-        .lock()
-        .unwrap()
+        .get_instance()
         .post_config_devices(&config)
         .await
         .map_err(|err| err.to_string());
@@ -62,7 +60,7 @@ pub async fn get_config_devices(
     dioxus::logger::tracing::info!("get_config_devices function entered");
 
     let mut esp = get_esp_or_error(&esp_id, esps_signal).map_err(|err| err.to_string())?;
-    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
+    let aq_server = esp.get_instance();
 
     match aq_server.get_config_devices().await {
         Ok(device_config) => Ok(device_config),
@@ -82,9 +80,7 @@ pub async fn get_config_devices_active(
 ) -> Result<Devices, String> {
     if let Some(mut esp) = get_esp(&esp_id, esps_signal) {
         return esp
-            .get_instance(esps_signal)
-            .lock()
-            .unwrap()
+            .get_instance()
             .get_config_devices_active()
             .await
             .map_err(|err| err.to_string());

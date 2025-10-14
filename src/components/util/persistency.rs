@@ -2,7 +2,8 @@
 
 use crate::backend::persistency::aquarium::{get_aquarium, get_existing_aquariums, Aquarium};
 use crate::backend::persistency::esp::{
-    get_aquarium_mapped_to_esp, get_esp, get_esps_from_context, get_existing_esps, Esp,
+    create_esp_label, get_aquarium_mapped_to_esp, get_esp, get_esps_from_context,
+    get_existing_esps, Esp,
 };
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
@@ -31,9 +32,7 @@ pub fn EspSelect(selected_esp: Signal<Option<Esp>>) -> Element {
             {
                 esps.iter()
                     .map(|(id, esp)| {
-                        let name = esp.name.clone().unwrap_or_default();
-                        let ip = esp.ip;
-                        let esp_label = format!("{name} ({ip})");
+                        let esp_label = create_esp_label(esp);
                         rsx! {
                             option {
                                 key: "{id}",

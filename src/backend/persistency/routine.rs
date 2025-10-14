@@ -5,6 +5,7 @@ use aqlib::schemas::action::Action;
 use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
 use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::signals::Readable;
 use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
 use rust_i18n::t;
 use std::collections::HashMap;
@@ -30,6 +31,20 @@ pub fn get_routines_from_context() -> Signal<HashMap<String, Vec<Routine>>> {
 /// Returns the persisted [Routine]s for the given ESP id. An empty [Vec] is returned if no routines have been persisted for this ESP yet.
 pub fn get_routines(esp_id: &str, signal: &Signal<HashMap<String, Vec<Routine>>>) -> Vec<Routine> {
     signal().get(esp_id).cloned().unwrap_or(Vec::new())
+}
+
+/// Returns the persisted [Routine]s for the given ESP id. An empty [Vec] is returned if no routines have been persisted for this ESP yet.
+/// In contrast to [`get_routines`] calling this method does not subscribe to the provided signal.
+pub fn get_routines_without_subscribing(
+    esp_id: &str,
+    signal: &Signal<HashMap<String, Vec<Routine>>>,
+) -> Vec<Routine> {
+    signal
+        .peek()
+        .clone()
+        .get(esp_id)
+        .cloned()
+        .unwrap_or(Vec::new())
 }
 
 /// Persist the given routines config for the given ESP.

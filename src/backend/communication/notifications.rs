@@ -19,7 +19,7 @@ pub async fn get_notification_targets_from_esp(
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<NotificationTargets, UserError> {
     let mut esp = get_esp_or_error(esp_id, esps_signal)?;
-    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
+    let aq_server = esp.get_instance();
 
     aq_server
         .get_config_notification_targets()
@@ -38,7 +38,7 @@ pub async fn upload_notification_targets(
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), UserError> {
     let mut esp = get_esp_or_error(&esp_id, esps_signal)?;
-    let aq_server = esp.get_instance(esps_signal).lock().unwrap();
+    let aq_server = esp.get_instance();
 
     aq_server
         .post_config_notification_targets(notification_targets)
