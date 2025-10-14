@@ -8,7 +8,7 @@ use crate::backend::persistency::device_config::{
 };
 use crate::backend::persistency::esp::{create_esp_label, get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::global_signals::{
-    disable_config_compare_for, get_esps_to_skip_config_compare,
+    disable_config_compare_for, get_esps_to_skip_config_compare, InfoBannerParameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
@@ -97,13 +97,23 @@ impl ConfigurationType {
             ConfigurationType::Routines => t!("ConfigCompare_Routines").to_string(),
         }
     }
-    /// Returns the navigation target associated with the [ConfigurationType] and ESP id.
-    fn get_configuration_view_route(&self, esp_id: String) -> impl Into<NavigationTarget<String>> {
+    /// Returns the navigation target to the configuration view associated with the [ConfigurationType] and ESP id.
+    pub fn get_configuration_view_route(&self, esp_id: String) -> NavigationTarget<String> {
         match self {
-            ConfigurationType::Devices => Route::DeviceConfigView { esp_id },
-            ConfigurationType::NotificationTargets => Route::NotificationTargetsView { esp_id },
-            ConfigurationType::Routines => Route::RoutinesView { esp_id },
+            ConfigurationType::Devices => Route::DeviceConfigView { esp_id }.into(),
+            ConfigurationType::NotificationTargets => {
+                Route::NotificationTargetsView { esp_id }.into()
+            }
+            ConfigurationType::Routines => Route::RoutinesView { esp_id }.into(),
         }
+    }
+    /// Returns the navigation target to the configuration compare view for the given ESP and configuration type.
+    pub fn get_compare_view_route(&self, esp_id: String) -> NavigationTarget<String> {
+        Route::ConfigCompareView {
+            esp_id,
+            config_type: self.to_string(),
+        }
+        .into()
     }
 }
 
@@ -281,4 +291,18 @@ pub fn create_config_version_compare_message(esp: &Esp, config_type: Configurati
         esp = esp_label,
     )
     .to_string()
+}
+
+/// Shows an info banner indicating the given ESP's active configuration differs from the version in the app.
+pub fn show_config_compare_info_banner(
+    esp: &Esp,
+    config_type: ConfigurationType,
+    mut info_banner_params_signal: Signal<InfoBannerParameters>,
+) {
+    let compare_msg = create_config_version_compare_message(esp, config_type);
+    let navigation_target = config_type.get_compare_view_route(esp.id.clone());
+    info_banner_params_signal.set(InfoBannerParameters::new_with_navigation_target(
+        compare_msg,
+        navigation_target,
+    ));
 }

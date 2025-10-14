@@ -1,12 +1,15 @@
 //! This module contains the navbar view component and helper functions needed by the view.
 
-use crate::backend::persistency::global_signals::get_info_banner_parameters;
+use crate::backend::persistency::global_signals::{
+    get_info_banner_parameters, InfoBannerParameters,
+};
 use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
 static ICON_BARS: Asset = asset!("/assets/bars-solid.svg");
 static ICON_XMARK: Asset = asset!("/assets/square-xmark.svg");
+static ICON_ARROW_FROM_SQUARE: Asset = asset!("/assets/arrow-up-right-from-square.svg");
 
 /*
  * When the Router component is rendered, it looks for an Outlet within it. If an Outlet is present, the current route is rendered inside it.
@@ -127,17 +130,35 @@ pub fn NavBar() -> Element {
 #[component]
 pub fn InfoBanner() -> Element {
     let mut parameters = get_info_banner_parameters();
+    let router = router();
+    let mut hide_info_banner = move || {
+        parameters.set(InfoBannerParameters::default());
+    };
+
     rsx! {
         if let Some(text) = parameters().text {
             div { class: "msg info-msg info-banner-container",
                 span { class: "show-line-breaks", {text} }
+                if let (Some(navigate_button_text), Some(navigation_target)) = (
+                    parameters().navigation_button_text,
+                    parameters().navigation_target,
+                )
+                {
+                    img {
+                        class: "button navbar-item",
+                        src: ICON_ARROW_FROM_SQUARE,
+                        onclick: move |_| {
+                            hide_info_banner();
+                            router.push(navigation_target.clone());
+                        },
+                        title: navigate_button_text,
+                    }
+                }
                 img {
                     class: "button navbar-item",
                     src: ICON_XMARK,
                     onclick: move |_| {
-                        let mut params = parameters();
-                        params.text = None;
-                        parameters.set(params);
+                        hide_info_banner();
                     },
                 }
             }

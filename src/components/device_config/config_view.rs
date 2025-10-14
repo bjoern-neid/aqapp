@@ -14,7 +14,9 @@ use crate::backend::persistency::global_signals::{
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
-use crate::components::config_compare::{create_config_version_compare_message, ConfigurationType};
+use crate::components::config_compare::{
+    create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
+};
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -93,11 +95,11 @@ fn render_view(esp_id: String) -> Element {
                 return;
             }
             if config_from_esp.unwrap() != config_in_app {
-                let compare_msg =
-                    create_config_version_compare_message(&current_esp, CONFIGURATION_TYPE);
-                info_banner_params.set(InfoBannerParameters {
-                    text: Some(compare_msg),
-                });
+                show_config_compare_info_banner(
+                    &current_esp,
+                    CONFIGURATION_TYPE,
+                    info_banner_params,
+                );
                 // Only show warning once per ESP and app session
                 disable_config_compare_for(
                     current_esp.id.clone(),

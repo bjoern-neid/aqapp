@@ -277,6 +277,7 @@ Esp_StatusChecking: "Checking..."
 Esp_StatusAvailable: "Available"
 Esp_StatusUnavailable: "Unavailable"
 Esp_UnnamedEsp: "Unnamed ESP"
+InfoBanner_ShowText: "Show"
 JsonEditor_ErrorJsonCanNotBeConvertedToType: |
   The given JSON can not be converted to a %{type_name}:
   %{message}

@@ -6,7 +6,9 @@ use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     create_esp_label, get_esps_from_context, get_esps_not_mapped_to_other_aquariums,
 };
-use crate::backend::persistency::global_signals::get_info_banner_parameters;
+use crate::backend::persistency::global_signals::{
+    get_info_banner_parameters, InfoBannerParameters,
+};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{Checkbox, CheckboxWithTestId};
 use crate::components::error_handling::render_errors;
@@ -174,10 +176,9 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
             }
             if relevant_value_changed {
                 let mut banner_params = get_info_banner_parameters();
-                let mut current_params = banner_params();
-                current_params.text =
-                    Some(t!("EditAquarium_AquariumAttributesChangedAdaptRoutines").to_string());
-                banner_params.set(current_params);
+                banner_params.set(InfoBannerParameters::new(
+                    t!("EditAquarium_AquariumAttributesChangedAdaptRoutines").to_string(),
+                ));
             }
         }
     };
