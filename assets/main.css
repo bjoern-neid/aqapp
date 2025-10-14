@@ -617,6 +617,9 @@ select option:disabled {
     background-color: #787878;
     padding: 1rem;
     border-radius: 1rem;
+    max-height: 70vh;
+    /* Scroll vertically if necessary */
+    overflow-y: auto;
 }
 
 .text-diff {
