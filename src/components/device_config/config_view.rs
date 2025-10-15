@@ -687,6 +687,18 @@ fn AQLightMastersTable(
                                 {t!("DeviceConfig_Edit")}
                             }
                             button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::AQLightNodes {
+                                            esp_id: selected_esp().unwrap().id,
+                                            aqlight_master_id: aqlight.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-aqlight-master-node-config",
+                                {t!("DeviceConfig_AQLightNodes")}
+                            }
+                            button {
                                 class: "button button-small button-red",
                                 onclick: move |_| {
                                     let delete = move |_| {

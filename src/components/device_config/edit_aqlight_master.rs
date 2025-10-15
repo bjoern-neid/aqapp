@@ -2,9 +2,9 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_device_config_or_default, get_device_configs_from_context,
-    get_pins_occupied_by_demultiplexers, save_device_config, AQLightMasterBuilder,
-    TDSSensorBuilder,
+    get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
+    get_pins_occupied_by_demultiplexers, replace_aqlight_master, save_device_config,
+    AQLightMasterBuilder, TDSSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{Checkbox, CheckboxWithTestId};
@@ -27,9 +27,9 @@ use strum::IntoEnumIterator;
 const CALIBRATION_VALUE_MIN: f32 = 0.01;
 const CALIBRATION_VALUE_DEFAULT: f32 = 1.0;
 
-/// Renders a view containing input fields to edit a [SimpleSensor].
-/// * `esp_id` The id of the [Esp] the sensor belongs to.
-/// * `simple_sensor_id` The id of the sensor to be edited. To add a new sensor, [ADD_DEVICE_PATH] shall be passed.
+/// Renders a view containing input fields to edit an [AQLightMaster].
+/// * `esp_id` The id of the [Esp] the AQLight master belongs to.
+/// * `aqlight_master_id` The id of the AQLight master to be edited. To add a new master, [ADD_DEVICE_PATH] shall be passed.
 #[component]
 pub fn EditAqlightMasterView(esp_id: String, aqlight_master_id: String) -> Element {
     let saved_configs = get_device_configs_from_context();
@@ -101,7 +101,6 @@ fn render_view(
         occupied_pins.clone(),
     );
 
-    // TODO: Validation >= 0 already done in UI?
     let rs_485_input_params =
         ValidatedNumberInputParameters::new(t!("EditAQLightMaster_Rs_485").to_string(), new_rs_485)
             .required(false)
@@ -163,18 +162,7 @@ fn render_view(
             }
 
             let aqlight_master = builder_signal().build();
-            if let Some(original_id) = id_u16 {
-                let old_aqlight_index = device_config
-                    .aqlight
-                    .iter()
-                    .position(|aqlight| aqlight.id == original_id);
-                if let Some(idx) = old_aqlight_index {
-                    device_config.aqlight.remove(idx);
-                }
-            }
-
-            device_config.aqlight.push(aqlight_master);
-            save_device_config(&esp_id_clone.clone(), &device_config, &mut saved_configs);
+            replace_aqlight_master(&esp_id, aqlight_master, id_u16, &mut saved_configs);
             router.push(Route::DeviceConfigView {
                 esp_id: { esp_id_clone.clone() },
             });
@@ -215,15 +203,6 @@ fn render_view(
             }
         }
     }
-}
-
-fn get_aqlight_master(aqlight_master_id: &str, device_config: &Devices) -> Option<AQLightMaster> {
-    let id_u16 = aqlight_master_id.parse::<u16>().ok()?;
-    device_config
-        .aqlight
-        .iter()
-        .find(|aqlight| aqlight.id == id_u16)
-        .cloned()
 }
 
 #[component]

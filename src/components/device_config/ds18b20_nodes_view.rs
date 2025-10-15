@@ -72,6 +72,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
     let mut is_searching_nodes = use_signal(|| false);
     let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
 
+    // Update view after removing node / updating device config
     use_effect(move || {
         let devices = get_device_config_or_default(&esp_id, &device_configs_signal);
         let ds18b20_master = get_ds18b20_master(&ds18b20_master.id.to_string(), &devices).unwrap();

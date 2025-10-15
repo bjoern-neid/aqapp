@@ -1,6 +1,8 @@
+pub mod aqlight_nodes_view;
 pub mod config_view;
 pub mod ds18b20_nodes_view;
 pub mod edit_aqlight_master;
+pub mod edit_aqlight_node;
 pub mod edit_demultiplexer;
 pub mod edit_device;
 pub mod edit_ds18b20_node;
@@ -10,9 +12,11 @@ pub mod edit_tds_sensor;
 pub mod edit_temp_sensor;
 pub mod tds_sensor_calibration;
 
+pub use aqlight_nodes_view::*;
 pub use config_view::*;
 pub use ds18b20_nodes_view::*;
 pub use edit_aqlight_master::*;
+pub use edit_aqlight_node::*;
 pub use edit_demultiplexer::*;
 pub use edit_device::*;
 pub use edit_ds18b20_node::*;

@@ -653,6 +653,46 @@ impl AQLightMasterBuilder {
     }
 }
 
+#[derive(Clone, Debug)]
+pub struct AQLightNodeBuilder {
+    pub name: Option<String>,
+    pub address: Option<u8>,
+}
+
+/// A builder used to convert an [AQLIghtNode] to a format to display its attributes in a view and vice versa.
+impl AQLightNodeBuilder {
+    pub fn new() -> Self {
+        Self {
+            name: None,
+            address: None,
+        }
+    }
+
+    pub fn from(node: &AQLightNode) -> Self {
+        Self {
+            name: Some(node.name.clone()),
+            address: Some(node.address),
+        }
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn address(&mut self, address: u8) -> &mut Self {
+        self.address = Some(address);
+        self
+    }
+
+    pub fn build(&mut self) -> AQLightNode {
+        AQLightNode {
+            name: self.name.clone().unwrap_or_default(),
+            address: self.address.clone().unwrap(),
+        }
+    }
+}
+
 /// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
 /// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
 /// * `en_pin_num` The enable pin of the [Demultipelxer].
@@ -760,6 +800,19 @@ pub fn get_ds18b20_master(temp_sensor_id: &str, device_config: &Devices) -> Opti
         .cloned()
 }
 
+/// Returns the [AQLightMaster] with the given id from the `device_config`. If no such master exists, [None] is returned.
+pub fn get_aqlight_master(
+    aqlight_master_id: &str,
+    device_config: &Devices,
+) -> Option<AQLightMaster> {
+    let sensor_id_u16 = aqlight_master_id.parse::<u16>().ok()?;
+    device_config
+        .aqlight
+        .iter()
+        .find(|master| master.id == sensor_id_u16)
+        .cloned()
+}
+
 /// Adds the given [DS18B20Master] to the given ESP. If `old_id` is provided, the master with this id is replaced by the new one.
 pub fn replace_ds18b20_master(
     esp_id: &str,
@@ -806,6 +859,54 @@ pub fn remove_ds18b20_node(
         );
     }
     ds18b20_master
+}
+
+/// Remove the AQLight node with the given name from the master in the configuration of the given ESP.
+/// Returns the updated [AQLightMaster].
+pub fn remove_aqlight_node(
+    esp_id: &str,
+    mut aqlight_master: AQLightMaster,
+    node_name: String,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) -> AQLightMaster {
+    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
+    let old_node_idx = aqlight_master
+        .nodes
+        .iter()
+        .position(|node| node.name == node_name);
+    if let Some(idx) = old_node_idx {
+        aqlight_master.nodes.remove(idx);
+        replace_aqlight_master(
+            esp_id,
+            aqlight_master.clone(),
+            Some(aqlight_master.id),
+            signal,
+        );
+    }
+    aqlight_master
+}
+
+/// Adds the given [AQLightMaster] to the given ESP. If `old_id` is provided, the master with this id is replaced by the new one.
+pub fn replace_aqlight_master(
+    esp_id: &str,
+    aqlight_master: AQLightMaster,
+    old_id: Option<u16>,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let mut device_config = get_device_config_or_default(esp_id, signal);
+
+    if let Some(id) = old_id {
+        let old_master_index = device_config
+            .aqlight
+            .iter()
+            .position(|master| master.id == id);
+        if let Some(idx) = old_master_index {
+            device_config.aqlight.remove(idx);
+        }
+    }
+
+    device_config.aqlight.push(aqlight_master);
+    save_device_config(esp_id, &device_config, signal);
 }
 
 /// Returns the [TDSSensor] with the given id from the `device_config`. If no such sensor exists, [None] is returned.
