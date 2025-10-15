@@ -1,5 +1,6 @@
 //! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
+use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
@@ -554,6 +555,100 @@ impl DemultiplexerBuilder {
             select_pin_nums: self.select_pin_nums.clone(),
             en_pin_num: self.en_pin_num,
             sig_pin_num: self.sig_pin_num.unwrap_or_default(),
+        }
+    }
+}
+
+/// A builder used to convert an [AQLightMaster] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct AQLightMasterBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub rx_pin: Option<u8>,
+    pub tx_pin: Option<u8>,
+    pub rs_485: Option<u8>,
+    pub nodes: Vec<AQLightNode>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
+}
+
+impl AQLightMasterBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            rx_pin: None,
+            tx_pin: None,
+            rs_485: None,
+            nodes: Vec::new(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+
+    pub fn from(aqlight_master: &AQLightMaster) -> Self {
+        Self {
+            id: Some(aqlight_master.id),
+            name: Some(aqlight_master.name.clone()),
+            rx_pin: Some(aqlight_master.rx),
+            tx_pin: Some(aqlight_master.tx),
+            rs_485: aqlight_master.rs_485.clone(),
+            nodes: aqlight_master.nodes.clone(),
+            preferred_notification_target_ids: aqlight_master
+                .preferred_notification_target_ids
+                .clone(),
+            suppress_notifications: aqlight_master.suppress_notifications,
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn rx_pin(&mut self, pin_num: u8) -> &mut Self {
+        self.rx_pin = Some(pin_num);
+        self
+    }
+
+    pub fn tx_pin(&mut self, pin_num: u8) -> &mut Self {
+        self.tx_pin = Some(pin_num);
+        self
+    }
+
+    pub fn nodes(&mut self, nodes: Vec<AQLightNode>) -> &mut Self {
+        self.nodes = nodes;
+        self
+    }
+
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
+    pub fn build(&mut self) -> AQLightMaster {
+        AQLightMaster {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            rx: self.rx_pin.unwrap_or_default(),
+            tx: self.tx_pin.unwrap_or_default(),
+            rs_485: self.rs_485.clone(),
+            nodes: self.nodes.clone(),
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
         }
     }
 }
