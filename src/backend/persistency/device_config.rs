@@ -696,6 +696,10 @@ pub fn get_pins_occupied_by_any_device(
         .iter()
         .map(|sensor| sensor.pin_num)
         .for_each(|pin| occupied_pins.push(pin));
+    device_config.aqlight.iter().for_each(|aqlight| {
+        occupied_pins.push(aqlight.rx);
+        occupied_pins.push(aqlight.tx);
+    });
     for demux in device_config.demultiplexers.iter() {
         if let Some(current_id) = current_demultiplexer.demux_id {
             // Pins of current demultiplexer are handled below
@@ -837,5 +841,9 @@ pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
         .tds_sensors
         .iter()
         .for_each(|sensor| existing_ids.push(sensor.id));
+    devices
+        .aqlight
+        .iter()
+        .for_each(|aqlight| existing_ids.push(aqlight.id));
     existing_ids
 }

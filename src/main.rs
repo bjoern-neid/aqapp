@@ -78,6 +78,11 @@ enum Route {
                 esp_id: String,
                 tds_sensor_id: String,
             },
+            #[route("/:esp_id/aqlight/:aqlight_master_id")]
+            EditAqlightMasterView {
+                esp_id: String,
+                aqlight_master_id: String,
+            },
             #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
             EditDemultiplexerView {
                 esp_id: String,

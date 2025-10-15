@@ -84,6 +84,8 @@ DeviceConfig_LoadFromEspError: |
   The device configuration could not be loaded from the ESP. Is the ESP powered on and reachable on the network?
   See the following error for details:
   %{error}
+DeviceConfig_AQLightMasters: "AQLight masters"
+DeviceConfig_DeleteAqlightMasterPrompt: 'Do you really wish to delete the AQLight master "%{name}"?'
 DeviceWifiSetup_ScanningForNetworks: "Scanning for WiFi networks..."
 DeviceWifiSetup_WifiSetup: "WiFi setup"
 Ds18b20View_Name: "Name"
@@ -110,6 +112,10 @@ EditAction_SimplePumpUntilEventAction: "Simple pump until event"
 EditAction_TdsSensorNotifyValueAction: "TDS sensor notify value"
 EditAction_SeverityLevelInfo: "Info"
 EditAction_SeverityLevelWarning: "Warning"
+EditAQLightMaster_Rs_485: "RS 485"
+EditAQLightMaster_AQLightMasterConfiguration: "AQLight master configuration"
+EditAQLightMaster_RxPin: "RX pin"
+EditAQLightMaster_TxPin: "TX pin"
 EditAquarium_Name: "Name:"
 EditAquarium_VolumeLiters: "Volume [l]"
 EditAquarium_FloorHeight: "Floor height [cm]:"
@@ -162,6 +168,7 @@ EditEspDevice_PreferredNotificationTargets: "Preferred notification targets"
 EditEspDevice_SuppressNotifications: "Suppress notifications"
 EditEspDevice_SimpleSensor: "simple sensor"
 EditEspDevice_TdsSensor: "TDS sensor"
+EditEspDevice_AQLightMaster: "AQLight master"
 EditEvent_EventType: "Event type"
 EditEvent_CustomFrequencySeconds: "Frequency [s]"
 EditEvent_FrequencyType: "Frequency type"
