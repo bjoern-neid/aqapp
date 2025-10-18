@@ -348,7 +348,10 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 fn verify_availability_of_selected_demultiplexer(
     parameters: &mut DeviceBaseAttributesInputParameters,
 ) {
-    if let Some(demux_id) = (parameters.demultiplexer_parameters.demultiplexer_id)() {
+    let demultiplexer_id = (parameters.demultiplexer_parameters.demultiplexer_id)
+        .peek()
+        .clone();
+    if let Some(demux_id) = demultiplexer_id {
         let available_demux_ids: Vec<u16> = parameters
             .demultiplexer_parameters
             .available_demultiplexers
