@@ -90,6 +90,12 @@ enum Route {
                 esp_id: String,
                 aqlight_master_id: String,
             },
+            #[route("/:esp_id/aqlight/:aqlight_master_id/nodes/:node_name/change-address")]
+            AQLightChangeNodeAddressView {
+                esp_id: String,
+                aqlight_master_id: String,
+                node_name: String,
+            },
             #[route("/:esp_id/aqlight/:aqlight_master_id/nodes/:node_name")]
             EditAQLightNodeView {
                 esp_id: String,

@@ -1,5 +1,6 @@
 //! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
+use crate::components::AQLightNodes;
 use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
@@ -693,6 +694,15 @@ impl AQLightNodeBuilder {
     }
 }
 
+/// Returns the [AQLightNode] with the given `node_name` from the `aqlight_master` if present.
+pub fn get_aqlight_node(node_name: &str, aqlight_master: &AQLightMaster) -> Option<AQLightNode> {
+    aqlight_master
+        .nodes
+        .iter()
+        .find(|node| node.name == node_name)
+        .cloned()
+}
+
 /// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
 /// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
 /// * `en_pin_num` The enable pin of the [Demultipelxer].
@@ -907,6 +917,28 @@ pub fn replace_aqlight_master(
 
     device_config.aqlight.push(aqlight_master);
     save_device_config(esp_id, &device_config, signal);
+}
+
+/// Adds the given [AQLightNode] to the master with the given id.
+/// If an `old_node_name` is specified this node is replaced by the new one.
+pub fn replace_aqlight_node(
+    esp_id: &str,
+    mut aqlight_master: AQLightMaster,
+    old_node_name: Option<String>,
+    new_node: AQLightNode,
+    devices_signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let master_id = aqlight_master.id;
+    if let Some(old_name) = old_node_name {
+        aqlight_master = remove_aqlight_node(esp_id, aqlight_master, old_name, devices_signal);
+    }
+    aqlight_master.nodes.push(new_node);
+    replace_aqlight_master(
+        esp_id,
+        aqlight_master,
+        Some(master_id),
+        devices_signal,
+    )
 }
 
 /// Returns the [TDSSensor] with the given id from the `device_config`. If no such sensor exists, [None] is returned.

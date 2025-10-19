@@ -94,6 +94,20 @@ fn render_view(esp_id: String, aqlight_master: AQLightMaster) -> Element {
                                                     {t!("AQLightMasterNodes_Edit")}
                                                 }
                                                 button {
+                                                    class: "button button-small primary-button",
+                                                    r#type: "button",
+                                                    onclick: move |_| {
+                                                        router
+                                                            .push(Route::AQLightChangeNodeAddressView {
+                                                                esp_id: esp_id_signal(),
+                                                                aqlight_master_id: master_signal().id.to_string(),
+                                                                node_name: node_name_signal(),
+                                                            });
+                                                    },
+                                                    "data-testid": "button-aqlight-node-change-address",
+                                                    {t!("AQLightMasterNodes_ChangeAddress")}
+                                                }
+                                                button {
                                                     class: "button button-small button-red",
                                                     r#type: "button",
                                                     onclick: move |_| {
@@ -149,7 +163,7 @@ fn render_view(esp_id: String, aqlight_master: AQLightMaster) -> Element {
                                 esp_id: esp_id_signal(),
                             });
                     },
-                    "data-testid": "button-ds18b20-nodes-finish",
+                    "data-testid": "button-aqlight-nodes-finish",
                     {t!("AQLightMasterNodes_Finish")}
                 }
             }

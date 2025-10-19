@@ -1,3 +1,4 @@
+pub mod aqlight_change_node_address;
 pub mod aqlight_nodes_view;
 pub mod config_view;
 pub mod ds18b20_nodes_view;
@@ -12,6 +13,7 @@ pub mod edit_tds_sensor;
 pub mod edit_temp_sensor;
 pub mod tds_sensor_calibration;
 
+pub use aqlight_change_node_address::*;
 pub use aqlight_nodes_view::*;
 pub use config_view::*;
 pub use ds18b20_nodes_view::*;

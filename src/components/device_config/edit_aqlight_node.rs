@@ -2,8 +2,9 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
-    remove_aqlight_node, replace_aqlight_master, AQLightNodeBuilder,
+    get_aqlight_master, get_aqlight_node, get_device_config_or_default,
+    get_device_configs_from_context, remove_aqlight_node, replace_aqlight_master,
+    replace_aqlight_node, AQLightNodeBuilder,
 };
 use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -17,6 +18,9 @@ use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use dioxus::prelude::*;
 use rust_i18n::t;
 use strum::IntoEnumIterator;
+
+pub const AQLIGHT_NODE_ADDRESS_MIN: u8 = 1;
+pub const AQLIGHT_NODE_ADDRESS_MAX: u8 = 200;
 
 /// Renders a view containing input fields to edit an [AQLightNode].
 /// * `esp_id` The id of the [Esp] the device belongs to.
@@ -78,6 +82,8 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
             .clone();
     let address_input_params =
         ValidatedNumberInputParameters::new(t!("EditAQLightNode_Address").to_string(), new_address)
+            .min(AQLIGHT_NODE_ADDRESS_MIN)
+            .max(AQLIGHT_NODE_ADDRESS_MAX)
             .data_testid("input-aqlight-node-address")
             .clone();
 
@@ -116,15 +122,14 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
         builder.address(new_address().unwrap_or_default());
         let node = builder.build();
 
-        if let Some(name) = original_node_name() {
-            let updated_master =
-                remove_aqlight_node(&esp_id, master_signal(), name, &mut saved_configs);
-            master_signal.set(updated_master);
-        }
-
         let mut master = master_signal();
-        master.nodes.push(node);
-        replace_aqlight_master(&esp_id, master.clone(), Some(master.id), &mut saved_configs);
+        replace_aqlight_node(
+            &esp_id,
+            master,
+            original_node_name(),
+            node,
+            &mut saved_configs,
+        );
 
         router.push(Route::AQLightNodes {
             esp_id: esp_id.clone(),
@@ -152,13 +157,4 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
             }
         }
     }
-}
-
-/// Returns the [AQLightNode] with the given `node_name` from the `aqlight_master` if present.
-fn get_aqlight_node(node_name: &str, aqlight_master: &AQLightMaster) -> Option<AQLightNode> {
-    aqlight_master
-        .nodes
-        .iter()
-        .find(|node| node.name == node_name)
-        .cloned()
 }

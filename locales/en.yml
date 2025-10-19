@@ -4,6 +4,16 @@ Actions_RunActionRequest: "run action"
 Actions_RunningSuccessful: "Action executed successfully"
 Actions_RunningAction: "Running action..."
 Actions_RunActions: "Run actions"
+AQLightNodeChangeAddress_NewAddress: "New address"
+AQLightNodeChangeAddress_NewAddressMustBeDifferentFromOldAddress: "The new address must differ from the current one"
+AQLightNodeChangeAddress_AQLightNodeChangeAddress: "AQLight node change address"
+AQLightNodeChangeAddress_ChangeAddress: "Change address"
+AQLightNodeChangeAddress_Finish: "Finish"
+AQLightNodeChangeAddress_AddressChangeSuccessful: "Node address successfully changed. Please upload the modified device configuration to the ESP."
+AQLightNodeChangeAddress_ErrorChangingAddress: |
+  The new node address could not be set:
+  %{message}
+AQLightNodeChangeAddress_Changing: "Changing address..."
 AQLightMasterNodes_AQLightNodes: "AQLight nodes"
 AQLightMasterNodes_Name: "Name"
 AQLightMasterNodes_Actions: "Actions"
@@ -14,6 +24,7 @@ AQLightMasterNodes_DeleteNodePrompt: |
   Routines using it will need to be adapted.
 AQLightMasterNodes_AddNode: "Add node"
 AQLightMasterNodes_Finish: "Finish"
+AQLightMasterNodes_ChangeAddress: "Change address"
 Aquariums_MyAquariums: "My aquariums"
 Aquariums_AddNewAquarium: "Add new aquarium"
 Aquariums_Edit: "Edit"
