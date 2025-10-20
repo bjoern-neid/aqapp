@@ -5,18 +5,20 @@ use crate::backend::persistency::device_config::{
 };
 use crate::components::commons::RangeSlider;
 use crate::components::{NotificationTargetsCheckboxSelect, NO_TARGET_DEVICE_SELECTED};
+use aqlib::schemas::action::Action;
 use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
+use hex_color::HexColor;
 use num_traits::Num;
 use rust_i18n::t;
 use std::str::FromStr;
 use std::u8;
 use strum::IntoEnumIterator;
 
-const COLOR_CHANNEL_MIN: u8 = 0;
-const COLOR_CHANNEL_MAX: u8 = 255;
+pub const COLOR_CHANNEL_MIN: u8 = 0;
+pub const COLOR_CHANNEL_MAX: u8 = 255;
 
 /// Returns a [Vec] containing tuples of (name, id) for all [AQLightMaster]s available in the given [Devices].
 pub fn get_identifiers_of_aqlight_masters(devices: &Devices) -> Vec<(String, u16)> {
@@ -200,9 +202,9 @@ fn get_aqlight_node_label(name: &str, address: u8) -> String {
     t!("AQLightAction_NodeLabel", name = name, address = address).to_string()
 }
 
-/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
-/// * `esp_id` The id of the ESP DS18B20 master belongs to.
-/// * `action_target_id` The id of the [DS18B20Master] which shall be used.
+/// Render input fields specific to [ActionType::AQLightNotifyInputRegistersAction].
+/// * `esp_id` The id of the ESP the AQLight master belongs to.
+/// * `action_target_id` The id of the [AQLightMaster] which shall be used.
 /// * `aqlight_node` [Signal] which contains the initial AQLight node address. It is also used to retrieve the newly selected one.
 /// * `led_group` [Signal] which contains the initial LED group. It is also used to retrieve the newly selected one.
 /// * `mode` [Signal] which contains the initial mode. It is also used to retrieve the newly selected one.
@@ -225,7 +227,7 @@ pub fn AQLightSetModeActionInput(
     }
 }
 
-/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
+/// Render input fields specific to [ActionType::AQLightNotifyInputRegistersAction].
 /// * `esp_id` The id of the ESP the AQLight master belongs to.
 /// * `action_target_id` The id of the [AQLightMaster] which shall be used.
 /// * `aqlight_node` [Signal] which contains the initial AQLight node address. It is also used to retrieve the newly selected one.
@@ -274,11 +276,15 @@ pub fn ColorChannelSlider(value: Signal<u8>) -> Element {
         RangeSlider { value, min: COLOR_CHANNEL_MIN, max: COLOR_CHANNEL_MAX }
     }
 }
-/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
+/// Render input fields specific to [ActionType::AQLightSetDutyAction].
 /// * `esp_id` The id of the ESP the AQLight master belongs to.
 /// * `action_target_id` The id of the [AQLightMaster] which shall be used.
 /// * `aqlight_node` [Signal] which contains the initial AQLight node address. It is also used to retrieve the newly selected one.
-/// * `notification_target_ids` [Signal] which contains the initial notification target ids to be notified. It is also used to retrieve the newly selected ones.
+/// * `led_group` [Signal] which contains the initial LED group. It is also used to retrieve the newly selected one.
+/// * `rgb_duty` [Signal] which contains the initial RGB duty as a hex color string. It is also used to retrieve the newly selected one.
+/// * `white_duty` [Signal] which contains the initial duty for the white LEDs in range [0; 255]. It is also used to retrieve the newly selected one.
+/// * `red_duty` [Signal] which contains the initial duty for the red LEDs in range [0; 255]. It is also used to retrieve the newly selected one.
+/// * `blue_duty` [Signal] which contains the initial duty for the blue LEDs in range [0; 255]. It is also used to retrieve the newly selected one.
 #[component]
 pub fn AQLightSetDutyActionInput(
     esp_id: String,
@@ -288,7 +294,6 @@ pub fn AQLightSetDutyActionInput(
     rgb_duty: Signal<String>,
     white_duty: Signal<u8>,
     red_duty: Signal<u8>,
-    green_duty: Signal<u8>,
     blue_duty: Signal<u8>,
 ) -> Element {
     rsx! {
@@ -298,7 +303,67 @@ pub fn AQLightSetDutyActionInput(
             selected_node_address: aqlight_node,
         }
         LedGroupSelect { selected_group: led_group }
-        ColorPickerHex { color: rgb_duty }
-        ColorChannelSlider { value: white_duty }
+        match led_group() {
+            AQLightLedGroup::White => rsx! {
+                label { class: "input-label", {t!("AQLightAction_WhiteDuty")} }
+                ColorChannelSlider { value: white_duty }
+            },
+            AQLightLedGroup::Blue => rsx! {
+                label { class: "input-label", {t!("AQLightAction_BlueDuty")} }
+                ColorChannelSlider { value: blue_duty }
+            },
+            AQLightLedGroup::Red => rsx! {
+                label { class: "input-label", {t!("AQLightAction_RedDuty")} }
+                ColorChannelSlider { value: red_duty }
+            },
+            AQLightLedGroup::RGB => rsx! {
+                label { class: "input-label", {t!("AQLightAction_RgbDuty")} }
+                ColorPickerHex { color: rgb_duty }
+            },
+            AQLightLedGroup::All => rsx! {
+                label { class: "input-label", {t!("AQLightAction_WhiteDuty")} }
+                ColorChannelSlider { value: white_duty }
+                label { class: "input-label", {t!("AQLightAction_BlueDuty")} }
+                ColorChannelSlider { value: blue_duty }
+                label { class: "input-label", {t!("AQLightAction_RedDuty")} }
+                ColorChannelSlider { value: red_duty }
+
+                label { class: "input-label", {t!("AQLightAction_RgbDuty")} }
+                ColorPickerHex { color: rgb_duty }
+            },
+        }
     }
+}
+
+/// Converts the given hex color string to a (r, g, b) tuple.
+/// If the string can not be parsed, the color white (255, 255, 255) is returned.
+pub fn hex_to_rgb(hex_color_string: &str) -> (u8, u8, u8) {
+    match HexColor::parse_rgb(hex_color_string).ok() {
+        Some(hex_color) => {
+            let bytes = hex_color.to_be_bytes();
+            return (bytes[0], bytes[1], bytes[2]);
+        }
+        None => {
+            return (COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX);
+        }
+    }
+}
+
+/// Converts the given (r, g, b) tuple to a hex color string
+pub fn rgb_to_hex(r: u8, g: u8, b: u8) -> String {
+    HexColor::rgb(r, g, b).display_rgb().to_string()
+}
+
+/// Extracts a hex color string from the rgb duty fields of the given action. If a field is not set, the maximum color value of 255 is used.
+pub fn extract_rgb_hex_string(action: &Action) -> String {
+    let r = action
+        .aqlight_set_duty_action_rgb_red_duty
+        .unwrap_or(COLOR_CHANNEL_MAX);
+    let g = action
+        .aqlight_set_duty_action_rgb_green_duty
+        .unwrap_or(COLOR_CHANNEL_MAX);
+    let b = action
+        .aqlight_set_duty_action_rgb_blue_duty
+        .unwrap_or(COLOR_CHANNEL_MAX);
+    rgb_to_hex(r, g, b)
 }

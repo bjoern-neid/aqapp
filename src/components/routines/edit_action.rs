@@ -11,9 +11,10 @@ use crate::components::input_validation::{
 };
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{
-    get_identifiers_of_aqlight_masters, AQLightChangeNodeAddressView,
-    AQLightNotifyInputRegistersActionInput, AQLightSetDutyActionInput, AQLightSetModeActionInput,
-    EventInput, NotificationTargetsCheckboxSelect,
+    extract_rgb_hex_string, get_identifiers_of_aqlight_masters, hex_to_rgb, rgb_to_hex,
+    AQLightChangeNodeAddressView, AQLightNotifyInputRegistersActionInput,
+    AQLightSetDutyActionInput, AQLightSetModeActionInput, EventInput,
+    NotificationTargetsCheckboxSelect, COLOR_CHANNEL_MAX,
 };
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
@@ -45,6 +46,7 @@ pub fn EditActionInput(
     errors_signal: Signal<Vec<String>>,
     is_parallel_action: bool,
 ) -> Element {
+    let action_to_edit_clone = action_to_edit.clone();
     let new_action_type = use_signal(|| action_to_edit.action_type);
     let new_action_target = use_signal(|| action_to_edit.action_target_id);
     let new_simple_pump_amount_action_amount =
@@ -72,25 +74,19 @@ pub fn EditActionInput(
     let new_aqlight_white_duty = use_signal(|| {
         action_to_edit
             .aqlight_set_duty_action_white_duty
-            .unwrap_or_default()
+            .unwrap_or(COLOR_CHANNEL_MAX)
     });
     let new_aqlight_red_duty = use_signal(|| {
         action_to_edit
             .aqlight_set_duty_action_red_duty
-            .unwrap_or_default()
-    });
-    let new_aqlight_green_duty = use_signal(|| {
-        action_to_edit
-            .aqlight_set_duty_action_rgb_green_duty
-            .unwrap_or_default()
+            .unwrap_or(COLOR_CHANNEL_MAX)
     });
     let new_aqlight_blue_duty = use_signal(|| {
         action_to_edit
             .aqlight_set_duty_action_blue_duty
-            .unwrap_or_default()
+            .unwrap_or(COLOR_CHANNEL_MAX)
     });
-    // TODO: Adapt
-    let new_aqlight_rgb_duty = use_signal(|| "#ffffff".to_string());
+    let new_aqlight_rgb_duty = use_signal(|| extract_rgb_hex_string(&action_to_edit_clone));
 
     let event_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
@@ -134,7 +130,17 @@ pub fn EditActionInput(
                 action.aqlight_action_led_group = Some(new_aqlight_led_group());
                 action.aqlight_set_mode_action_mode = Some(new_aqlight_mode())
             }
-            ActionType::AQLightSetDutyAction => {}
+            ActionType::AQLightSetDutyAction => {
+                action.aqlight_action_node_address = new_aqlight_node_address();
+                action.aqlight_action_led_group = Some(new_aqlight_led_group());
+                action.aqlight_set_duty_action_white_duty = Some(new_aqlight_white_duty());
+                action.aqlight_set_duty_action_red_duty = Some(new_aqlight_red_duty());
+                action.aqlight_set_duty_action_blue_duty = Some(new_aqlight_blue_duty());
+                let (r, g, b) = hex_to_rgb(&new_aqlight_rgb_duty());
+                action.aqlight_set_duty_action_rgb_red_duty = Some(r);
+                action.aqlight_set_duty_action_rgb_green_duty = Some(g);
+                action.aqlight_set_duty_action_rgb_blue_duty = Some(b);
+            }
             ActionType::AQLightNotifyInputRegistersAction => {
                 action.aqlight_action_node_address = new_aqlight_node_address();
                 action.notification_target_ids = new_notification_target_ids()
@@ -242,7 +248,6 @@ pub fn EditActionInput(
                             led_group: new_aqlight_led_group,
                             white_duty: new_aqlight_white_duty,
                             red_duty: new_aqlight_red_duty,
-                            green_duty: new_aqlight_green_duty,
                             blue_duty: new_aqlight_blue_duty,
                             rgb_duty: new_aqlight_rgb_duty,
                         }
