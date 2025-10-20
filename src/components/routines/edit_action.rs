@@ -11,8 +11,9 @@ use crate::components::input_validation::{
 };
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{
-    get_identifiers_of_aqlight_masters, AQLightChangeNodeAddressView, AQLightSetModeActionInput,
-    EventInput, NotificationTargetsCheckboxSelect,
+    get_identifiers_of_aqlight_masters, AQLightChangeNodeAddressView,
+    AQLightNotifyInputRegistersActionInput, AQLightSetModeActionInput, EventInput,
+    NotificationTargetsCheckboxSelect,
 };
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
@@ -111,7 +112,10 @@ pub fn EditActionInput(
                 action.aqlight_set_mode_action_mode = Some(new_aqlight_mode())
             }
             ActionType::AQLightSetDutyAction => {}
-            ActionType::AQLightNotifyInputRegistersAction => {}
+            ActionType::AQLightNotifyInputRegistersAction => {
+                action.aqlight_action_node_address = new_aqlight_node_address();
+                action.notification_target_ids = new_notification_target_ids()
+            }
         }
         action
     };
@@ -209,7 +213,14 @@ pub fn EditActionInput(
                     },
                     ActionType::AQLightSetDutyAction => rsx! {},
                     ActionType::AQLightNotifyInputRegistersAction => {
-                        rsx! {}
+                        rsx! {
+                            AQLightNotifyInputRegistersActionInput {
+                                esp_id: esp_id.clone(),
+                                action_target_id: new_action_target(),
+                                aqlight_node: new_aqlight_node_address,
+                                notification_target_ids: new_notification_target_ids,
+                            }
+                        }
                     }
                 }
             }
@@ -280,6 +291,7 @@ pub fn TargetDeviceSelect(
         let current_action_target = *selected_device_id.peek();
         if let Some(action_target) = current_action_target {
             if !allowed_device_ids.contains(&action_target) {
+                dioxus::logger::tracing::info!("Unset target device");
                 selected_device_id.set(None);
             }
         }

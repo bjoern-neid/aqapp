@@ -3,7 +3,7 @@
 use crate::backend::persistency::device_config::{
     get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
 };
-use crate::components::NO_TARGET_DEVICE_SELECTED;
+use crate::components::{NotificationTargetsCheckboxSelect, NO_TARGET_DEVICE_SELECTED};
 use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
@@ -128,12 +128,13 @@ pub fn AQLightNodeSelect(
     let node_addresses: Vec<u8> = nodes
         .clone()
         .into_iter()
-        .map(|(name, address)| address)
+        .map(|(_name, address)| address)
         .collect();
     use_effect(move || {
         let current_node = selected_node_address.peek().clone();
         if let Some(node_address) = current_node {
             if !node_addresses.contains(&node_address) {
+                dioxus::logger::tracing::info!("Unset node address");
                 selected_node_address.set(None);
             }
         }
@@ -144,6 +145,7 @@ pub fn AQLightNodeSelect(
         select {
             onchange: move |event| {
                 let address = event.parsed::<u8>().unwrap_or(0);
+                dioxus::logger::tracing::info!("Address: {:?}", address);
                 if address == 0 {
                     selected_node_address.set(None);
                 } else {
@@ -214,5 +216,28 @@ pub fn AQLightSetModeActionInput(
         }
         LedGroupSelect { selected_group: led_group }
         AQLightModeSelect { selected_mode: mode }
+    }
+}
+
+/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
+/// * `esp_id` The id of the ESP the AQLight master belongs to.
+/// * `action_target_id` The id of the [AQLightMaster] which shall be used.
+/// * `aqlight_node` [Signal] which contains the initial AQLight node address. It is also used to retrieve the newly selected one.
+/// * `notification_target_ids` [Signal] which contains the initial notification target ids to be notified. It is also used to retrieve the newly selected ones.
+#[component]
+pub fn AQLightNotifyInputRegistersActionInput(
+    esp_id: String,
+    action_target_id: Option<u16>,
+    aqlight_node: Signal<Option<u8>>,
+    notification_target_ids: Signal<Vec<u8>>,
+) -> Element {
+    rsx! {
+        AQLightNodeSelect {
+            esp_id: esp_id.clone(),
+            device_id: action_target_id,
+            selected_node_address: aqlight_node,
+        }
+        label { class: "input-label", {t!("EditAction_NotificationTargets")} }
+        NotificationTargetsCheckboxSelect { esp_id, selected_targets: notification_target_ids }
     }
 }
