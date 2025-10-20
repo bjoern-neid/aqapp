@@ -285,7 +285,8 @@ pub fn TargetDeviceSelect(
     dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
 
     // Unset action target if it no longer exists
-    use_effect(move || {
+    let mut unset_invalid_target = use_effect(move || {
+        dioxus::logger::tracing::info!("Inside unset target device");
         let allowed_device_ids: Vec<u16> =
             allowed_devices_clone.iter().map(|(_, id)| *id).collect();
         let current_action_target = *selected_device_id.peek();
@@ -296,6 +297,8 @@ pub fn TargetDeviceSelect(
             }
         }
     });
+    // Check validity of selected target on every render since device_type can change
+    unset_invalid_target.mark_dirty();
 
     rsx! {
         label { class: "input-label", {label} }
