@@ -3,14 +3,20 @@
 use crate::backend::persistency::device_config::{
     get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
 };
+use crate::components::commons::RangeSlider;
 use crate::components::{NotificationTargetsCheckboxSelect, NO_TARGET_DEVICE_SELECTED};
 use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
+use num_traits::Num;
 use rust_i18n::t;
+use std::str::FromStr;
 use std::u8;
 use strum::IntoEnumIterator;
+
+const COLOR_CHANNEL_MIN: u8 = 0;
+const COLOR_CHANNEL_MAX: u8 = 255;
 
 /// Returns a [Vec] containing tuples of (name, id) for all [AQLightMaster]s available in the given [Devices].
 pub fn get_identifiers_of_aqlight_masters(devices: &Devices) -> Vec<(String, u16)> {
@@ -239,5 +245,60 @@ pub fn AQLightNotifyInputRegistersActionInput(
         }
         label { class: "input-label", {t!("EditAction_NotificationTargets")} }
         NotificationTargetsCheckboxSelect { esp_id, selected_targets: notification_target_ids }
+    }
+}
+
+/// Renders a color picker which returns the color in hex format.
+/// * `color` [Signal] containing the hex string of the initially selected color. Contains the new color after the user changes it.
+#[component]
+pub fn ColorPickerHex(color: Signal<String>) -> Element {
+    rsx! {
+        input {
+            class: "color-picker",
+            r#type: "color",
+            value: color(),
+            oninput: move |event| {
+                let new_hex_string = event.value();
+                dioxus::logger::tracing::info!("{:?}", new_hex_string.clone());
+                color.set(new_hex_string);
+            },
+        }
+    }
+}
+
+/// Renders a slider which allows selecting the value for an RGB color channel (0-255).
+/// * `value` [Signal] containing the currently selected value.
+#[component]
+pub fn ColorChannelSlider(value: Signal<u8>) -> Element {
+    rsx! {
+        RangeSlider { value, min: COLOR_CHANNEL_MIN, max: COLOR_CHANNEL_MAX }
+    }
+}
+/// Render input fields specific to [ActionType::DS18B20NotifyTemperatureAction].
+/// * `esp_id` The id of the ESP the AQLight master belongs to.
+/// * `action_target_id` The id of the [AQLightMaster] which shall be used.
+/// * `aqlight_node` [Signal] which contains the initial AQLight node address. It is also used to retrieve the newly selected one.
+/// * `notification_target_ids` [Signal] which contains the initial notification target ids to be notified. It is also used to retrieve the newly selected ones.
+#[component]
+pub fn AQLightSetDutyActionInput(
+    esp_id: String,
+    action_target_id: Option<u16>,
+    aqlight_node: Signal<Option<u8>>,
+    led_group: Signal<AQLightLedGroup>,
+    rgb_duty: Signal<String>,
+    white_duty: Signal<u8>,
+    red_duty: Signal<u8>,
+    green_duty: Signal<u8>,
+    blue_duty: Signal<u8>,
+) -> Element {
+    rsx! {
+        AQLightNodeSelect {
+            esp_id: esp_id.clone(),
+            device_id: action_target_id,
+            selected_node_address: aqlight_node,
+        }
+        LedGroupSelect { selected_group: led_group }
+        ColorPickerHex { color: rgb_duty }
+        ColorChannelSlider { value: white_duty }
     }
 }

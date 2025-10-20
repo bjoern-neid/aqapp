@@ -645,6 +645,12 @@ select option:disabled {
     }
 }
 
+.color-picker {
+    height: 3rem;
+    width: 100%;
+    padding: 0.5rem;
+}
+
 /* Additional styling for small screens, e.g. mobile phones */
 @media only screen and (max-width: 768px) {
 

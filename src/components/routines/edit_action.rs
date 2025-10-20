@@ -12,8 +12,8 @@ use crate::components::input_validation::{
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{
     get_identifiers_of_aqlight_masters, AQLightChangeNodeAddressView,
-    AQLightNotifyInputRegistersActionInput, AQLightSetModeActionInput, EventInput,
-    NotificationTargetsCheckboxSelect,
+    AQLightNotifyInputRegistersActionInput, AQLightSetDutyActionInput, AQLightSetModeActionInput,
+    EventInput, NotificationTargetsCheckboxSelect,
 };
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
@@ -69,6 +69,29 @@ pub fn EditActionInput(
             .aqlight_set_mode_action_mode
             .unwrap_or_default()
     });
+    let new_aqlight_white_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_white_duty
+            .unwrap_or_default()
+    });
+    let new_aqlight_red_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_red_duty
+            .unwrap_or_default()
+    });
+    let new_aqlight_green_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_rgb_green_duty
+            .unwrap_or_default()
+    });
+    let new_aqlight_blue_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_blue_duty
+            .unwrap_or_default()
+    });
+    // TODO: Adapt
+    let new_aqlight_rgb_duty = use_signal(|| "#ffffff".to_string());
+
     let event_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
     let create_action = move || {
@@ -211,7 +234,19 @@ pub fn EditActionInput(
                             mode: new_aqlight_mode,
                         }
                     },
-                    ActionType::AQLightSetDutyAction => rsx! {},
+                    ActionType::AQLightSetDutyAction => rsx! {
+                        AQLightSetDutyActionInput {
+                            esp_id: esp_id.clone(),
+                            action_target_id: new_action_target(),
+                            aqlight_node: new_aqlight_node_address,
+                            led_group: new_aqlight_led_group,
+                            white_duty: new_aqlight_white_duty,
+                            red_duty: new_aqlight_red_duty,
+                            green_duty: new_aqlight_green_duty,
+                            blue_duty: new_aqlight_blue_duty,
+                            rgb_duty: new_aqlight_rgb_duty,
+                        }
+                    },
                     ActionType::AQLightNotifyInputRegistersAction => {
                         rsx! {
                             AQLightNotifyInputRegistersActionInput {

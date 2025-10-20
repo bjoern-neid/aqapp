@@ -2,9 +2,11 @@
 
 use crate::components::error_handling::render_error;
 use dioxus::prelude::*;
+use num_traits::Num;
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::any::type_name;
+use std::str::FromStr;
 
 /// A component showing a simple checkbox.
 /// * `checked` - [Signal] containing whether the box is currently checked.
@@ -180,4 +182,43 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
 
 fn hide_confirm_dialog(parameters: Signal<ConfirmDialogParams>) {
     parameters().show.set(false);
+}
+
+/// Renders a slider which allows selecting the given numeric range.
+/// * `value` [Signal] containing the currently selected value.
+#[component]
+pub fn RangeSlider<T: Num + PartialOrd + Copy + FromStr + IntoAttributeValue + 'static>(
+    value: Signal<T>,
+    min: T,
+    max: T,
+) -> Element {
+    rsx! {
+        div { class: "bordered-container bordered-container-primary",
+            input {
+                r#type: "range",
+                min,
+                max,
+                step: 1,
+                value: value(),
+                oninput: move |event| {
+                    let new_value = event.parsed::<T>().unwrap_or(min);
+                    value.set(new_value);
+                },
+            }
+            input {
+                value: value(),
+                min,
+                max,
+                step: 1,
+                oninput: move |event| {
+                    let new_value = event.parsed::<T>().unwrap_or(min);
+                    if new_value >= min && new_value <= max {
+                        value.set(new_value);
+                    } else {
+                        value.set(min);
+                    }
+                },
+            }
+        }
+    }
 }
