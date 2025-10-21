@@ -157,6 +157,9 @@ EditAQLightMaster_Rs_485: "RS 485 pin number (optional)"
 EditAQLightMaster_AQLightMasterConfiguration: "AQLight master configuration"
 EditAQLightMaster_RxPin: "RX pin"
 EditAQLightMaster_TxPin: "TX pin"
+EditAQLightMaster_MasterAlreadyExistsConsistentModbusWillBeEnsured: |
+  Another AQLight master is already configured for the given ESP. The values for RX, TX and RS 485 pin of the existing master were pre-selected for the currently edited one.
+  When changing any of the pin numbers for the currently edited master all existing masters will be updated to use the same pins.
 EditAQLightNode_ErrorNodeWithNameDoesNotExist: "A node with name %{node_name} does not exist for the given AQLight master"
 EditAQLightNode_Name: "Name"
 EditAQLightNode_Address: "Address"

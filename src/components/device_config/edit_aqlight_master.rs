@@ -2,9 +2,9 @@
 
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
-    get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
-    get_pins_occupied_by_demultiplexers, replace_aqlight_master, save_device_config,
-    AQLightMasterBuilder, TDSSensorBuilder,
+    ensure_consistent_modbus, get_aqlight_master, get_device_config_or_default,
+    get_device_configs_from_context, get_pins_occupied_by_demultiplexers, replace_aqlight_master,
+    save_device_config, AQLightMasterBuilder, TDSSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{Checkbox, CheckboxWithTestId};
@@ -22,6 +22,7 @@ use aqlib::schemas::devices::Devices;
 use dioxus::html::g::rx;
 use dioxus::prelude::*;
 use rust_i18n::t;
+use serde::de;
 use strum::IntoEnumIterator;
 
 const CALIBRATION_VALUE_MIN: f32 = 0.01;
@@ -79,6 +80,8 @@ fn render_view(
 
     let mut custom_errors: Signal<Vec<String>> = use_signal(Vec::new);
     let mut builder_signal = use_signal(|| aqlight_master_builder.clone());
+    let device_config_signal = use_signal(|| device_config);
+    let esp_id_signal = use_signal(|| esp_id.clone());
 
     let id_and_name_parameters = DeviceIdAndNameInputParameters::new(
         aqlight_master_builder.id,
@@ -86,12 +89,21 @@ fn render_view(
         esp_id.clone(),
     );
 
-    let new_rx_pin = use_signal(|| aqlight_master_builder.rx_pin.clone());
-    let new_tx_pin = use_signal(|| aqlight_master_builder.tx_pin.clone());
-    let new_rs_485_pin = use_signal(|| aqlight_master_builder.rs_485.clone());
+    let mut new_rx_pin = use_signal(|| aqlight_master_builder.rx_pin.clone());
+    let mut new_tx_pin = use_signal(|| aqlight_master_builder.tx_pin.clone());
+    let mut new_rs_485_pin = use_signal(|| aqlight_master_builder.rs_485.clone());
     let new_nodes = use_signal(|| aqlight_master_builder.nodes.clone());
 
-    let available_demultiplexers = device_config.demultiplexers.clone();
+    // Use existing modbus pins if other AQLight master already exists for given ESP
+    use_effect(move || {
+        if let Some(master) = get_existing_aqlight_master(device_config_signal()) {
+            new_rx_pin.set(Some(master.rx));
+            new_tx_pin.set(Some(master.tx));
+            new_rs_485_pin.set(master.rs_485);
+        }
+    });
+
+    let available_demultiplexers = device_config_signal().demultiplexers.clone();
     let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers);
     let rx_pin_parameters =
         PinParameters::new_with_occupied_pins(new_rx_pin, PinType::Input, occupied_pins.clone());
@@ -161,7 +173,14 @@ fn render_view(
             }
 
             let aqlight_master = builder_signal().build();
-            replace_aqlight_master(&esp_id, aqlight_master, id_u16, &mut saved_configs);
+            replace_aqlight_master(&esp_id, aqlight_master.clone(), id_u16, &mut saved_configs);
+            ensure_consistent_modbus(
+                &esp_id_signal(),
+                saved_configs,
+                aqlight_master.rx,
+                aqlight_master.tx,
+                aqlight_master.rs_485,
+            );
             router.push(Route::DeviceConfigView {
                 esp_id: { esp_id_clone.clone() },
             });
@@ -179,6 +198,12 @@ fn render_view(
                 {render_errors(custom_errors())}
 
                 DeviceIdAndNameInput { parameters: id_and_name_parameters }
+
+                if get_existing_aqlight_master(device_config_signal()).is_some() {
+                    span { class: "show-line-breaks",
+                        {t!("EditAQLightMaster_MasterAlreadyExistsConsistentModbusWillBeEnsured")}
+                    }
+                }
 
                 PinNumSelect {
                     parameters: rx_pin_parameters,
@@ -208,4 +233,8 @@ fn render_view(
             }
         }
     }
+}
+
+fn get_existing_aqlight_master(device_config: Devices) -> Option<AQLightMaster> {
+    device_config.aqlight.first().cloned()
 }

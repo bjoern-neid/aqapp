@@ -980,3 +980,32 @@ pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
         .for_each(|aqlight| existing_ids.push(aqlight.id));
     existing_ids
 }
+
+/// Changes all devices in the configuration stored for the given `esp_id` to use the modbus as specified by the pin triple (rx, tx, rs_485)
+pub fn ensure_consistent_modbus(
+    esp_id: &str,
+    mut device_configs_signal: Signal<HashMap<String, Devices>>,
+    rx: u8,
+    tx: u8,
+    rs_485: Option<u8>,
+) {
+    device_configs_signal()
+        .get(esp_id)
+        .map(|config| config.aqlight.clone())
+        .iter_mut()
+        .flatten()
+        .map(|aqlight_master| {
+            aqlight_master.rx = rx;
+            aqlight_master.tx = tx;
+            aqlight_master.rs_485 = rs_485;
+            aqlight_master
+        })
+        .for_each(|aqlight_master| {
+            replace_aqlight_master(
+                esp_id,
+                aqlight_master.clone(),
+                Some(aqlight_master.id),
+                &mut device_configs_signal,
+            )
+        });
+}
