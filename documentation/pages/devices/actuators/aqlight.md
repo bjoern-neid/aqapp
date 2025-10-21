@@ -13,11 +13,18 @@ It comes with four different LED groups (white, red, blue and RGB) which can be 
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ID                             | Unique ID of the device. No other device can have the same id on the respective ESP.                                                              |
 | Name                           | Name for the device                                                                                                                               |
-| TX pin                         | TODO                                                                                                                                              |
-| RX pin                         | TODO                                                                                                                                              |
-| RS 485                         | TODO                                                                                                                                              |
+| TX pin                         | I/O pin number to which the master's TX connector is connected to on the ESP                                                                      |
+| RX pin                         | Input or I/O pin number to which the master's RX connector is connected to on the ESP                                                             |
+| RS 485                         | (Optional) I/O pin number to which the master's RS 485 connector is connected to on the ESP                                                       |
 | Preferred notification targets | Optional selection of [notification targets](/notification-targets.md) to notify regarding the device. If unset, the ESP's default target is used |
 | Suppress notifications         | If set, no notifications regarding the device are sent                                                                                            |
+
+## Using multiple AQLight masters
+
+The AQServ only supports the usage of a single modbus consisting of the RX, TX and optional RS 485 pins.
+Therefore all masters must share the same pins.
+If an AQLight master is already configured in the app, the same pins will be pre-selected when adding an additional one.
+If the pins of any master belonging to the same ESP are changed, they are also changed for all other masters of the ESP.
 
 ## Node Configuration
 

@@ -88,7 +88,7 @@ fn render_view(
 
     let new_rx_pin = use_signal(|| aqlight_master_builder.rx_pin.clone());
     let new_tx_pin = use_signal(|| aqlight_master_builder.tx_pin.clone());
-    let new_rs_485 = use_signal(|| aqlight_master_builder.rs_485.clone());
+    let new_rs_485_pin = use_signal(|| aqlight_master_builder.rs_485.clone());
     let new_nodes = use_signal(|| aqlight_master_builder.nodes.clone());
 
     let available_demultiplexers = device_config.demultiplexers.clone();
@@ -100,12 +100,11 @@ fn render_view(
         PinType::InputOutput,
         occupied_pins.clone(),
     );
-
-    let rs_485_input_params =
-        ValidatedNumberInputParameters::new(t!("EditAQLightMaster_Rs_485").to_string(), new_rs_485)
-            .required(false)
-            .data_testid("input-aqlight-master-rs485")
-            .clone();
+    let rs_485_pin_parameters = PinParameters::new_with_occupied_pins(
+        new_rs_485_pin,
+        PinType::InputOutput,
+        occupied_pins.clone(),
+    );
 
     let notification_settings = DeviceNotificationSettings::new(
         esp_id.clone(),
@@ -146,7 +145,7 @@ fn render_view(
                 .to_string(),
             );
         }
-        // TODO: Nodes handled here or in separate view?
+        builder.rs_485_pin(new_rs_485_pin());
         builder.suppress_notifications((notification_settings.suppress_notifications)());
 
         custom_errors.set(errors.clone());
@@ -190,7 +189,10 @@ fn render_view(
                     label: t!("EditAQLightMaster_TxPin").to_string(),
                 }
 
-                ValidatedNumberInput { parameters: rs_485_input_params }
+                PinNumSelect {
+                    parameters: rs_485_pin_parameters,
+                    label: t!("EditAQLightMaster_Rs_485").to_string(),
+                }
 
                 NotificationSettings { notification_settings }
 

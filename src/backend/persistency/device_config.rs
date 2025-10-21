@@ -622,6 +622,11 @@ impl AQLightMasterBuilder {
         self
     }
 
+    pub fn rs_485_pin(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.rs_485 = pin_num;
+        self
+    }
+
     pub fn nodes(&mut self, nodes: Vec<AQLightNode>) -> &mut Self {
         self.nodes = nodes;
         self
@@ -933,12 +938,7 @@ pub fn replace_aqlight_node(
         aqlight_master = remove_aqlight_node(esp_id, aqlight_master, old_name, devices_signal);
     }
     aqlight_master.nodes.push(new_node);
-    replace_aqlight_master(
-        esp_id,
-        aqlight_master,
-        Some(master_id),
-        devices_signal,
-    )
+    replace_aqlight_master(esp_id, aqlight_master, Some(master_id), devices_signal)
 }
 
 /// Returns the [TDSSensor] with the given id from the `device_config`. If no such sensor exists, [None] is returned.
