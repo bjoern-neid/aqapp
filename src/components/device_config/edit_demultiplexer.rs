@@ -167,16 +167,19 @@ fn render_view(
                 PinNumSelect {
                     parameters: en_pin_parameters,
                     label: t!("EditDemultipelxer_EnablePinNumber").to_string(),
+                    data_testid: "select-demultiplexer-en-pin-num".to_string(),
                 }
 
                 PinNumSelect {
                     parameters: sig_pin_parameters,
                     label: t!("EditDemultipelxer_SignalPinNumber").to_string(),
+                    data_testid: "select-demultiplexer-sig-pin-num".to_string(),
                 }
 
                 PinNumSelect {
                     parameters: additional_select_pin_parameters,
                     label: t!("EditDemultipelxer_AddSelectPin").to_string(),
+                    data_testid: "select-demultiplexer-additional-select-pin-num".to_string(),
                 }
 
                 button {

@@ -356,6 +356,7 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
             PinNumSelect {
                 parameters: parameters_signal().pin_parameters,
                 label: t!("EditEspDevice_PinNum").to_string(),
+                data_testid: "select-device-pin-num".to_string(),
             }
         }
     }
@@ -449,7 +450,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
 
 /// Render a select which allows selecting a GPIO pin which has a type compatible with `PinParameters::required_pin_type`.
 #[component]
-pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
+pub fn PinNumSelect(parameters: PinParameters, label: String, data_testid: String) -> Element {
     let initially_selected_pin = get_initially_selected_pin(&parameters);
 
     // Unset pin if it can not be selected
@@ -474,7 +475,7 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                     Err(_) => parameters.pin_num.set(None),
                 }
             },
-            "data-testid": "select-pin-num",
+            "data-testid": data_testid,
             option {
                 value: NO_PIN_SELECTED,
                 "data-testid": "option-no-pin-selected",

@@ -183,15 +183,18 @@ fn render_view(
                 PinNumSelect {
                     parameters: rx_pin_parameters,
                     label: t!("EditAQLightMaster_RxPin").to_string(),
+                    data_testid: "select-aqlight-master-rx-pin-num".to_string(),
                 }
                 PinNumSelect {
                     parameters: tx_pin_parameters,
                     label: t!("EditAQLightMaster_TxPin").to_string(),
+                    data_testid: "select-aqlight-master-tx-pin-num".to_string(),
                 }
 
                 PinNumSelect {
                     parameters: rs_485_pin_parameters,
                     label: t!("EditAQLightMaster_Rs_485").to_string(),
+                    data_testid: "select-aqlight-master-rs-485-pin-num".to_string(),
                 }
 
                 NotificationSettings { notification_settings }
