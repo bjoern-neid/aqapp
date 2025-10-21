@@ -49,6 +49,7 @@ const config = {
                   icon: "flashlight",
                   items: [
                     "/devices/actuators/simple-pump",
+                    "/devices/actuators/aqlight",
                   ],
                 },
                 "/devices/demultiplexer",
@@ -65,6 +66,9 @@ const config = {
                 "/actions/ds18b20-notify-temperature-action",
                 "/actions/tds-sensor-notify-value-action",
                 "/actions/notify-action",
+                "/actions/aqlight-set-duty-action",
+                "/actions/aqlight-set-mode-action",
+                "/actions/aqlight-notify-input-registers-action",
               ]
             },
             {
