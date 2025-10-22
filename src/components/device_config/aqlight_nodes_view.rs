@@ -150,7 +150,7 @@ fn render_view(esp_id: String, aqlight_master: AQLightMaster) -> Element {
                                 node_name: ADD_DEVICE_PATH.to_string(),
                             });
                     },
-                    "data-testid": "button-add-ds18b20-node",
+                    "data-testid": "button-add-aqlight-node",
                     {t!("AQLightMasterNodes_AddNode")}
                 }
 

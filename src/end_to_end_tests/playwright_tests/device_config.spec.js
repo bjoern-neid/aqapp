@@ -298,3 +298,84 @@ test('demultiplexer pin numbers validation', async ({ page }) => {
     await expect(page.getByTestId('message-error')).not.toBeVisible();
 });
 
+test('edit AQLight', async ({ page }) => {
+    await page.addInitScript(({ constants }) => {
+        localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
+    }, { constants: constants });
+
+    await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+
+    // Add AQLight master
+    await page.getByTestId('button-add-aqlight-master').click();
+    await page.getByTestId('input-device-name').click();
+    await page.getByTestId('input-device-name').fill('AQLightMaster1');
+    await page.getByTestId('select-aqlight-master-rx-pin-num').selectOption('13');
+    await page.getByTestId('select-aqlight-master-tx-pin-num').selectOption('14');
+    await page.getByTestId('button-save-aqlight-master').click();
+    await expect(page.getByTestId('table-aqlight-masters')).toContainText('AQLightMaster1');
+
+    // Assert AQLight master contains expected values
+    await page.getByTestId('button-edit-aqlight-master').click();
+    await expect(page.getByTestId('input-device-name')).toHaveValue('AQLightMaster1');
+    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue('13');
+    await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue('14');
+    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue('255');
+    await page.getByTestId('button-save-aqlight-master').click();
+
+    // Add node
+    await page.getByTestId('button-aqlight-master-node-config').click();
+    await page.getByTestId('button-add-aqlight-node').click();
+    await page.getByTestId('input-aqlight-node-name').click();
+    await page.getByTestId('input-aqlight-node-name').fill('Node1');
+    await page.getByTestId('input-aqlight-node-address').click();
+    await page.getByTestId('input-aqlight-node-address').fill('1');
+    await page.getByTestId('button-save-aqlight-node').click();
+    await expect(page.getByTestId('table-aqlight-nodes')).toContainText('Node1');
+
+    // Assert node contains expected values
+    await page.getByTestId('button-edit-aqlight-node').click();
+    await expect(page.getByTestId('input-aqlight-node-name')).toHaveValue('Node1');
+    await expect(page.getByTestId('input-aqlight-node-address')).toHaveValue('1');
+    await page.getByTestId('button-save-aqlight-node').click();
+
+    // Assert delete node works
+    await page.getByTestId('button-remove-aqlight-node').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
+    await expect(page.getByTestId('table-aqlight-nodes')).not.toContainText('Node1');
+    await page.getByTestId('button-aqlight-nodes-finish').click();
+
+    // Assert delete AQLight master works<>
+    await page.getByTestId('button-remove-aqlight-master').click();
+    await page.getByTestId('button-confirm-dialog-yes').click();
+    await expect(page.getByTestId('table-aqlight-masters')).not.toContainText('AQLightMaster1');
+});
+
+test('AQLight modbus consistency', async ({ page }) => {
+    await page.addInitScript(({ constants }) => {
+        localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
+        localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_FOR_SINGLE_ESP);
+    }, { constants: constants });
+
+    await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+
+    // Add second AQLight master
+    await page.getByTestId('button-add-aqlight-master').click();
+    await page.getByTestId('input-device-name').click();
+    await page.getByTestId('input-device-name').fill('AQLightMaster2');
+
+    // Assert second AQLight master re-uses modbus pin configuration of existing master
+    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue('13');
+    await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue('14');
+    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue('255');
+
+    // Modify modbus pin configuration
+    await page.getByTestId('select-aqlight-master-tx-pin-num').selectOption('15');
+    await page.getByTestId('select-aqlight-master-rs-485-pin-num').selectOption('16');
+    await page.getByTestId('button-save-aqlight-master').click();
+
+    // Assert previously existing AQLight master now also uses changed modbus pin configuration
+    await page.getByRole('row', { name: 'AQLightMaster1 2 Edit Nodes' }).getByTestId('button-edit-aqlight-master').click();
+    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue('13');
+    await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue('15');
+    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue('16');
+});

@@ -227,7 +227,7 @@ fn render_view(
                 button {
                     r#type: "submit",
                     class: "button primary-button",
-                    "data-testid": "button-save-tds-sensor",
+                    "data-testid": "button-save-aqlight-master",
                     {t!("EditDevice_Save")}
                 }
             }

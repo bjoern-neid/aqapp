@@ -1,5 +1,5 @@
 export const SINGLE_ESP = '78da8dcac10d80200c05d0347114af4df8b68a0ce0dd840908b4b3716107466305ee8fce5411df20898120ac168dcb03e526b75d8e6aeeba8566a741c7977f2c74f41606'
-export const DEVICE_CONFIG_FOR_SINGLE_ESP = '78da258a4b0e40401005bb2396489cc176126dc66fe90222e102c29b9d4f06f7715444edaa529cd4939455aa6b25926a6550428d851835eb1c999509d61a62f2bb6bd985e86e38a017e678c0b2c38de7e5d0633d362721475ffcaddd660879dffc00e5fe1967'
+export const DEVICE_CONFIG_FOR_SINGLE_ESP = '78da258c4b0e82301445dfd3381413d7e0b409cf56912173351add4003b7ca804f4ad90f4be57767f7e4e4f029cd25b9c53a5522b156060994bd8a5185bee0ec248773869876afbe6a8568c8784fd3988f5f542dbc0dbdc70775d77889f830c3f53d9b0242dbd9dd44d9fb5efefee161bb80c95b12235bad1eba'
 
 export const STORAGE_KEY_ESPS = 'esps'
 export const STORAGE_KEY_DEVICE_CONFIGS = 'edited_device_configs'
@@ -24,10 +24,10 @@ esps = SINGLE_ESP
 }
 
 device_configs = DEVICE_CONFIG_FOR_SINGLE_ESP
-device_configs: {
-  "9c178039-1103-4e7e-a614-d35e2f1ceff4": {
-    "demultiplexers": [],
-    "simple_pumps": [
+device_configs: {                                                                                                                                                                         
+  "9c178039-1103-4e7e-a614-d35e2f1ceff4": {                                                                                                                                                                                                     
+    "demultiplexers": [],                                                                                                                                                                                                                       
+    "simple_pumps": [                                                                                                                                                                                                                           
       {
         "id": 0,
         "name": "Pump1",
@@ -55,7 +55,19 @@ device_configs: {
         "suppress_notifications": false
       }
     ],
-    "tds_sensors": []
+    "tds_sensors": [],
+    "aqlight": [
+      {
+        "id": 2,
+        "name": "AQLightMaster1",
+        "tx": 14,
+        "rx": 13,
+        "rs_485": null,
+        "nodes": [],
+        "preferred_notification_target_ids": [],
+        "suppress_notifications": false
+      }
+    ]
   }
 }
 
