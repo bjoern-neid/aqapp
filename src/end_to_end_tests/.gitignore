@@ -7,4 +7,4 @@ node_modules/
 /playwright/.cache/
 
 # Secrets file
-/playwright_tests/secrets.js
+/playwright_tests/local_constants.js

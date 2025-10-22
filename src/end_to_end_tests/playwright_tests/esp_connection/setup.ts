@@ -1,8 +1,6 @@
 import { expect, Page } from '@playwright/test';
 import * as constants from '../constants.js';
-
-// Replace with IP of ESP which is available on the network of the machine the tests run on
-const ESP_IP = "192.168.1.173";
+import { ESP_IP } from '../local_constants.js';
 
 /**
  * Configures an ESP with the IP address provided by `ESP_IP` and asserts the ESP is reachable.
