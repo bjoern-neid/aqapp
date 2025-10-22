@@ -36,7 +36,19 @@ In order to be used, at least one node must be connected to the master and confi
 3. Enter the address of the node and give it a meaningful name. A previously unused node always has address 1.
 4. Finish node configuration and upload the configuration to the ESP
 
-### Change node address
+### Changing the node address
+
+The address of a node is stored on the node itself.
+Therefore it is not sufficient to change the address when editing the node in the app.
+A change in the edit node view shall only be made if a wrong address was previously entered when configuring the node.
+To correctly change a node's address, follow the steps below:
+
+1. Navigate to the node configuration view of the respective master
+2. Navigate to change node address for the respective node
+3. Enter the desired address in range [1; 200] and perform the change. Ensure no error is shown.
+4. Upload the configuration with the changed address to the ESP
+
+### Using multiple AQLight nodes with the same master
 
 In order to use multiple nodes with the same master, they must have distinct addresses.
 As each previously unused node has the address 1 it must be changed before adding another node.
@@ -46,8 +58,6 @@ To do so, follow the steps below:
 2. Ensure the node is physically connected to the master
 3. Upload the configuration to the ESP
 4. Navigate to the node configuration view of the respective master
-5. Navigate to change node address for the newly added node
-6. Enter the desired address in range [1; 200] and perform the change. Ensure no error is shown.
-7. Upload the configuration with the changed address to the ESP
+5. Change the node address as described above
 
 This procedure must be repeated for every node which shall be connected to the master.

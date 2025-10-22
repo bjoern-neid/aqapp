@@ -71,6 +71,7 @@ pub fn EditAQLightNodeView(
 
 fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuilder) -> Element {
     let original_node_name = use_signal(|| node_builder.name.clone());
+    let original_node_address = use_signal(|| node_builder.address.clone());
 
     let new_name = use_signal(|| node_builder.name.clone());
     let new_address = use_signal(|| node_builder.address.clone());
@@ -96,6 +97,18 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
         .ok_or(PersistencyError::GenericPersistencyError)?;
     let mut master_signal = use_signal(|| master);
 
+    let mut is_node_address_valid = move || {
+        if new_address() == original_node_address() {
+            return true;
+        }
+        let existing_addresses: Vec<u8> = master_signal()
+            .nodes
+            .into_iter()
+            .map(|node| node.address)
+            .collect();
+        !existing_addresses.contains(&new_address.unwrap())
+    };
+
     let mut validate = move || {
         let mut errors: Vec<String> = Vec::new();
         if original_node_name() != new_name() {
@@ -108,6 +121,11 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
                 errors.push(t!("EditAQLightNode_ErrorNameAlreadyExists").to_string())
             }
         }
+        if !is_node_address_valid() {
+            errors.push(t!("EditAQLightNode_NodeAddressAlreadyUsed").to_string());
+        }
+        let existing_nodes = master_signal().nodes;
+
         custom_errors.set(errors.clone());
         errors.is_empty()
     };
