@@ -6,7 +6,7 @@ test.beforeEach('Setup ESP for tests', async ({ page }) => {
     await setupEsp(page);
 });
 
-test('load config from ESP', async ({ page }) => {
+test('sync device configuration between app and ESP', async ({ page }) => {
     await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
     // Upload empty device config to ESP
     await page.getByTestId('button-edit-device-upload-config-to-esp').click();
