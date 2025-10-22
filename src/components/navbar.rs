@@ -145,7 +145,7 @@ pub fn InfoBanner() -> Element {
                 )
                 {
                     img {
-                        class: "button navbar-item",
+                        class: "button",
                         src: ICON_ARROW_FROM_SQUARE,
                         onclick: move |_| {
                             hide_info_banner();
@@ -155,7 +155,7 @@ pub fn InfoBanner() -> Element {
                     }
                 }
                 img {
-                    class: "button navbar-item",
+                    class: "button",
                     src: ICON_XMARK,
                     onclick: move |_| {
                         hide_info_banner();

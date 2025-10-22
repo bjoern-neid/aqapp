@@ -247,37 +247,49 @@ fn get_next_allowed_device_id(
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
     let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
-    verify_availability_of_selected_demultiplexer(&mut parameters);
+    // On render verify selected demultiplexer still exists
+    let parameters_signal = use_signal(|| parameters);
+    use_effect(move || {
+        verify_availability_of_selected_demultiplexer(&mut parameters_signal());
+    });
 
     // Reset pin num / demultiplexer on checkbox change
     use_effect(move || {
-        let current_demux_used = (parameters.demultiplexer_parameters.demultiplexer_used)();
+        let current_demux_used = (parameters_signal()
+            .demultiplexer_parameters
+            .demultiplexer_used)();
         match current_demux_used {
             true => {
-                parameters.pin_parameters.pin_num.set(None);
+                parameters_signal().pin_parameters.pin_num.set(None);
             }
             false => {
-                parameters
+                parameters_signal()
                     .demultiplexer_parameters
                     .demultiplexer_id
                     .set(None);
-                parameters.demultiplexer_parameters.output_num.set(None);
+                parameters_signal()
+                    .demultiplexer_parameters
+                    .output_num
+                    .set(None);
             }
         }
     });
 
     let mut validate_demux_output_num = move || {
-        let demux_id = (parameters.demultiplexer_parameters.demultiplexer_id)();
-        let demux_output_num = (parameters.demultiplexer_parameters.output_num)();
+        let demux_id = (parameters_signal()
+            .demultiplexer_parameters
+            .demultiplexer_id)();
+        let demux_output_num = (parameters_signal().demultiplexer_parameters.output_num)();
 
         if let (Some(id), Some(output_num)) = (demux_id, demux_output_num) {
-            let available_demultiplexers =
-                (parameters.demultiplexer_parameters.available_demultiplexers)();
+            let available_demultiplexers = (parameters_signal()
+                .demultiplexer_parameters
+                .available_demultiplexers)();
             let demultiplexer = available_demultiplexers.iter().find(|demux| demux.id == id);
             if let Some(demux) = demultiplexer {
                 let max_output_num = get_max_output_num(demux);
                 if output_num > max_output_num {
-                    parameters.error.set(Some(
+                    parameters_signal().error.set(Some(
                         t!(
                             "EditEspDevice_ErrorDemultiplexerOutputNumTooHigh",
                             max_output_num = max_output_num
@@ -293,18 +305,23 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 
     // Update error message
     use_effect(move || {
-        if let Some(error) = (parameters.id_and_name.error)() {
-            parameters.error.set(Some(error));
+        if let Some(error) = (parameters_signal().id_and_name.error)() {
+            parameters_signal().error.set(Some(error));
             return;
         }
 
-        let pin_num = (parameters.pin_parameters.pin_num)();
-        let demux_id = (parameters.demultiplexer_parameters.demultiplexer_id)();
+        let pin_num = (parameters_signal().pin_parameters.pin_num)();
+        let demux_id = (parameters_signal()
+            .demultiplexer_parameters
+            .demultiplexer_id)();
 
-        match (parameters.demultiplexer_parameters.demultiplexer_used)() {
+        match (parameters_signal()
+            .demultiplexer_parameters
+            .demultiplexer_used)()
+        {
             true => {
                 if demux_id.is_none() {
-                    parameters.error.set(Some(
+                    parameters_signal().error.set(Some(
                         t!("EditEspDevice_ErrorDemultiplexerRequired").to_string(),
                     ));
                     return;
@@ -312,7 +329,7 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
             }
             false => {
                 if pin_num.is_none() {
-                    parameters
+                    parameters_signal()
                         .error
                         .set(Some(t!("EditEspDevice_ErrorPinNumRequired").to_string()));
                     return;
@@ -322,23 +339,24 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
         if !validate_demux_output_num() {
             return;
         }
-        parameters.error.set(None);
+        parameters_signal().error.set(None);
     });
 
     rsx! {
-        DeviceIdAndNameInput { parameters: parameters.id_and_name }
+        DeviceIdAndNameInput { parameters: parameters_signal().id_and_name }
         if demultiplexer_allowed {
             Checkbox {
-                checked: parameters.demultiplexer_parameters.demultiplexer_used,
+                checked: parameters_signal().demultiplexer_parameters.demultiplexer_used,
                 label: t!("EditEspDevice_ConnectToDemultiplexer").to_string(),
             }
         }
-        if (parameters.demultiplexer_parameters.demultiplexer_used)() {
-            DemultiplexerDataInput { parameters: parameters.demultiplexer_parameters }
+        if (parameters_signal().demultiplexer_parameters.demultiplexer_used)() {
+            DemultiplexerDataInput { parameters: parameters_signal().demultiplexer_parameters }
         } else {
             PinNumSelect {
-                parameters: parameters.pin_parameters,
+                parameters: parameters_signal().pin_parameters,
                 label: t!("EditEspDevice_PinNum").to_string(),
+                data_testid: "select-device-pin-num".to_string(),
             }
         }
     }
@@ -348,7 +366,10 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 fn verify_availability_of_selected_demultiplexer(
     parameters: &mut DeviceBaseAttributesInputParameters,
 ) {
-    if let Some(demux_id) = (parameters.demultiplexer_parameters.demultiplexer_id)() {
+    let demultiplexer_id = (parameters.demultiplexer_parameters.demultiplexer_id)
+        .peek()
+        .clone();
+    if let Some(demux_id) = demultiplexer_id {
         let available_demux_ids: Vec<u16> = parameters
             .demultiplexer_parameters
             .available_demultiplexers
@@ -429,7 +450,7 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
 
 /// Render a select which allows selecting a GPIO pin which has a type compatible with `PinParameters::required_pin_type`.
 #[component]
-pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
+pub fn PinNumSelect(parameters: PinParameters, label: String, data_testid: String) -> Element {
     let initially_selected_pin = get_initially_selected_pin(&parameters);
 
     // Unset pin if it can not be selected
@@ -454,7 +475,7 @@ pub fn PinNumSelect(parameters: PinParameters, label: String) -> Element {
                     Err(_) => parameters.pin_num.set(None),
                 }
             },
-            "data-testid": "select-pin-num",
+            "data-testid": data_testid,
             option {
                 value: NO_PIN_SELECTED,
                 "data-testid": "option-no-pin-selected",

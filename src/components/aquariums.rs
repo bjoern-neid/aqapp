@@ -1,7 +1,9 @@
 //! This module contains the aquariums view component and helper functions needed by the view.
 
 use crate::backend::persistency::aquarium::*;
+use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
+use crate::components::error_handling::render_load_screen;
 use crate::components::ADD_AQUARIUM_PATH;
 use crate::Route;
 use dioxus::prelude::*;
@@ -12,6 +14,13 @@ rust_i18n::i18n!("locales");
 /// Renders a view showing all existing [Aquarium] instances.
 #[component]
 pub fn AquariumsView() -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    return render_view();
+}
+
+fn render_view() -> Element {
     let router = router();
     let existing_aquariums = get_aquariums_sorted();
     let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());

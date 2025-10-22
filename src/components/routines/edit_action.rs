@@ -10,7 +10,12 @@ use crate::components::input_validation::{
     ValidatedTextInputParameters,
 };
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
-use crate::components::{EventInput, NotificationTargetsCheckboxSelect};
+use crate::components::{
+    extract_rgb_hex_string, get_identifiers_of_aqlight_masters, hex_to_rgb, rgb_to_hex,
+    AQLightChangeNodeAddressView, AQLightNotifyInputRegistersActionInput,
+    AQLightSetDutyActionInput, AQLightSetModeActionInput, EventInput,
+    NotificationTargetsCheckboxSelect, COLOR_CHANNEL_MAX,
+};
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::devices::ds18b20::DS18B20Node;
@@ -41,6 +46,7 @@ pub fn EditActionInput(
     errors_signal: Signal<Vec<String>>,
     is_parallel_action: bool,
 ) -> Element {
+    let action_to_edit_clone = action_to_edit.clone();
     let new_action_type = use_signal(|| action_to_edit.action_type);
     let new_action_target = use_signal(|| action_to_edit.action_target_id);
     let new_simple_pump_amount_action_amount =
@@ -57,6 +63,31 @@ pub fn EditActionInput(
     let new_notify_action_source = use_signal(|| action_to_edit.notify_action_source);
     let new_simple_pump_until_event_action_event =
         use_signal(|| action_to_edit.simple_pump_until_event_action_event);
+    let new_aqlight_node_address = use_signal(|| action_to_edit.aqlight_action_node_address);
+    let new_aqlight_led_group =
+        use_signal(|| action_to_edit.aqlight_action_led_group.unwrap_or_default());
+    let new_aqlight_mode = use_signal(|| {
+        action_to_edit
+            .aqlight_set_mode_action_mode
+            .unwrap_or_default()
+    });
+    let new_aqlight_white_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_white_duty
+            .unwrap_or(COLOR_CHANNEL_MAX)
+    });
+    let new_aqlight_red_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_red_duty
+            .unwrap_or(COLOR_CHANNEL_MAX)
+    });
+    let new_aqlight_blue_duty = use_signal(|| {
+        action_to_edit
+            .aqlight_set_duty_action_blue_duty
+            .unwrap_or(COLOR_CHANNEL_MAX)
+    });
+    let new_aqlight_rgb_duty = use_signal(|| extract_rgb_hex_string(&action_to_edit_clone));
+
     let event_validation_errors: Signal<Vec<String>> = use_signal(|| Vec::new());
 
     let create_action = move || {
@@ -81,6 +112,7 @@ pub fn EditActionInput(
                 action.notify_action_source = new_notify_action_source();
                 action.notification_target_ids = new_notification_target_ids();
             }
+            // Only available in nodes view
             ActionType::DS18B20SearchNodesAction => {}
             ActionType::SimplePumpUntilEventAction => {
                 action.simple_pump_until_event_action_event =
@@ -89,11 +121,30 @@ pub fn EditActionInput(
             ActionType::TDSSensorNotifyValueAction => {
                 action.notification_target_ids = new_notification_target_ids();
             }
+            // Only available in calibration view
             ActionType::TDSSensorCalibrationAction => {}
+            // Only available in change node address view
             ActionType::AQLightSetNodeAddressAction => {}
-            ActionType::AQLightSetModeAction => {}
-            ActionType::AQLightSetDutyAction => {}
-            ActionType::AQLightNotifyInputRegistersAction => {}
+            ActionType::AQLightSetModeAction => {
+                action.aqlight_action_node_address = new_aqlight_node_address();
+                action.aqlight_action_led_group = Some(new_aqlight_led_group());
+                action.aqlight_set_mode_action_mode = Some(new_aqlight_mode())
+            }
+            ActionType::AQLightSetDutyAction => {
+                action.aqlight_action_node_address = new_aqlight_node_address();
+                action.aqlight_action_led_group = Some(new_aqlight_led_group());
+                action.aqlight_set_duty_action_white_duty = Some(new_aqlight_white_duty());
+                action.aqlight_set_duty_action_red_duty = Some(new_aqlight_red_duty());
+                action.aqlight_set_duty_action_blue_duty = Some(new_aqlight_blue_duty());
+                let (r, g, b) = hex_to_rgb(&new_aqlight_rgb_duty());
+                action.aqlight_set_duty_action_rgb_red_duty = Some(r);
+                action.aqlight_set_duty_action_rgb_green_duty = Some(g);
+                action.aqlight_set_duty_action_rgb_blue_duty = Some(b);
+            }
+            ActionType::AQLightNotifyInputRegistersAction => {
+                action.aqlight_action_node_address = new_aqlight_node_address();
+                action.notification_target_ids = new_notification_target_ids()
+            }
         }
         action
     };
@@ -180,10 +231,36 @@ pub fn EditActionInput(
                     },
                     ActionType::TDSSensorCalibrationAction => rsx! {},
                     ActionType::AQLightSetNodeAddressAction => rsx! {},
-                    ActionType::AQLightSetModeAction => rsx! {},
-                    ActionType::AQLightSetDutyAction => rsx! {},
+                    ActionType::AQLightSetModeAction => rsx! {
+                        AQLightSetModeActionInput {
+                            esp_id: esp_id.clone(),
+                            action_target_id: new_action_target(),
+                            aqlight_node: new_aqlight_node_address,
+                            led_group: new_aqlight_led_group,
+                            mode: new_aqlight_mode,
+                        }
+                    },
+                    ActionType::AQLightSetDutyAction => rsx! {
+                        AQLightSetDutyActionInput {
+                            esp_id: esp_id.clone(),
+                            action_target_id: new_action_target(),
+                            aqlight_node: new_aqlight_node_address,
+                            led_group: new_aqlight_led_group,
+                            white_duty: new_aqlight_white_duty,
+                            red_duty: new_aqlight_red_duty,
+                            blue_duty: new_aqlight_blue_duty,
+                            rgb_duty: new_aqlight_rgb_duty,
+                        }
+                    },
                     ActionType::AQLightNotifyInputRegistersAction => {
-                        rsx! {}
+                        rsx! {
+                            AQLightNotifyInputRegistersActionInput {
+                                esp_id: esp_id.clone(),
+                                action_target_id: new_action_target(),
+                                aqlight_node: new_aqlight_node_address,
+                                notification_target_ids: new_notification_target_ids,
+                            }
+                        }
                     }
                 }
             }
@@ -248,16 +325,20 @@ pub fn TargetDeviceSelect(
     dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
 
     // Unset action target if it no longer exists
-    use_effect(move || {
+    let mut unset_invalid_target = use_effect(move || {
+        dioxus::logger::tracing::info!("Inside unset target device");
         let allowed_device_ids: Vec<u16> =
             allowed_devices_clone.iter().map(|(_, id)| *id).collect();
         let current_action_target = *selected_device_id.peek();
         if let Some(action_target) = current_action_target {
             if !allowed_device_ids.contains(&action_target) {
+                dioxus::logger::tracing::info!("Unset target device");
                 selected_device_id.set(None);
             }
         }
     });
+    // Check validity of selected target on every render since device_type can change
+    unset_invalid_target.mark_dirty();
 
     rsx! {
         label { class: "input-label", {label} }
@@ -303,6 +384,7 @@ pub enum DeviceType {
     DS18B20Master,
     SimpleSensor,
     TDSSensor,
+    AQLight,
     Undefined,
 }
 
@@ -316,10 +398,10 @@ impl From<ActionType> for DeviceType {
             ActionType::TDSSensorNotifyValueAction => DeviceType::TDSSensor,
             ActionType::TDSSensorCalibrationAction => DeviceType::TDSSensor,
             ActionType::NotifyAction => DeviceType::Undefined,
-            ActionType::AQLightSetNodeAddressAction => DeviceType::Undefined,
-            ActionType::AQLightSetModeAction => DeviceType::Undefined,
-            ActionType::AQLightSetDutyAction => DeviceType::Undefined,
-            ActionType::AQLightNotifyInputRegistersAction => DeviceType::Undefined,
+            ActionType::AQLightSetNodeAddressAction => DeviceType::AQLight,
+            ActionType::AQLightSetModeAction => DeviceType::AQLight,
+            ActionType::AQLightSetDutyAction => DeviceType::AQLight,
+            ActionType::AQLightNotifyInputRegistersAction => DeviceType::AQLight,
         }
     }
 }
@@ -350,6 +432,7 @@ fn get_allowed_device_identifiers(
         DeviceType::DS18B20Master => get_identifiers_of_ds18b20_masters(devices),
         DeviceType::SimpleSensor => get_identifiers_of_simple_sensors(devices),
         DeviceType::TDSSensor => get_identifiers_of_tds_sensors(devices),
+        DeviceType::AQLight => get_identifiers_of_aqlight_masters(devices),
         _ => Vec::new(),
     }
 }
@@ -613,6 +696,9 @@ pub enum ActionTypeWrapper {
     NotifyAction,
     SimplePumpUntilEventAction,
     TDSSensorNotifyValueAction,
+    AQLightSetDutyAction,
+    AQLightSetModeAction,
+    AQLightNotifyInputRegistersAction,
 }
 
 impl ActionTypeWrapper {
@@ -631,6 +717,15 @@ impl ActionTypeWrapper {
             ActionTypeWrapper::TDSSensorNotifyValueAction => {
                 t!("EditAction_TdsSensorNotifyValueAction").to_string()
             }
+            ActionTypeWrapper::AQLightSetDutyAction => {
+                t!("EditAction_AQLightSetDutyAction").to_string()
+            }
+            ActionTypeWrapper::AQLightSetModeAction => {
+                t!("EditAction_AQLightSetModeAction").to_string()
+            }
+            ActionTypeWrapper::AQLightNotifyInputRegistersAction => {
+                t!("EditAction_AQLightNotifyInputRegistersAction").to_string()
+            }
         }
     }
 }
@@ -645,6 +740,11 @@ impl From<ActionTypeWrapper> for ActionType {
             ActionTypeWrapper::NotifyAction => ActionType::NotifyAction,
             ActionTypeWrapper::SimplePumpUntilEventAction => ActionType::SimplePumpUntilEventAction,
             ActionTypeWrapper::TDSSensorNotifyValueAction => ActionType::TDSSensorNotifyValueAction,
+            ActionTypeWrapper::AQLightSetDutyAction => ActionType::AQLightSetDutyAction,
+            ActionTypeWrapper::AQLightSetModeAction => ActionType::AQLightSetModeAction,
+            ActionTypeWrapper::AQLightNotifyInputRegistersAction => {
+                ActionType::AQLightNotifyInputRegistersAction
+            }
         }
     }
 }
@@ -675,10 +775,16 @@ impl TryFrom<ActionType> for ActionTypeWrapper {
                 why: "ActionType::TDSSensorCalibrationAction is not supported for use in routines"
                     .to_string(),
             }),
-            ActionType::AQLightSetNodeAddressAction => todo!(),
-            ActionType::AQLightSetModeAction => todo!(),
-            ActionType::AQLightSetDutyAction => todo!(),
-            ActionType::AQLightNotifyInputRegistersAction => todo!(),
+            ActionType::AQLightSetNodeAddressAction => Err(InternalError::ConversionError {
+                what: "ActionType to ActionTypeWrapper".to_string(),
+                why: "ActionType::AQLightSetNodeAddressAction is not supported for use in routines"
+                    .to_string(),
+            }),
+            ActionType::AQLightSetModeAction => Ok(ActionTypeWrapper::AQLightSetModeAction),
+            ActionType::AQLightSetDutyAction => Ok(ActionTypeWrapper::AQLightSetDutyAction),
+            ActionType::AQLightNotifyInputRegistersAction => {
+                Ok(ActionTypeWrapper::AQLightNotifyInputRegistersAction)
+            }
         }
     }
 }

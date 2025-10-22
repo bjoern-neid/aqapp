@@ -23,7 +23,11 @@ struct StorageLoaded {
 pub fn initialize_storage_loaded_signal() {
     let storage_loaded = use_signal(|| StorageLoaded { is_loaded: false });
     use_context_provider(|| storage_loaded);
+}
 
+/// After waiting for a specified amount of time, sets the signal indicating that the persistent storage is available.
+/// This must only be called once inside an effect in the main app component to avoid issues.
+pub fn set_storage_available() {
     // Delay setting the signal to true to wait for persistent signals to be initialized
     dioxus::prelude::spawn(async {
         tokio::time::sleep(Duration::from_millis(WAIT_TIME_MS)).await;

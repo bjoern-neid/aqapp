@@ -1,5 +1,7 @@
 //! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
+use crate::components::AQLightNodes;
+use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
 use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolution};
@@ -558,6 +560,154 @@ impl DemultiplexerBuilder {
     }
 }
 
+/// A builder used to convert an [AQLightMaster] to a format to display its attributes in a view and vice versa.
+#[derive(Clone)]
+pub struct AQLightMasterBuilder {
+    pub id: Option<u16>,
+    pub name: Option<String>,
+    pub rx_pin: Option<u8>,
+    pub tx_pin: Option<u8>,
+    pub rs_485: Option<u8>,
+    pub nodes: Vec<AQLightNode>,
+    pub preferred_notification_target_ids: Vec<u8>,
+    pub suppress_notifications: bool,
+}
+
+impl AQLightMasterBuilder {
+    pub fn new() -> Self {
+        Self {
+            id: None,
+            name: None,
+            rx_pin: None,
+            tx_pin: None,
+            rs_485: None,
+            nodes: Vec::new(),
+            preferred_notification_target_ids: Vec::new(),
+            suppress_notifications: false,
+        }
+    }
+
+    pub fn from(aqlight_master: &AQLightMaster) -> Self {
+        Self {
+            id: Some(aqlight_master.id),
+            name: Some(aqlight_master.name.clone()),
+            rx_pin: Some(aqlight_master.rx),
+            tx_pin: Some(aqlight_master.tx),
+            rs_485: aqlight_master.rs_485.clone(),
+            nodes: aqlight_master.nodes.clone(),
+            preferred_notification_target_ids: aqlight_master
+                .preferred_notification_target_ids
+                .clone(),
+            suppress_notifications: aqlight_master.suppress_notifications,
+        }
+    }
+
+    pub fn id(&mut self, id: u16) -> &mut Self {
+        self.id = Some(id);
+        self
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn rx_pin(&mut self, pin_num: u8) -> &mut Self {
+        self.rx_pin = Some(pin_num);
+        self
+    }
+
+    pub fn tx_pin(&mut self, pin_num: u8) -> &mut Self {
+        self.tx_pin = Some(pin_num);
+        self
+    }
+
+    pub fn rs_485_pin(&mut self, pin_num: Option<u8>) -> &mut Self {
+        self.rs_485 = pin_num;
+        self
+    }
+
+    pub fn nodes(&mut self, nodes: Vec<AQLightNode>) -> &mut Self {
+        self.nodes = nodes;
+        self
+    }
+
+    pub fn preferred_notification_target_ids(
+        &mut self,
+        preferred_notification_target_ids: Vec<u8>,
+    ) -> &mut Self {
+        self.preferred_notification_target_ids = preferred_notification_target_ids;
+        self
+    }
+
+    pub fn suppress_notifications(&mut self, suppress_notifications: bool) -> &mut Self {
+        self.suppress_notifications = suppress_notifications;
+        self
+    }
+
+    pub fn build(&mut self) -> AQLightMaster {
+        AQLightMaster {
+            id: self.id.unwrap_or_default(),
+            name: self.name.clone().unwrap_or_default(),
+            rx: self.rx_pin.unwrap_or_default(),
+            tx: self.tx_pin.unwrap_or_default(),
+            rs_485: self.rs_485.clone(),
+            nodes: self.nodes.clone(),
+            preferred_notification_target_ids: self.preferred_notification_target_ids.clone(),
+            suppress_notifications: self.suppress_notifications,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct AQLightNodeBuilder {
+    pub name: Option<String>,
+    pub address: Option<u8>,
+}
+
+/// A builder used to convert an [AQLIghtNode] to a format to display its attributes in a view and vice versa.
+impl AQLightNodeBuilder {
+    pub fn new() -> Self {
+        Self {
+            name: None,
+            address: None,
+        }
+    }
+
+    pub fn from(node: &AQLightNode) -> Self {
+        Self {
+            name: Some(node.name.clone()),
+            address: Some(node.address),
+        }
+    }
+
+    pub fn name(&mut self, name: String) -> &mut Self {
+        self.name = Some(name);
+        self
+    }
+
+    pub fn address(&mut self, address: u8) -> &mut Self {
+        self.address = Some(address);
+        self
+    }
+
+    pub fn build(&mut self) -> AQLightNode {
+        AQLightNode {
+            name: self.name.clone().unwrap_or_default(),
+            address: self.address.clone().unwrap(),
+        }
+    }
+}
+
+/// Returns the [AQLightNode] with the given `node_name` from the `aqlight_master` if present.
+pub fn get_aqlight_node(node_name: &str, aqlight_master: &AQLightMaster) -> Option<AQLightNode> {
+    aqlight_master
+        .nodes
+        .iter()
+        .find(|node| node.name == node_name)
+        .cloned()
+}
+
 /// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
 /// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
 /// * `en_pin_num` The enable pin of the [Demultipelxer].
@@ -601,6 +751,10 @@ pub fn get_pins_occupied_by_any_device(
         .iter()
         .map(|sensor| sensor.pin_num)
         .for_each(|pin| occupied_pins.push(pin));
+    device_config.aqlight.iter().for_each(|aqlight| {
+        occupied_pins.push(aqlight.rx);
+        occupied_pins.push(aqlight.tx);
+    });
     for demux in device_config.demultiplexers.iter() {
         if let Some(current_id) = current_demultiplexer.demux_id {
             // Pins of current demultiplexer are handled below
@@ -661,6 +815,19 @@ pub fn get_ds18b20_master(temp_sensor_id: &str, device_config: &Devices) -> Opti
         .cloned()
 }
 
+/// Returns the [AQLightMaster] with the given id from the `device_config`. If no such master exists, [None] is returned.
+pub fn get_aqlight_master(
+    aqlight_master_id: &str,
+    device_config: &Devices,
+) -> Option<AQLightMaster> {
+    let sensor_id_u16 = aqlight_master_id.parse::<u16>().ok()?;
+    device_config
+        .aqlight
+        .iter()
+        .find(|master| master.id == sensor_id_u16)
+        .cloned()
+}
+
 /// Adds the given [DS18B20Master] to the given ESP. If `old_id` is provided, the master with this id is replaced by the new one.
 pub fn replace_ds18b20_master(
     esp_id: &str,
@@ -709,6 +876,71 @@ pub fn remove_ds18b20_node(
     ds18b20_master
 }
 
+/// Remove the AQLight node with the given name from the master in the configuration of the given ESP.
+/// Returns the updated [AQLightMaster].
+pub fn remove_aqlight_node(
+    esp_id: &str,
+    mut aqlight_master: AQLightMaster,
+    node_name: String,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) -> AQLightMaster {
+    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
+    let old_node_idx = aqlight_master
+        .nodes
+        .iter()
+        .position(|node| node.name == node_name);
+    if let Some(idx) = old_node_idx {
+        aqlight_master.nodes.remove(idx);
+        replace_aqlight_master(
+            esp_id,
+            aqlight_master.clone(),
+            Some(aqlight_master.id),
+            signal,
+        );
+    }
+    aqlight_master
+}
+
+/// Adds the given [AQLightMaster] to the given ESP. If `old_id` is provided, the master with this id is replaced by the new one.
+pub fn replace_aqlight_master(
+    esp_id: &str,
+    aqlight_master: AQLightMaster,
+    old_id: Option<u16>,
+    signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let mut device_config = get_device_config_or_default(esp_id, signal);
+
+    if let Some(id) = old_id {
+        let old_master_index = device_config
+            .aqlight
+            .iter()
+            .position(|master| master.id == id);
+        if let Some(idx) = old_master_index {
+            device_config.aqlight.remove(idx);
+        }
+    }
+
+    device_config.aqlight.push(aqlight_master);
+    save_device_config(esp_id, &device_config, signal);
+}
+
+/// Adds the given [AQLightNode] to the master with the given id.
+/// If an `old_node_name` is specified this node is replaced by the new one.
+pub fn replace_aqlight_node(
+    esp_id: &str,
+    mut aqlight_master: AQLightMaster,
+    old_node_name: Option<String>,
+    new_node: AQLightNode,
+    devices_signal: &mut Signal<HashMap<String, Devices>>,
+) {
+    let master_id = aqlight_master.id;
+    if let Some(old_name) = old_node_name {
+        aqlight_master = remove_aqlight_node(esp_id, aqlight_master, old_name, devices_signal);
+    }
+    aqlight_master.nodes.push(new_node);
+    replace_aqlight_master(esp_id, aqlight_master, Some(master_id), devices_signal)
+}
+
 /// Returns the [TDSSensor] with the given id from the `device_config`. If no such sensor exists, [None] is returned.
 pub fn get_tds_sensor(tds_sensor_id: &str, device_config: &Devices) -> Option<TDSSensor> {
     let sensor_id_u16 = tds_sensor_id.parse::<u16>().ok()?;
@@ -742,5 +974,38 @@ pub fn get_existing_device_ids(devices: &Devices) -> Vec<u16> {
         .tds_sensors
         .iter()
         .for_each(|sensor| existing_ids.push(sensor.id));
+    devices
+        .aqlight
+        .iter()
+        .for_each(|aqlight| existing_ids.push(aqlight.id));
     existing_ids
+}
+
+/// Changes all devices in the configuration stored for the given `esp_id` to use the modbus as specified by the pin triple (rx, tx, rs_485)
+pub fn ensure_consistent_modbus(
+    esp_id: &str,
+    mut device_configs_signal: Signal<HashMap<String, Devices>>,
+    rx: u8,
+    tx: u8,
+    rs_485: Option<u8>,
+) {
+    device_configs_signal()
+        .get(esp_id)
+        .map(|config| config.aqlight.clone())
+        .iter_mut()
+        .flatten()
+        .map(|aqlight_master| {
+            aqlight_master.rx = rx;
+            aqlight_master.tx = tx;
+            aqlight_master.rs_485 = rs_485;
+            aqlight_master
+        })
+        .for_each(|aqlight_master| {
+            replace_aqlight_master(
+                esp_id,
+                aqlight_master.clone(),
+                Some(aqlight_master.id),
+                &mut device_configs_signal,
+            )
+        });
 }

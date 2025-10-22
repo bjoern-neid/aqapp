@@ -5,9 +5,11 @@ use crate::backend::persistency::device_config::get_device_configs_from_context;
 use crate::backend::persistency::esp::{
     delete_esp, get_esps_from_context, get_existing_esps, EspStatus,
 };
+use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::get_notification_targets_from_context;
 use crate::backend::persistency::routine::get_routines_from_context;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
+use crate::components::error_handling::render_load_screen;
 use crate::components::input_validation::render_esp_status;
 use crate::components::CONNECT_DEVICE_PATH;
 use crate::Route;
@@ -18,6 +20,13 @@ use std::collections::HashMap;
 /// Renders a view showing all persisted [Esp]s.
 #[component]
 pub fn DevicesView() -> Element {
+    if !is_storage_loaded() {
+        return render_load_screen();
+    }
+    return render_view();
+}
+
+fn render_view() -> Element {
     let esps_signal = get_esps_from_context();
     let device_configs_signal = get_device_configs_from_context();
     let routines_signal = get_routines_from_context();

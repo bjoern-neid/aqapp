@@ -80,7 +80,7 @@ fn render_view(
     let new_en_pin_num = use_signal(|| demultiplexer_builder.en_pin_num);
     let new_sig_pin_num = use_signal(|| demultiplexer_builder.sig_pin_num);
     let mut select_pins = use_signal(|| demultiplexer_builder.select_pin_nums);
-    let additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
+    let mut additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
     let demux_pin_config = DemultiplexerPinConfig {
         demux_id: demultiplexer_builder.id,
         en_pin_num: new_en_pin_num,
@@ -167,16 +167,19 @@ fn render_view(
                 PinNumSelect {
                     parameters: en_pin_parameters,
                     label: t!("EditDemultipelxer_EnablePinNumber").to_string(),
+                    data_testid: "select-demultiplexer-en-pin-num".to_string(),
                 }
 
                 PinNumSelect {
                     parameters: sig_pin_parameters,
                     label: t!("EditDemultipelxer_SignalPinNumber").to_string(),
+                    data_testid: "select-demultiplexer-sig-pin-num".to_string(),
                 }
 
                 PinNumSelect {
                     parameters: additional_select_pin_parameters,
                     label: t!("EditDemultipelxer_AddSelectPin").to_string(),
+                    data_testid: "select-demultiplexer-additional-select-pin-num".to_string(),
                 }
 
                 button {
@@ -185,8 +188,10 @@ fn render_view(
                     onclick: move |_| {
                         if let Some(pin) = additional_select_pin() {
                             let mut pins = select_pins();
-                            pins.push(pin);
-                            select_pins.set(pins);
+                            if pins.iter().find(|p| **p == pin).is_none() {
+                                pins.push(pin);
+                                select_pins.set(pins);
+                            }
                         }
                     },
                     "data-testid": "button-demultiplexer-add-select-pin",

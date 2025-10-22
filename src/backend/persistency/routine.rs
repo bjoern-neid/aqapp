@@ -1,6 +1,9 @@
 //! This module contains structs and functions used to persist locally edited [Routine]s on the user's device.
 
 use aqlib::schemas::action::action_type::ActionType;
+use aqlib::schemas::action::aqlight_notify_input_registers_action::AQLightNotifyInputRegistersAction;
+use aqlib::schemas::action::aqlight_set_duty_action::AQLightSetDutyAction;
+use aqlib::schemas::action::aqlight_set_mode_action::AQLightSetModeAction;
 use aqlib::schemas::action::Action;
 use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
@@ -142,6 +145,23 @@ pub fn validate_action(action: &Action) -> Vec<String> {
             .to_string(),
         );
     }
+    if [
+        ActionType::AQLightSetModeAction,
+        ActionType::AQLightSetDutyAction,
+        ActionType::AQLightNotifyInputRegistersAction,
+    ]
+    .contains(&action.action_type)
+    {
+        if action.aqlight_action_node_address.is_none() {
+            errors.push(
+                t!(
+                    "Validation_ErrorOptionMustBeSome",
+                    label = t!("AQLightAction_AQLightNode")
+                )
+                .to_string(),
+            );
+        }
+    }
     match action.action_type {
         ActionType::SimplePumpAmountAction => {
             if action.simple_pump_amount_action_amount.is_none() {
@@ -194,6 +214,7 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
+        // Only available in nodes view
         ActionType::DS18B20SearchNodesAction => {}
         ActionType::SimplePumpUntilEventAction => {
             if action.simple_pump_until_event_action_event.is_none() {
@@ -206,12 +227,44 @@ pub fn validate_action(action: &Action) -> Vec<String> {
                 );
             }
         }
-        // TODO: Implement TDS notify value action
+        // Action target already validated above
         ActionType::TDSSensorNotifyValueAction => {}
+        // Only available in calibration view
         ActionType::TDSSensorCalibrationAction => {}
+        // Only available in change node address view
         ActionType::AQLightSetNodeAddressAction => {}
-        ActionType::AQLightSetModeAction => {}
-        ActionType::AQLightSetDutyAction => {}
+        ActionType::AQLightSetModeAction => {
+            if action.aqlight_set_mode_action_mode.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("AQLightAction_Mode")
+                    )
+                    .to_string(),
+                );
+            }
+            if action.aqlight_action_led_group.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("AQLightAction_LedGroup")
+                    )
+                    .to_string(),
+                );
+            }
+        }
+        ActionType::AQLightSetDutyAction => {
+            if action.aqlight_action_led_group.is_none() {
+                errors.push(
+                    t!(
+                        "Validation_ErrorOptionMustBeSome",
+                        label = t!("AQLightAction_LedGroup")
+                    )
+                    .to_string(),
+                );
+            }
+        }
+        // Node address already validated above
         ActionType::AQLightNotifyInputRegistersAction => {}
     }
     errors

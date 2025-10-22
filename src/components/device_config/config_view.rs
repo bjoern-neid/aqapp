@@ -238,6 +238,7 @@ fn render_view(esp_id: String) -> Element {
                         TemperatureSensorsTable { selected_esp, current_config }
                         SimpleSensorsTable { selected_esp, current_config }
                         TdsSensorsTable { selected_esp, current_config }
+                        AQLightMastersTable { selected_esp, current_config }
                         DemultiplexersTable { selected_esp, current_config }
 
                         {
@@ -625,6 +626,108 @@ fn TdsSensorsTable(
                                     current_params.show.set(true);
                                 },
                                 "data-testid": "button-remove-tds-sensor",
+                                {t!("DeviceConfig_Remove")}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn AQLightMastersTable(
+    selected_esp: Signal<Option<Esp>>,
+    current_config: Signal<Option<Devices>>,
+) -> Element {
+    let router = router();
+    let mut saved_configs = get_device_configs_from_context();
+    let delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+
+    rsx! {
+        label { class: "input-label", {t!("DeviceConfig_AQLightMasters")} }
+
+        button {
+            class: "button primary-button button-small",
+            onclick: move |_| {
+                router
+                    .push(Route::EditAqlightMasterView {
+                        esp_id: selected_esp().unwrap().id,
+                        aqlight_master_id: ADD_DEVICE_PATH.to_string(),
+                    });
+            },
+            "data-testid": "button-add-aqlight-master",
+            {t!("DeviceConfig_AddDevice")}
+        }
+
+        ConfirmDialog { parameters: delete_dialog_params }
+        table { "data-testid": "table-aqlight-masters",
+            tr {
+                th { {t!("DeviceConfig_Name")} }
+                th { {t!("DeviceConfig_Id")} }
+                th { {t!("DeviceConfig_Actions")} }
+            }
+            for aqlight in current_config().unwrap().aqlight.into_iter() {
+                tr {
+                    td { class: "table-cell-text", "{aqlight.name}" }
+                    td { class: "table-cell-text", "{aqlight.id}" }
+                    td {
+                        div { class: "table-cell-content",
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::EditAqlightMasterView {
+                                            esp_id: selected_esp().unwrap().id,
+                                            aqlight_master_id: aqlight.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-edit-aqlight-master",
+                                {t!("DeviceConfig_Edit")}
+                            }
+                            button {
+                                class: "button button-small primary-button",
+                                onclick: move |_| {
+                                    router
+                                        .push(Route::AQLightNodes {
+                                            esp_id: selected_esp().unwrap().id,
+                                            aqlight_master_id: aqlight.id.to_string(),
+                                        });
+                                },
+                                "data-testid": "button-aqlight-master-node-config",
+                                {t!("DeviceConfig_AQLightNodes")}
+                            }
+                            button {
+                                class: "button button-small button-red",
+                                onclick: move |_| {
+                                    let delete = move |_| {
+                                        let config = current_config();
+                                        let aqlight_masters = current_config().map(|cfg| cfg.aqlight);
+                                        let master_index = aqlight_masters
+                                            .iter()
+                                            .flatten()
+                                            .position(|x| x.id == aqlight.id);
+                                        if let (Some(mut config), Some(index)) = (config, master_index) {
+                                            config.aqlight.remove(index);
+                                            save_device_config(
+                                                &selected_esp().unwrap().id,
+                                                &config,
+                                                &mut saved_configs,
+                                            );
+                                        }
+                                    };
+                                    let mut current_params = delete_dialog_params();
+                                    current_params
+                                        .text
+                                        .set(
+                                            t!("DeviceConfig_DeleteAqlightMasterPrompt", name = aqlight.name)
+                                                .to_string(),
+                                        );
+                                    current_params.on_confirm.set(EventHandler::new(delete));
+                                    current_params.show.set(true);
+                                },
+                                "data-testid": "button-remove-aqlight-master",
                                 {t!("DeviceConfig_Remove")}
                             }
                         }

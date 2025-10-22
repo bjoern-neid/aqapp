@@ -5,7 +5,9 @@ mod components;
 use crate::backend::persistency::global_signals::{
     init_info_banner_parameters, init_skip_config_compare,
 };
-use crate::backend::persistency::initialization::initialize_storage_loaded_signal;
+use crate::backend::persistency::initialization::{
+    initialize_storage_loaded_signal, set_storage_available,
+};
 use crate::backend::persistency::notifications::init_notification_targets_context;
 use crate::backend::persistency::routine::init_routines_context;
 use crate::config_compare::ConfigCompareView;
@@ -78,6 +80,28 @@ enum Route {
                 esp_id: String,
                 tds_sensor_id: String,
             },
+            #[route("/:esp_id/aqlight/:aqlight_master_id")]
+            EditAqlightMasterView {
+                esp_id: String,
+                aqlight_master_id: String,
+            },
+            #[route("/:esp_id/aqlight/:aqlight_master_id/nodes")]
+            AQLightNodes {
+                esp_id: String,
+                aqlight_master_id: String,
+            },
+            #[route("/:esp_id/aqlight/:aqlight_master_id/nodes/:node_name/change-address")]
+            AQLightChangeNodeAddressView {
+                esp_id: String,
+                aqlight_master_id: String,
+                node_name: String,
+            },
+            #[route("/:esp_id/aqlight/:aqlight_master_id/nodes/:node_name")]
+            EditAQLightNodeView {
+                esp_id: String,
+                aqlight_master_id: String,
+                node_name: String,
+            },
             #[route("/:esp_id/demultiplexer/:demultiplexer_id")]
             EditDemultiplexerView {
                 esp_id: String,
@@ -128,6 +152,11 @@ fn main() {
 fn App() -> Element {
     init_persistent_signals();
     init_global_signals();
+    // Set storage available in effect to avoid signal write while component is running
+    use_effect(move || {
+        dioxus::logger::tracing::info!("Inside start");
+        set_storage_available();
+    });
 
     rsx! {
         document::Stylesheet { href: CSS }
