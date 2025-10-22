@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import * as constants from './constants.js';
 
+const NO_PIN_SELECTED = "255";
+
 test('edit simplepump', async ({ page }) => {
     await page.addInitScript(({ constants }) => {
         localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
@@ -121,10 +123,11 @@ test('edit simple sensor', async ({ page }) => {
 test('edit TDS sensor', async ({ page }) => {
     await page.addInitScript(({ constants }) => {
         localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
-        localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_FOR_SINGLE_ESP);
+        localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_SINGLE_ESP);
     }, { constants: constants });
 
     await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    let ds18b20 = constants.DEVICE_CONFIG_SINGLE_ESP_JSON.ds18b20[0];
 
     // Add TDS sensor
     await page.getByTestId('button-add-tds-sensor').click();
@@ -135,8 +138,8 @@ test('edit TDS sensor', async ({ page }) => {
     await page.getByTestId('select-device-pin-num').selectOption('15');
     await page.getByTestId('select-tds-sensor-attenuation').selectOption('DB2_5');
     await page.getByTestId('select-tds-sensor-resolution').selectOption('R10');
-    await page.getByTestId('select-target-device').selectOption('1');
-    await page.getByTestId('select-ds18b20-node').selectOption('TempSensorNode1');
+    await page.getByTestId('select-target-device').selectOption(ds18b20.id);
+    await page.getByTestId('select-ds18b20-node').selectOption(ds18b20.nodes[0].name);
     await page.getByTestId('button-save-tds-sensor').click();
     await expect(page.getByTestId('table-tds-sensors')).toContainText('TDS_Sensor1');
 
@@ -147,8 +150,8 @@ test('edit TDS sensor', async ({ page }) => {
     await expect(page.getByTestId('select-device-pin-num')).toHaveValue('15');
     await expect(page.getByTestId('select-tds-sensor-attenuation')).toHaveValue('DB2_5');
     await expect(page.getByTestId('select-tds-sensor-resolution')).toHaveValue('R10');
-    await expect(page.getByTestId('select-target-device')).toHaveValue('1');
-    await expect(page.getByTestId('select-ds18b20-node')).toHaveValue('TempSensorNode1');
+    await expect(page.getByTestId('select-target-device')).toHaveValue(ds18b20.id);
+    await expect(page.getByTestId('select-ds18b20-node')).toHaveValue(ds18b20.nodes[0].name);
     await expect(page.getByTestId('checkbox-tds-sensor-use-static-temperature')).not.toBeChecked();
 
     // Static temperature setting
@@ -197,7 +200,7 @@ test('edit demultiplexer', async ({ page }) => {
     await page.getByTestId('button-edit-demultiplexer').click();
     await expect(page.getByTestId('input-device-id')).toHaveValue('0');
     await expect(page.getByTestId('input-device-name')).toHaveValue('Demux1');
-    await expect(page.getByTestId('select-demultiplexer-en-pin-num').first()).toHaveValue('255');
+    await expect(page.getByTestId('select-demultiplexer-en-pin-num').first()).toHaveValue(NO_PIN_SELECTED);
     await expect(page.getByTestId('select-demultiplexer-sig-pin-num')).toHaveValue('5');
     await expect(page.getByTestId('table-demultiplexer-select-pins')).not.toContainText('15');
     await expect(page.getByTestId('table-demultiplexer-select-pins')).toContainText('16');
@@ -319,7 +322,7 @@ test('edit AQLight', async ({ page }) => {
     await expect(page.getByTestId('input-device-name')).toHaveValue('AQLightMaster1');
     await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue('13');
     await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue('14');
-    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue('255');
+    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue(NO_PIN_SELECTED);
     await page.getByTestId('button-save-aqlight-master').click();
 
     // Add node
@@ -353,7 +356,7 @@ test('edit AQLight', async ({ page }) => {
 test('AQLight modbus consistency', async ({ page }) => {
     await page.addInitScript(({ constants }) => {
         localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
-        localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_FOR_SINGLE_ESP);
+        localStorage.setItem(constants.STORAGE_KEY_DEVICE_CONFIGS, constants.DEVICE_CONFIG_SINGLE_ESP);
     }, { constants: constants });
 
     await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
@@ -364,9 +367,10 @@ test('AQLight modbus consistency', async ({ page }) => {
     await page.getByTestId('input-device-name').fill('AQLightMaster2');
 
     // Assert second AQLight master re-uses modbus pin configuration of existing master
-    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue('13');
-    await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue('14');
-    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue('255');
+    let existing_aqlight = constants.DEVICE_CONFIG_SINGLE_ESP_JSON.aqlight[0];
+    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue(existing_aqlight.rx);
+    await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue(existing_aqlight.tx);
+    await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue(NO_PIN_SELECTED);
 
     // Modify modbus pin configuration
     await page.getByTestId('select-aqlight-master-tx-pin-num').selectOption('15');
@@ -375,7 +379,7 @@ test('AQLight modbus consistency', async ({ page }) => {
 
     // Assert previously existing AQLight master now also uses changed modbus pin configuration
     await page.getByRole('row', { name: 'AQLightMaster1 2 Edit Nodes' }).getByTestId('button-edit-aqlight-master').click();
-    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue('13');
+    await expect(page.getByTestId('select-aqlight-master-rx-pin-num')).toHaveValue(existing_aqlight.rx);
     await expect(page.getByTestId('select-aqlight-master-tx-pin-num')).toHaveValue('15');
     await expect(page.getByTestId('select-aqlight-master-rs-485-pin-num')).toHaveValue('16');
 });
