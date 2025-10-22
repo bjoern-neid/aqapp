@@ -180,6 +180,7 @@ fn render_view(esp_id: String) -> Element {
                             .set(EventHandler::new(load_notification_targets_from_esp));
                         current_params.show.set(true);
                     },
+                    "data-testid": "button-notification-targets-load-from-esp",
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
@@ -206,6 +207,7 @@ fn render_view(esp_id: String) -> Element {
                             .set(EventHandler::new(upload_notification_targets_to_esp));
                         current_params.show.set(true);
                     },
+                    "data-testid": "button-notification-targets-upload-to-esp",
                     {t!("NotificationTargets_UploadToEsp")}
                 }
             }

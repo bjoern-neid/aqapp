@@ -108,6 +108,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                         }
                     }
                 },
+                "data-testid": "button-json-editor-switch-to-gui-editor",
                 {t!("EditRoutine_SwitchToGraphicalEditor")}
             }
             ConfirmDialog { parameters: discard_dialog_params }
@@ -117,6 +118,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 onclick: move |_| {
                     discard_dialog_params().show.set(true);
                 },
+                "data-testid": "button-json-editor-discard",
                 {t!("EditRoutine_DiscardChanges")}
             }
         }

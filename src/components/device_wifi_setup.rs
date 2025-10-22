@@ -62,6 +62,7 @@ fn render_view(esp: Esp) -> Element {
                             }
                         });
                     },
+                    "data-testid": "button-wifi-setup-scan",
                     id: "connect-button",
                     "Scan"
                 }
@@ -106,6 +107,7 @@ fn render_view(esp: Esp) -> Element {
                             }
                         });
                     },
+                    "data-testid": "button-wifi-setup-connect",
                     class: "button primary-button",
                     "Connect to WiFi"
                 }

@@ -182,6 +182,7 @@ pub fn EventInput(
                     onclick: move |_| {
                         show_json_editor.set(true);
                     },
+                    "data-testid": "button-edit-event-edit-in-json-editor",
                     {t!("EditEvent_EditInJsonEditor")}
                 }
                 EventTypeSelect { event_type_signal: new_event_type }

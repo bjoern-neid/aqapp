@@ -84,7 +84,12 @@ pub fn ActionsView() -> Element {
                     }
                 }
 
-                button { onclick: run_action, class: "button start-button", "Run Action" }
+                button {
+                    onclick: run_action,
+                    class: "button start-button",
+                    "data-testid": "button-action-run",
+                    "Run Action"
+                }
             }
         }
     }

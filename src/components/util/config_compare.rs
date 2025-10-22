@@ -234,6 +234,7 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                     button {
                         class: "button primary-button",
                         onclick: go_to_config_view,
+                        "data-testid": "button-config-compare-go-to-config-view",
                         {
                             t! {
                                 "ConfigCompare_GoToConfigurationView"
@@ -241,7 +242,6 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                         }
                     }
                 }
-            
             }
         }
     }

@@ -158,6 +158,7 @@ fn render_view(esp_id: String) -> Element {
                         current_params.on_confirm.set(EventHandler::new(load_routines_from_esp));
                         current_params.show.set(true);
                     },
+                    "data-testid": "button-routines-load-from-esp",
                     {t!("Routines_LoadRoutinesFromEsp")}
                 }
 
@@ -171,6 +172,7 @@ fn render_view(esp_id: String) -> Element {
                         current_params.on_confirm.set(EventHandler::new(upload_routines_to_esp));
                         current_params.show.set(true);
                     },
+                    "data-testid": "button-routines-upload-to-esp",
                     {t!("Routines_UploadToESP")}
                 }
             }
