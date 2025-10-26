@@ -20,21 +20,18 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
 
-pub const DEFAULT_SERVER_TIMEOUT_SECONDS: u64 = 2;
+pub const DEFAULT_SERVER_TIMEOUT_SECONDS: Second = 2;
 
 /// A configuration for a persisted ESP.
-#[derive(Serialize, Deserialize, Clone, Debug, Validate)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Validate)]
 pub struct Esp {
     pub id: String,
     pub ip: Ipv4Addr,
     pub name: Option<String>,
-    #[serde(skip_serializing, skip_deserializing)]
-    // Use Option here to initialize on first access - serde can not create default value with given ip when deserializing
-    instance: Option<Arc<Mutex<AQServer>>>,
 }
 
 /// A builder used to create instances of [Esp].
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct EspBuilder {
     pub id: String,
     pub ip: Option<Ipv4Addr>,
@@ -59,13 +56,6 @@ impl EspStatus {
             EspStatus::Available => t!("Esp_StatusAvailable").to_string(),
             EspStatus::Unavailable => t!("Esp_StatusUnavailable").to_string(),
         }
-    }
-}
-
-impl PartialEq for Esp {
-    fn eq(&self, other: &Self) -> bool {
-        // Exclude instance since AQServer does not implement PartialEq
-        self.id == other.id && self.ip == other.ip && self.name == other.name
     }
 }
 
@@ -115,7 +105,6 @@ impl EspBuilder {
             id: self.id.clone(),
             ip: self.ip.unwrap_or(Ipv4Addr::new(127, 0, 0, 1)),
             name: self.name.clone(),
-            instance: None,
         }
     }
 }
