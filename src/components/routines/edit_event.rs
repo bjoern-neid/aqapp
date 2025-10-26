@@ -387,7 +387,7 @@ fn validate_event(event: &Event) -> Vec<String> {
     errors
 }
 
-/// Try to convert the given event to its a specific event type. If the conversion fails, the respective error is returned.
+/// Try to convert the given event to its specific event type. If the conversion fails, the respective error is returned.
 fn get_event_conversion_error(event: Event) -> Option<APIError> {
     match event.event_type {
         EventType::AndEvent => AndEvent::try_from(event).err(),

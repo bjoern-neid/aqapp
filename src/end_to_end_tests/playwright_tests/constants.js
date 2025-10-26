@@ -1,5 +1,5 @@
 export const SINGLE_ESP = '78da8dcac10d80200c05d0347114af4df8b68a0ce0dd840908b4b3716107466305ee8fce5411df20898120ac168dcb03e526b75d8e6aeeba8566a741c7977f2c74f41606'
-export const DEVICE_CONFIG_SINGLE_ESP = '78da258c4b0e82301445dfd3381413d7e0b409cf56912173351add4003b7ca804f4ad90f4be57767f7e4e4f029cd25b9c53a5522b156060994bd8a5185bee0ec248773869876afbe6a8568c8784fd3988f5f542dbc0dbdc70775d77889f830c3f53d9b0242dbd9dd44d9fb5efefee161bb80c95b12235bad1eba'
+export const DEVICE_CONFIG_SINGLE_ESP = '78da658d410e8230104567ac6e4cc0c433b86dc2088aac0c7b351ab800814149ac346dd97b148f6a8961e5f2bfbcff3f6eb29ad243146792288a65c229cb6a4f896ce21d6f5baab96d1340585c07a509e0936300002882a253fac905bf6c6fc833c475c94ab3a9dc60261ee26a84bf74e91b26105e9d2fcbc64e5504781f0508c47fd9bbb330bf9dbafbc39d2bebd84f8efff005c68a2e7e'
 
 export const STORAGE_KEY_ESPS = 'esps'
 export const STORAGE_KEY_DEVICE_CONFIGS = 'edited_device_configs'
@@ -21,7 +21,15 @@ export const DEVICE_CONFIG_SINGLE_ESP_JSON = {
       "suppress_notifications": false
     }
   ],
-  "simple_sensors": [],
+  "simple_sensors": [
+    {
+      "id": "3",
+      "name": "SimpleSensor1",
+      "pin_num": "13",
+      "preferred_notification_target_ids": [],
+      "suppress_notifications": false
+    }
+  ],
   "ds18b20": [
     {
       "id": "1",
@@ -38,7 +46,22 @@ export const DEVICE_CONFIG_SINGLE_ESP_JSON = {
       "suppress_notifications": false
     }
   ],
-  "tds_sensors": [],
+  "tds_sensors": [
+    {
+      "id": "4",
+      "name": "TdsSensor1",
+      "pin_num": "13",
+      "calibration_value": "1.0",
+      "attenuation": "DB11",
+      "calibration": "None",
+      "resolution": "R12",
+      "temperature_sensor_id": "1",
+      "temperature_sensor_node_name": "TempSensorNode1",
+      "static_temperature": null,
+      "preferred_notification_target_ids": [],
+      "suppress_notifications": false
+    }
+  ],
   "aqlight": [
     {
       "id": "2",
@@ -70,9 +93,9 @@ esps = SINGLE_ESP
 
 device_configs = DEVICE_CONFIG_SINGLE_ESP
 device_configs: {                                                                                                                                                                         
-  "9c178039-1103-4e7e-a614-d35e2f1ceff4": {                                                                                                                                                                                                     
-    "demultiplexers": [],                                                                                                                                                                                                                       
-    "simple_pumps": [                                                                                                                                                                                                                           
+  "9c178039-1103-4e7e-a614-d35e2f1ceff4": {
+    "demultiplexers": [],
+    "simple_pumps": [
       {
         "id": 0,
         "name": "Pump1",
@@ -83,7 +106,15 @@ device_configs: {
         "suppress_notifications": false
       }
     ],
-    "simple_sensors": [],
+    "simple_sensors": [
+      {
+        "id": 3,
+        "name": "SimpleSensor1",
+        "pin_num": 13,
+        "preferred_notification_target_ids": [],
+        "suppress_notifications": false
+      }
+    ],
     "ds18b20": [
       {
         "id": 1,
@@ -100,7 +131,22 @@ device_configs: {
         "suppress_notifications": false
       }
     ],
-    "tds_sensors": [],
+    "tds_sensors": [
+      {
+        "id": 4,
+        "name": "TdsSensor1",
+        "pin_num": 13,
+        "calibration_value": 1.0,
+        "attenuation": "DB11",
+        "calibration": "None",
+        "resolution": "R12",
+        "temperature_sensor_id": 1,
+        "temperature_sensor_node_name": "TempSensorNode1",
+        "static_temperature": null,
+        "preferred_notification_target_ids": [],
+        "suppress_notifications": false
+      }
+    ],
     "aqlight": [
       {
         "id": 2,

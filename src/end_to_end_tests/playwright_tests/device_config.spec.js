@@ -282,7 +282,7 @@ test('demultiplexer pin numbers validation', async ({ page }) => {
     await page.getByTestId('input-device-name').click();
     await page.getByTestId('input-device-name').fill('Demultiplexer1');
     await page.getByTestId('button-demultiplexer-save').click();
-    // Two error messages for signal pin and select pin numbers and 
+    // Two error messages for signal pin and select pin numbers 
     const errorMessages = page.getByTestId('message-error');
     await expect(errorMessages.nth(0)).toBeVisible();
     await expect(errorMessages.nth(1)).toBeVisible();
