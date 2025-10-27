@@ -3,7 +3,10 @@
 use crate::backend::communication::connection::{connect_wifi, scan_wifi};
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
 use crate::backend::persistency::initialization::is_storage_loaded;
-use crate::components::error_handling::{render_error_view, render_load_screen};
+use crate::components::error_handling::{
+    render_error_view, render_load_screen, render_loading_indicator, render_request_result,
+};
+use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -30,86 +33,99 @@ pub fn DeviceWifiSetupView(id: String) -> Element {
 fn render_view(esp: Esp) -> Element {
     let esps_signal = get_esps_from_context();
     dioxus::logger::tracing::info!("Device wifi setup module");
-    let mut response = use_signal(|| "Click to start a request".to_string());
+    let mut request_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
+    let mut is_scanning = use_signal(|| false);
     let esp_id = use_signal(|| esp.id);
 
     // Pw input
-    let mut wifi_input = use_signal(|| "".to_string());
-    let wifi_input_clone = wifi_input.clone();
+    let mut password: Signal<Option<String>> = use_signal(|| None);
+    let password_input_params = ValidatedTextInputParameters::new(
+        t!("DeviceWifiSetup_EnterPassword").to_string(),
+        password,
+    )
+    .data_testid("input-wifi-setup-password")
+    .required(false)
+    .clone();
 
     // SSID list
-    let mut ssid_list = use_signal(|| Vec::<String>::new());
-    let mut selected_ssid = use_signal(|| "".to_string());
+    let mut ssid_list = use_signal(Vec::<String>::new);
+    let mut selected_ssid = use_signal(|| None);
+    let ssid_input_params =
+        ValidatedTextInputParameters::new(t!("DeviceWifiSetup_SSID").to_string(), selected_ssid)
+            .data_testid("input-wifi-setup-ssid")
+            .clone();
 
+    let upload_wifi_config = move |_| {
+        spawn(async move {
+            match connect_wifi(password(), selected_ssid().unwrap(), &esp_id(), esps_signal).await {
+                Ok(_) => tracing::info!("Wifi Connection is Ok"),
+                Err(_err_msg) => tracing::info!("Wifi Connection failed"),
+            }
+        });
+    };
     rsx! {
         div { class: "view-container",
-            div { class: "view-content form-content",
+            form {
+                class: "view-content form-content",
+                onsubmit: upload_wifi_config,
                 label { class: "view-heading-label", {t!("DeviceWifiSetup_WifiSetup")} }
                 button {
                     class: "button primary-button",
+                    r#type: "button",
                     onclick: move |_| {
                         ssid_list.set(Vec::new());
+                        request_result.set(None);
+                        is_scanning.set(true);
                         spawn(async move {
-                            response.set(t!("DeviceWifiSetup_ScanningForNetworks").to_string());
-                            match scan_wifi(&esp_id(), esps_signal).await {
-                                Ok(ssids) => {
-                                    ssid_list.set(ssids);
-                                    response.set("WiFi scan completed.".to_string());
-                                }
-                                Err(err_msg) => {
-                                    response.set(format!("Scan failed: {}", err_msg));
-                                }
-                            }
+                            let scan_result = scan_wifi(&esp_id(), esps_signal).await;
+                            let scan_result_message = scan_result
+                                .clone()
+                                .map(|_| t!("DeviceWifiSetup_ScanCompleted").to_string());
+                            request_result.set(Some(scan_result_message));
+                            ssid_list.set(scan_result.unwrap_or_default());
+                            is_scanning.set(false);
                         });
                     },
                     "data-testid": "button-wifi-setup-scan",
                     id: "connect-button",
-                    "Scan"
+                    {t!("DeviceWifiSetup_Scan")}
                 }
 
-                if !response().is_empty() {
-                    div { {response()} }
+                {
+                    render_loading_indicator(
+                        is_scanning(),
+                        t!("DeviceWifiSetup_ScanningForNetworks").as_ref(),
+                    )
                 }
+                {render_request_result(request_result)}
 
                 // Dropdown-Menu  SSIDs
-                label { class: "input-label", "Available WiFi Networks:" }
+                label { class: "input-label", {t!("DeviceWifiSetup_AvailableNetworks")} }
 
                 select {
-                    class: "select",
                     onchange: move |event| {
-                        selected_ssid.set(event.value());
+                        let ssid = event.value();
+                        if ssid == *"default" {
+                            selected_ssid.set(None);
+                        } else {
+                            selected_ssid.set(Some(ssid));
+                        }
                     },
-                    option { value: "", "-- Select SSID --" }
+                    option { key: "default", value: "default", {t!("DeviceWifiSetup_SelectSsid")} }
                     {ssid_list.read().iter().map(|ssid| rsx! {
                         option { key: "{ssid}", value: "{ssid}", "{ssid}" }
                     })}
                 }
                 // Neues Feld: WiFi Input
-                label { class: "input-label", "Enter WiFi Password:" }
-                input {
-                    r#type: "text",
-                    id: "user-input",
-                    name: "wifi-info",
-                    placeholder: "Password",
-                    value: "{wifi_input}",
-                    oninput: move |event| { wifi_input.set(event.value()) },
-                }
+                ValidatedTextInput { parameters: ssid_input_params }
+                ValidatedTextInput { parameters: password_input_params }
 
                 // Neuer Button: Connect to WiFi
                 button {
-                    onclick: move |_| {
-                        let password = wifi_input_clone();
-                        let ssid = selected_ssid();
-                        spawn(async move {
-                            match connect_wifi(password, ssid, &esp_id(), esps_signal).await {
-                                Ok(_) => tracing::info!("Wifi Connection is Ok"),
-                                Err(err_msg) => tracing::info!("Wifi Connection failed"),
-                            }
-                        });
-                    },
+                    r#type: "submit",
                     "data-testid": "button-wifi-setup-connect",
                     class: "button primary-button",
-                    "Connect to WiFi"
+                    {t!("DeviceWifiSetup_ConnectToWifi")}
                 }
             }
         }

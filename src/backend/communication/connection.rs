@@ -63,7 +63,7 @@ fn create_wifi_scan_error(error: &APIError) -> Result<Vec<String>, String> {
 }
 
 pub async fn connect_wifi(
-    password: String,
+    password: Option<String>,
     ssid: String,
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
@@ -93,7 +93,7 @@ pub async fn connect_wifi(
         ssid: Some(ssid.to_string()),
         bssid: None,
         auth_method: None,
-        password: Some(password.to_string()),
+        password,
         channel: None,
     };
     let wifi_config = WifiConfiguration {
