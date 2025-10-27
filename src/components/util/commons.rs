@@ -86,6 +86,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
             oninput: move |event| {
                 json_string.set(event.value());
             },
+            "data-testid": "input-json-editor-json",
             {json_string()}
         }
         div { class: "horizontal-container",
