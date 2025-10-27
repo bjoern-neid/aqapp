@@ -86,7 +86,13 @@ pub fn NavBar() -> Element {
                     "<"
                 }
 
-                Link { class: "navbar-item", to: Route::MenuView, id: "home", "〽️" }
+                button {
+                    class: "button primary-button navbar-item",
+                    onclick: move |_| {
+                        router.push(Route::MenuView);
+                    },
+                    {t!("Navbar_Home")}
+                }
             }
         }
         if navbar_expanded() {
