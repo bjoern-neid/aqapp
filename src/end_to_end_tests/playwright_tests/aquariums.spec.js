@@ -42,7 +42,7 @@ test('add aquarium', async ({ page }) => {
 test('esp mapping', async ({ page }) => {
     await page.addInitScript(({ constants }) => {
         localStorage.setItem(constants.STORAGE_KEY_ESPS, constants.SINGLE_ESP);
-        localStorage.setItem(constants.STORAGE_KEY_AQUARIUMS, constants.AQUARIUMS_FOR_SINGLE_ESP);
+        localStorage.setItem(constants.STORAGE_KEY_AQUARIUMS, constants.AQUARIUMS_SINGLE_ESP);
     }, { constants: constants });
 
     await page.goto('http://127.0.0.1:8080/aquariums');

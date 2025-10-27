@@ -251,6 +251,7 @@ fn render_device_discovery(
     rsx! {
         label { class: "input-label", {t!("EditDevice_FoundDevices")} }
         select {
+            "data-testid": "select-edit-device-discovered-esps",
             onchange: move |event| {
                 let selected_ip = event.value();
                 if selected_ip != "default" {
@@ -305,6 +306,7 @@ fn render_device_discovery(
                     searching.set(false);
                 });
             },
+            "data-testid": "button-esp-search-esps",
             {t!("EditDevice_SearchForDevices")}
         }
     }

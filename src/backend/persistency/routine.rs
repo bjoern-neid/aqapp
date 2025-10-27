@@ -58,6 +58,7 @@ pub fn save_routines(
 ) {
     let mut all_routines = signal();
     all_routines.insert(esp_id.to_string(), routines.clone());
+    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&all_routines).unwrap());
     signal.set(all_routines);
 }
 

@@ -70,6 +70,7 @@ pub fn NavBar() -> Element {
                     onclick: move |_| {
                         toggle_expand_menu();
                     },
+                    "data-testid": "button-navbar-toggle-expand-menu",
                 }
 
                 h1 { class: "navbar-item", "AQapp" }
@@ -81,6 +82,7 @@ pub fn NavBar() -> Element {
                             router.go_back();
                         }
                     },
+                    "data-testid": "button-navbar-back",
                     "<"
                 }
 
@@ -98,27 +100,44 @@ pub fn NavBar() -> Element {
                     onclick: move |_| {
                         toggle_expand_menu();
                     },
+                    "data-testid": "button-expand-menu-toggle-expand-menu",
                 }
             }
-            button { onclick: home, class: "button menu-button navbar-item", {t!("Navbar_Home")} }
-            button { onclick: devices, class: "button menu-button navbar-item",
+            button {
+                onclick: home,
+                class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-home",
+                {t!("Navbar_Home")}
+            }
+            button {
+                onclick: devices,
+                class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-esps",
                 {t!("Navbar_MyDevices")}
             }
             button {
                 onclick: device_config,
                 class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-device-config",
                 {t!("Navbar_DeviceConfig")}
             }
             button {
                 onclick: config_compare,
                 class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-config-compare",
                 {t!("Navbar_ConfigCompare")}
             }
-            button { onclick: loadCfg, class: "button menu-button navbar-item",
+            button {
+                onclick: loadCfg,
+                class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-load-config",
                 {t!("Navbar_LoadConfigFile")}
             }
             button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")} }
-            button { onclick: aquariums, class: "button menu-button navbar-item",
+            button {
+                onclick: aquariums,
+                class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-aquariums",
                 {t!("Navbar_Aquariums")}
             }
         }
@@ -151,6 +170,7 @@ pub fn InfoBanner() -> Element {
                             hide_info_banner();
                             router.push(navigation_target.clone());
                         },
+                        "data-testid": "button-info-banner-go-to-navigation-target",
                         title: navigate_button_text,
                     }
                 }
@@ -160,6 +180,7 @@ pub fn InfoBanner() -> Element {
                     onclick: move |_| {
                         hide_info_banner();
                     },
+                    "data-testid": "button-info-banner-close",
                 }
             }
         }

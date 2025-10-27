@@ -19,13 +19,16 @@
 6. Observe the IP address and name fields being filled automatically
 7. Click "Save"
 8. Observe being redirected to the WiFi setup view
-9. Go back to the "My devices" view
-10. Observe the ESP being shown in the table
-11. Click "Check availability"
-12. Observe the newly added ESP being shown as available
-13. Power off the ESP
-14. Check availability again
-15. Observe the ESP being shown as unavailable
+9. Scan for available WiFi networks
+10. Select the desired network the ESP shall connect to
+11. Enter the network's password
+12. Go back to the "My devices" view
+13. Observe the ESP being shown in the table
+14. Click "Check availability"
+15. Observe the newly added ESP being shown as available
+16. Power off the ESP
+17. Check availability again
+18. Observe the ESP being shown as unavailable
 
 ### Connect device error handling
 1. Open the "Connect to new device" view

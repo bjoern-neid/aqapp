@@ -220,6 +220,7 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                                 show_json_editor.set(true);
                             }
                         },
+                        "data-testid": "button-edit-routine-edit-routine-in-json-editor",
                         {t!("EditRoutine_SwitchToJsonEditor")}
                     }
 

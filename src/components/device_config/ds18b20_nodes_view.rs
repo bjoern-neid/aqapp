@@ -204,6 +204,7 @@ fn render_view(esp_id: String, ds18b20_master: DS18B20Master) -> Element {
                         class: "button primary-button",
                         r#type: "button",
                         onclick: search_nodes,
+                        "data-testid": "button-ds18b20-nodes-search-nodes",
                         {t!("Ds18b20View_SearchNodes")}
                     }
                 }

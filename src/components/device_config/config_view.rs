@@ -221,6 +221,7 @@ fn render_view(esp_id: String) -> Element {
                                 current_params.on_confirm.set(EventHandler::new(load_config_from_esp));
                                 current_params.show.set(true);
                             },
+                            "data-testid": "button-edit-device-load-config-from-esp",
                             {t!("DeviceConfig_LoadConfigFromEsp")}
                         }
                         {render_loading_indicator(is_loading(), t!("ErrorHandling_MsgLoading").as_ref())}
@@ -256,6 +257,7 @@ fn render_view(esp_id: String) -> Element {
                                 current_params.on_confirm.set(EventHandler::new(upload_config_to_esp));
                                 current_params.show.set(true);
                             },
+                            "data-testid": "button-edit-device-upload-config-to-esp",
                             {t!("DeviceConfig_UploadToESP")}
                         }
                     }

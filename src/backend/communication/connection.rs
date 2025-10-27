@@ -8,6 +8,7 @@ use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
 use aqlib::schemas::wifi::wifi_configuration::WifiConfiguration;
 use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
+use aqlib::units::Second;
 use aqlib::*;
 use dioxus::logger::tracing;
 use dioxus::signals::Signal;
@@ -19,7 +20,7 @@ use std::time::Duration;
 // Use tokio_with_wasm instead of tokio on WASM target
 use tokio_with_wasm::alias as tokio;
 
-const SCAN_WIFI_TIMEOUT_SECONDS: u64 = 30;
+const SCAN_WIFI_TIMEOUT_SECONDS: Second = 30;
 const WIFI_SCAN_POST_GET_WAIT_TIME_SECONDS: u64 = 3;
 
 pub async fn scan_wifi(
@@ -32,7 +33,6 @@ pub async fn scan_wifi(
     // WiFi scan takes longer than default timeout
     let aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
 
-    let mut result = Ok(Vec::new());
     if let Err(err) = aq_server.post_wifi_scan().await {
         return create_wifi_scan_error(&err);
     }
@@ -47,15 +47,14 @@ pub async fn scan_wifi(
                 .collect();
 
             dioxus::logger::tracing::info!("Scan successful");
-            result = Ok(ssids);
+            return Ok(ssids);
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
             dioxus::logger::tracing::info!("Connection failed {e}");
-            result = create_wifi_scan_error(&e);
+            return create_wifi_scan_error(&e);
         }
     }
-    result
 }
 
 fn create_wifi_scan_error(error: &APIError) -> Result<Vec<String>, String> {
@@ -118,7 +117,7 @@ pub async fn connect_wifi(
 
 /// Checks if the [Esp] with the given id can be reached in the network and return the corresponding [EspStatus].
 pub async fn get_esp_status(esp_ip: &Ipv4Addr) -> EspStatus {
-    let aq_server = AQServer::new(*esp_ip, 2);
+    let aq_server = AQServer::new(*esp_ip, DEFAULT_SERVER_TIMEOUT_SECONDS);
     match aq_server.post_server_hello().await {
         Ok(()) => EspStatus::Available,
         Err(_e) => EspStatus::Unavailable,

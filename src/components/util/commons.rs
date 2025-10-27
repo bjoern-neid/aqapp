@@ -86,6 +86,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
             oninput: move |event| {
                 json_string.set(event.value());
             },
+            "data-testid": "input-json-editor-json",
             {json_string()}
         }
         div { class: "horizontal-container",
@@ -108,6 +109,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                         }
                     }
                 },
+                "data-testid": "button-json-editor-switch-to-gui-editor",
                 {t!("EditRoutine_SwitchToGraphicalEditor")}
             }
             ConfirmDialog { parameters: discard_dialog_params }
@@ -117,6 +119,7 @@ pub fn JsonEditor<T: Serialize + for<'a> Deserialize<'a> + PartialEq + 'static>(
                 onclick: move |_| {
                     discard_dialog_params().show.set(true);
                 },
+                "data-testid": "button-json-editor-discard",
                 {t!("EditRoutine_DiscardChanges")}
             }
         }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import * as constants from './constants.js';
-import * as secrets from './secrets.js';
+import * as local_constants from './local_constants.js';
 
 // The tests require an internet connection on the test machine in order to access the Telegram API
 
@@ -19,17 +19,17 @@ test('edit telegram notification target', async ({ page }) => {
     await page.getByTestId('input-telegram-target-id').click();
     await page.getByTestId('input-telegram-target-id').fill('1');
     await page.getByTestId('input-telegram-target-bot-token').click();
-    await page.getByTestId('input-telegram-target-bot-token').fill(secrets.TELEGRAM_TEST_BOT_TOKEN);
+    await page.getByTestId('input-telegram-target-bot-token').fill(local_constants.TELEGRAM_TEST_BOT_TOKEN);
     await page.getByTestId('input-telegram-target-chat-id').click();
-    await page.getByTestId('input-telegram-target-chat-id').fill(secrets.TELEGRAM_TEST_CHAT_ID);
+    await page.getByTestId('input-telegram-target-chat-id').fill(local_constants.TELEGRAM_TEST_CHAT_ID);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('table-telegram-targets')).toContainText('1');
 
     // Assert telegram target has expected values
     await page.getByTestId('button-edit-telegram-target').click();
     await expect(page.getByTestId('input-telegram-target-id')).toHaveValue('1');
-    await expect(page.getByTestId('input-telegram-target-bot-token')).toHaveValue(secrets.TELEGRAM_TEST_BOT_TOKEN);
-    await expect(page.getByTestId('input-telegram-target-chat-id')).toHaveValue(secrets.TELEGRAM_TEST_CHAT_ID);
+    await expect(page.getByTestId('input-telegram-target-bot-token')).toHaveValue(local_constants.TELEGRAM_TEST_BOT_TOKEN);
+    await expect(page.getByTestId('input-telegram-target-chat-id')).toHaveValue(local_constants.TELEGRAM_TEST_CHAT_ID);
     await page.getByTestId('button-telegram-target-save').click();
 
     // Assert delete telegram target works
@@ -50,9 +50,9 @@ test('telegram notification target validation', async ({ page }) => {
     await page.getByTestId('input-telegram-target-id').click();
     await page.getByTestId('input-telegram-target-id').fill('0');
     await page.getByTestId('input-telegram-target-bot-token').click();
-    await page.getByTestId('input-telegram-target-bot-token').fill(secrets.TELEGRAM_TEST_BOT_TOKEN);
+    await page.getByTestId('input-telegram-target-bot-token').fill(local_constants.TELEGRAM_TEST_BOT_TOKEN);
     await page.getByTestId('input-telegram-target-chat-id').click();
-    await page.getByTestId('input-telegram-target-chat-id').fill(secrets.TELEGRAM_TEST_CHAT_ID);
+    await page.getByTestId('input-telegram-target-chat-id').fill(local_constants.TELEGRAM_TEST_CHAT_ID);
     await page.getByTestId('button-telegram-target-save').click();
     await expect(page.getByTestId('message-error')).toBeVisible();
 
@@ -66,7 +66,7 @@ test('telegram notification target validation', async ({ page }) => {
 
     // Invalid chat id
     await page.getByTestId('input-telegram-target-bot-token').click();
-    await page.getByTestId('input-telegram-target-bot-token').fill(secrets.TELEGRAM_TEST_BOT_TOKEN);
+    await page.getByTestId('input-telegram-target-bot-token').fill(local_constants.TELEGRAM_TEST_BOT_TOKEN);
     await page.getByTestId('input-telegram-target-chat-id').click();
     await page.getByTestId('input-telegram-target-chat-id').fill('invalid-chat-id');
     await page.getByTestId('button-telegram-target-save').click();

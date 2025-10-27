@@ -62,7 +62,12 @@ pub fn LoadConfig() -> Element {
                     },
 
                 }
-                button { onclick: loadCfg, class: "button primary-button", "Upload Config" }
+                button {
+                    onclick: loadCfg,
+                    class: "button primary-button",
+                    "data-testid": "button-load-config-upload",
+                    "Upload Config"
+                }
             }
         }
     }

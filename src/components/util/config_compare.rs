@@ -216,7 +216,9 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                 {render_loading_indicator(is_loading(), t!("ConfigCompare_Loading").as_ref())}
                 {render_error(error())}
                 if let Some(current_diff) = diff.read().as_ref() {
-                    span { class: "text-diff-container",
+                    span {
+                        class: "text-diff-container",
+                        "data-testid": "text-config-compare-diff",
                         for change in current_diff.diffs.iter().to_owned() {
                             match change {
                                 Difference::Same(text) => rsx! {
@@ -234,6 +236,7 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                     button {
                         class: "button primary-button",
                         onclick: go_to_config_view,
+                        "data-testid": "button-config-compare-go-to-config-view",
                         {
                             t! {
                                 "ConfigCompare_GoToConfigurationView"
@@ -241,7 +244,6 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
                         }
                     }
                 }
-            
             }
         }
     }
@@ -262,7 +264,11 @@ fn ConfigTypeSelect(selected_type: Signal<Option<ConfigurationType>>) -> Element
                 let config_type = ConfigurationType::from_str(&selected).ok();
                 selected_type.set(config_type);
             },
-            option { value: "default", {t!("ConfigCompare_SelectConfigurationType")} }
+            option {
+                value: "default",
+                "data-testid": "option-configuration-type-none",
+                {t!("ConfigCompare_SelectConfigurationType")}
+            }
             {
                 ConfigurationType::iter()
                     .map(|config_type| {
@@ -273,6 +279,7 @@ fn ConfigTypeSelect(selected_type: Signal<Option<ConfigurationType>>) -> Element
                                 key: "{type_id}",
                                 value: "{type_id}",
                                 initial_selected: "{initially_selected_id == *type_id}",
+                                "data-testid": "option-configuration-type-".to_string() + &type_id,
                                 "{type_label}"
                             }
                         }
