@@ -37,6 +37,7 @@ fn render_view(esp: Esp) -> Element {
     dioxus::logger::tracing::info!("Device wifi setup module");
     let mut request_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_scanning = use_signal(|| false);
+    let mut is_loading = use_signal(|| false);
     let esp_id = use_signal(|| esp.id);
 
     // Pw input
@@ -66,8 +67,10 @@ fn render_view(esp: Esp) -> Element {
             .data_testid("input-wifi-setup-ap-password")
             .clone();
     let upload_wifi_config = move |_| {
+        is_loading.set(true);
+        request_result.set(None);
         spawn(async move {
-            match connect_wifi(
+            let connect_result = connect_wifi(
                 password(),
                 selected_ssid().unwrap(),
                 ap_ssid().unwrap(),
@@ -76,10 +79,9 @@ fn render_view(esp: Esp) -> Element {
                 esps_signal,
             )
             .await
-            {
-                Ok(_) => tracing::info!("Wifi Connection is Ok"),
-                Err(_err_msg) => tracing::info!("Wifi Connection failed"),
-            }
+            .map(|_| t!("DeviceWifiSetup_ConnectionSuccessful").to_string());
+            request_result.set(Some(connect_result));
+            is_loading.set(false);
         });
     };
     rsx! {
@@ -95,6 +97,7 @@ fn render_view(esp: Esp) -> Element {
                         t!("DeviceWifiSetup_ScanningForNetworks").as_ref(),
                     )
                 }
+                {render_loading_indicator(is_loading(), t!("DeviceWifiSetup_Loading").as_ref())}
                 {render_request_result(request_result)}
 
                 label { class: "input-label", {t!("DeviceWifiSetup_ConnectEspToHomeNetwork")} }
@@ -133,7 +136,7 @@ fn render_view(esp: Esp) -> Element {
                                 selected_ssid.set(Some(ssid));
                             }
                         },
-                        option { key: "default", value: "default", {t!("DeviceWifiSetup_SelectSsid")} }
+                        option { value: "default", {t!("DeviceWifiSetup_SelectSsid")} }
                         {ssid_list.read().iter().map(|ssid| rsx! {
                             option { key: "{ssid}", value: "{ssid}", "{ssid}" }
                         })}
