@@ -11,6 +11,8 @@ use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
+const AP_SSID_DEFAULT: &str = "AQServ-default";
+
 /// Renders a view containing input fields to edit the WiFi configuration of an [Esp].
 #[component]
 pub fn DeviceWifiSetupView(id: String) -> Element {
@@ -38,14 +40,12 @@ fn render_view(esp: Esp) -> Element {
     let esp_id = use_signal(|| esp.id);
 
     // Pw input
-    let mut password: Signal<Option<String>> = use_signal(|| None);
-    let password_input_params = ValidatedTextInputParameters::new(
-        t!("DeviceWifiSetup_EnterPassword").to_string(),
-        password,
-    )
-    .data_testid("input-wifi-setup-password")
-    .required(false)
-    .clone();
+    let password: Signal<Option<String>> = use_signal(|| None);
+    let password_input_params =
+        ValidatedTextInputParameters::new(t!("DeviceWifiSetup_Password").to_string(), password)
+            .data_testid("input-wifi-setup-password")
+            .required(false)
+            .clone();
 
     // SSID list
     let mut ssid_list = use_signal(Vec::<String>::new);
@@ -55,9 +55,28 @@ fn render_view(esp: Esp) -> Element {
             .data_testid("input-wifi-setup-ssid")
             .clone();
 
+    let ap_ssid: Signal<Option<String>> = use_signal(|| Some(AP_SSID_DEFAULT.to_string()));
+    let ap_ssid_input_params =
+        ValidatedTextInputParameters::new(t!("DeviceWifiSetup_SSID").to_string(), ap_ssid)
+            .data_testid("input-wifi-setup-ap-ssid")
+            .clone();
+    let ap_password: Signal<Option<String>> = use_signal(|| None);
+    let ap_password_input_params =
+        ValidatedTextInputParameters::new(t!("DeviceWifiSetup_Password").to_string(), ap_password)
+            .data_testid("input-wifi-setup-ap-password")
+            .clone();
     let upload_wifi_config = move |_| {
         spawn(async move {
-            match connect_wifi(password(), selected_ssid().unwrap(), &esp_id(), esps_signal).await {
+            match connect_wifi(
+                password(),
+                selected_ssid().unwrap(),
+                ap_ssid().unwrap(),
+                ap_password().unwrap(),
+                &esp_id(),
+                esps_signal,
+            )
+            .await
+            {
                 Ok(_) => tracing::info!("Wifi Connection is Ok"),
                 Err(_err_msg) => tracing::info!("Wifi Connection failed"),
             }
@@ -69,27 +88,6 @@ fn render_view(esp: Esp) -> Element {
                 class: "view-content form-content",
                 onsubmit: upload_wifi_config,
                 label { class: "view-heading-label", {t!("DeviceWifiSetup_WifiSetup")} }
-                button {
-                    class: "button primary-button",
-                    r#type: "button",
-                    onclick: move |_| {
-                        ssid_list.set(Vec::new());
-                        request_result.set(None);
-                        is_scanning.set(true);
-                        spawn(async move {
-                            let scan_result = scan_wifi(&esp_id(), esps_signal).await;
-                            let scan_result_message = scan_result
-                                .clone()
-                                .map(|_| t!("DeviceWifiSetup_ScanCompleted").to_string());
-                            request_result.set(Some(scan_result_message));
-                            ssid_list.set(scan_result.unwrap_or_default());
-                            is_scanning.set(false);
-                        });
-                    },
-                    "data-testid": "button-wifi-setup-scan",
-                    id: "connect-button",
-                    {t!("DeviceWifiSetup_Scan")}
-                }
 
                 {
                     render_loading_indicator(
@@ -99,26 +97,56 @@ fn render_view(esp: Esp) -> Element {
                 }
                 {render_request_result(request_result)}
 
-                // Dropdown-Menu  SSIDs
-                label { class: "input-label", {t!("DeviceWifiSetup_AvailableNetworks")} }
+                label { class: "input-label", {t!("DeviceWifiSetup_ConnectEspToHomeNetwork")} }
+                div { class: "bordered-container bordered-container-primary",
+                    button {
+                        class: "button primary-button",
+                        r#type: "button",
+                        onclick: move |_| {
+                            ssid_list.set(Vec::new());
+                            request_result.set(None);
+                            is_scanning.set(true);
+                            spawn(async move {
+                                let scan_result = scan_wifi(&esp_id(), esps_signal).await;
+                                let scan_result_message = scan_result
+                                    .clone()
+                                    .map(|_| t!("DeviceWifiSetup_ScanCompleted").to_string());
+                                request_result.set(Some(scan_result_message));
+                                ssid_list.set(scan_result.unwrap_or_default());
+                                is_scanning.set(false);
+                            });
+                        },
+                        "data-testid": "button-wifi-setup-scan",
+                        id: "connect-button",
+                        {t!("DeviceWifiSetup_Scan")}
+                    }
 
-                select {
-                    onchange: move |event| {
-                        let ssid = event.value();
-                        if ssid == *"default" {
-                            selected_ssid.set(None);
-                        } else {
-                            selected_ssid.set(Some(ssid));
-                        }
-                    },
-                    option { key: "default", value: "default", {t!("DeviceWifiSetup_SelectSsid")} }
-                    {ssid_list.read().iter().map(|ssid| rsx! {
-                        option { key: "{ssid}", value: "{ssid}", "{ssid}" }
-                    })}
+                    // Dropdown-Menu  SSIDs
+                    label { class: "input-label", {t!("DeviceWifiSetup_AvailableNetworks")} }
+
+                    select {
+                        onchange: move |event| {
+                            let ssid = event.value();
+                            if ssid == *"default" {
+                                selected_ssid.set(None);
+                            } else {
+                                selected_ssid.set(Some(ssid));
+                            }
+                        },
+                        option { key: "default", value: "default", {t!("DeviceWifiSetup_SelectSsid")} }
+                        {ssid_list.read().iter().map(|ssid| rsx! {
+                            option { key: "{ssid}", value: "{ssid}", "{ssid}" }
+                        })}
+                    }
+                    // Neues Feld: WiFi Input
+                    ValidatedTextInput { parameters: ssid_input_params }
+                    ValidatedTextInput { parameters: password_input_params }
                 }
-                // Neues Feld: WiFi Input
-                ValidatedTextInput { parameters: ssid_input_params }
-                ValidatedTextInput { parameters: password_input_params }
+                label { class: "input-label", {t!("DeviceWifiSetup_NetworkCreatedByEsp")} }
+                div { class: "bordered-container bordered-container-primary",
+                    ValidatedTextInput { parameters: ap_ssid_input_params }
+                    ValidatedTextInput { parameters: ap_password_input_params }
+                }
 
                 // Neuer Button: Connect to WiFi
                 button {

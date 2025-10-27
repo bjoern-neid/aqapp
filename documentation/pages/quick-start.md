@@ -15,7 +15,11 @@ If using the web version of the app, manually enter the known IP address of the 
 6. Check if the ESP with the given IP can be reached
 7. Upon saving the ESP you will be redirected to the WiFi setup
 8. Scan for available networks and select your home network from the list
-9. Enter the WiFi password and connect the ESP to the network
+9. Enter the WiFi password
+10. Set a strong password for the WiFi network created by the ESP.
+The ESP creates this network in addition to connecting to your home network to allow configuring it if it can no longer reach the home network.
+Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network WiFi password.
+11. Save the WiFi settings
 
 ## Configuring a Pump Connected to the ESP
 

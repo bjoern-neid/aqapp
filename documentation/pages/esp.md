@@ -20,7 +20,11 @@ If using the web version of the app, manually enter the known IP address of the 
 7. [Optional] Select an aquarium to assign the ESP to
 8. Upon saving the ESP you will be redirected to the WiFi setup
 9. Scan for available networks and select your home network from the list
-10. Enter the WiFi password and connect the ESP to the network
+10. Enter the WiFi password
+11. Set a strong password for the WiFi network created by the ESP. Changing its SSID is optional.
+The ESP creates this network in addition to connecting to your home network to allow configuring it if it can no longer reach the home network.
+Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network WiFi password.
+12. Save the WiFi configuration
 
 ## Adapting WiFi Configuration
 
@@ -31,7 +35,9 @@ If you want to connect the ESP to a different network later, follow the steps be
 2. Navigate to `my devices` in the app
 3. Find the respective ESP and click `WiFi setup`
 4. Scan for available networks
-5. Select the desired network, enter its password and connect to it
+5. Select the desired network and enter its password
+6. Set up the network created by the ESP as described above
+7. Save the WiFi settings
 
 In case the password of the network the ESP is connected to has changed, connect the device running the app to the `AQServ-default` network offered by the ESP.
 You can now change the WiFi configuration of the ESP as described above.

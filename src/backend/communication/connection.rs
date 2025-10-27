@@ -65,6 +65,8 @@ fn create_wifi_scan_error(error: &APIError) -> Result<Vec<String>, String> {
 pub async fn connect_wifi(
     password: Option<String>,
     ssid: String,
+    ap_ssid: String,
+    ap_password: String,
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), String> {
@@ -81,16 +83,16 @@ pub async fn connect_wifi(
     let aq_server = esp.get_instance();
 
     let ap_config = WifiApConfiguration {
-        ssid: Some("second-esp".to_string()),
+        ssid: Some(ap_ssid),
         ssid_hidden: Some(false),
         channel: None,
         secondary_channel: None,
         auth_method: Some(AuthMethod::WPAWPA2Personal),
-        password: Some("stupidpw".to_string()),
+        password: Some(ap_password),
         max_connections: Some(10),
     };
     let sta_config = WifiStaConfiguration {
-        ssid: Some(ssid.to_string()),
+        ssid: Some(ssid),
         bssid: None,
         auth_method: None,
         password,
