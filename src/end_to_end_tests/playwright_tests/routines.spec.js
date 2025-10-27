@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import * as constants from './constants.js';
-import { cp } from 'fs';
 
 test('create routine', async ({ page }) => {
   await page.addInitScript(({ constants }) => {

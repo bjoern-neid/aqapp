@@ -1,11 +1,18 @@
+/** A single ESP used for tests */
 export const SINGLE_ESP = '78da8dcac10d80200c05d0347114af4df8b68a0ce0dd840908b4b3716107466305ee8fce5411df20898120ac168dcb03e526b75d8e6aeeba8566a741c7977f2c74f41606'
+/** Device configuration containing all available device types for the `SINGLE_ESP` */
 export const DEVICE_CONFIG_SINGLE_ESP = '78da658d410e8230104567ac6e4cc0c433b86dc2088aac0c7b351ab800814149ac346dd97b148f6a8961e5f2bfbcff3f6eb29ad243146792288a65c229cb6a4f896ce21d6f5baab96d1340585c07a509e0936300002882a253fac905bf6c6fc833c475c94ab3a9dc60261ee26a84bf74e91b26105e9d2fcbc64e5504781f0508c47fd9bbb330bf9dbafbc39d2bebd84f8efff005c68a2e7e'
+export const STORAGE_KEY_ROUTINES = 'edited_routines'
+/** Simple routine with clock event as trigger and notify action as action. Does not require any device configuration. */
+export const ROUTINES_SINGLE_ESP = '78da5dcc290e84401085e17a33663241e241603ba1e8663b04861b10a826082061b928276213247ccf3df123c86b4eb350e78a39d4ca482aaa4ad8a846c71259aec55a835f39ae4b37087fe980cdc3c9011d035d1ffef402b79079ae5af1ed34f6fe7427f0796ab40306871897'
 
 export const STORAGE_KEY_ESPS = 'esps'
 export const STORAGE_KEY_DEVICE_CONFIGS = 'edited_device_configs'
 
 export const STORAGE_KEY_AQUARIUMS = 'aquariums'
+/** Two aquariums: One assigned to `SINGLE_ESP` and one unassigned. */
 export const AQUARIUMS_SINGLE_ESP = '78da8dceb111c2300c4051858e3dd2eaceb264c7ee089bc88e7c47410177d98311188792111881113014d4297ef78bb71bb95a8ea11a525442c949316921ccec0a9114df0a6d9af6f365d5eb693d13c0fb3800dc0fbd19e0390f63ae3425c719891ca3d864a89104170ee61b556b4d46f1915b2909c3e2973e99a08a0fa8c137e11c2355b769fa533cc0e34b7975caed47810f76a23e5b'
+/** A single aquarium not mapped to any ESP */
 export const SINGLE_UNMAPPED_AQUARIUM = '78da8dcab10d80201005d0a3740fdb4bfc82043acf4dee082616169ab08f23398a23e80816af7baef7a5e63895ca880a0e3929273570f68301c1c6d5f02b7572343db7b683e8591cd1357f84e8167a0156b41a9c'
 
 export const DEVICE_CONFIG_SINGLE_ESP_JSON = {
@@ -197,6 +204,61 @@ aquariums = SINGLE_UNMAPPED_AQUARIUM
     "max_temp_c": 26.0,
     "esps": []
   }
+}
+
+routines = ROUTINES_SINGLE_ESP
+routines = {
+  "9c178039-1103-4e7e-a614-d35e2f1ceff4": [
+    {
+      "name": "Routine1",
+      "event": {
+        "event_type": "ClockEvent",
+        "event": null,
+        "event_2": null,
+        "event_target_id": null,
+        "event_timeout": 0,
+        "clock_event_year": 2025,
+        "clock_event_month": 1,
+        "clock_event_day": 1,
+        "clock_event_hour": 12,
+        "clock_event_minute": 0,
+        "clock_event_second": 0,
+        "clock_event_frequency": "Daily",
+        "ds18b20_temperature_event_node_name": null,
+        "ds18b20_temperature_event_operator": null,
+        "ds18b20_temperature_event_temperature_threshold": null,
+        "tds_sensor_value_event_operator": null,
+        "tds_sensor_value_event_tds_threshold": null
+      },
+      "actions": [
+        [
+          {
+            "action_type": "NotifyAction",
+            "action_target_id": null,
+            "simple_pump_amount_action_amount": null,
+            "simple_pump_until_event_action_event": null,
+            "ds18b20_notify_temperature_action_node_name": null,
+            "tds_sensor_calibration_action_electrical_conductivity": null,
+            "aqlight_action_node_address": null,
+            "aqlight_set_node_address_action_new_address": null,
+            "aqlight_action_led_group": null,
+            "aqlight_set_mode_action_mode": null,
+            "aqlight_set_duty_action_white_duty": null,
+            "aqlight_set_duty_action_blue_duty": null,
+            "aqlight_set_duty_action_red_duty": null,
+            "aqlight_set_duty_action_rgb_red_duty": null,
+            "aqlight_set_duty_action_rgb_green_duty": null,
+            "aqlight_set_duty_action_rgb_blue_duty": null,
+            "notification_target_ids": [],
+            "notify_action_message": "Message from routine",
+            "notify_action_severity_level": "Info",
+            "notify_action_source": "Routine1"
+          }
+        ]
+      ],
+      "error_notification_target_ids": []
+    }
+  ]
 }
 
 */
