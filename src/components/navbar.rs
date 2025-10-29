@@ -10,6 +10,8 @@ use rust_i18n::t;
 static ICON_BARS: Asset = asset!("/assets/bars-solid.svg");
 static ICON_XMARK: Asset = asset!("/assets/square-xmark.svg");
 static ICON_ARROW_FROM_SQUARE: Asset = asset!("/assets/arrow-up-right-from-square.svg");
+static ICON_BACKWARD: Asset = asset!("/assets/backward-solid.svg");
+static ICON_HOME: Asset = asset!("/assets/house-solid.svg");
 
 /*
  * When the Router component is rendered, it looks for an Outlet within it. If an Outlet is present, the current route is rendered inside it.
@@ -75,23 +77,26 @@ pub fn NavBar() -> Element {
 
                 h1 { class: "navbar-item", "AQapp" }
 
-                button {
-                    class: "button primary-button navbar-item",
+                img {
+                    class: "button navbar-item",
+                    src: ICON_BACKWARD,
                     onclick: move |_| {
                         if router.can_go_back() {
                             router.go_back();
                         }
                     },
                     "data-testid": "button-navbar-back",
-                    "<"
+                    title: t!("Navbar_GoBack").to_string(),
                 }
 
-                button {
-                    class: "button primary-button navbar-item",
+                img {
+                    class: "button navbar-item",
+                    src: ICON_HOME,
                     onclick: move |_| {
                         router.push(Route::MenuView);
                     },
-                    {t!("Navbar_Home")}
+                    "data-testid": "button-navbar-home",
+                    title: t!("Navbar_Home").to_string(),
                 }
             }
         }
@@ -187,6 +192,7 @@ pub fn InfoBanner() -> Element {
                         hide_info_banner();
                     },
                     "data-testid": "button-info-banner-close",
+                    title: t!("Navbar_Close").to_string(),
                 }
             }
         }
