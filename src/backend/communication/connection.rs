@@ -30,8 +30,7 @@ pub async fn scan_wifi(
     dioxus::logger::tracing::info!("scan wifi function entered");
 
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
-    // WiFi scan takes longer than default timeout
-    let aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
+    let mut aq_server = esp.get_instance();
 
     if let Err(err) = aq_server.post_wifi_scan().await {
         return create_wifi_scan_error(&err);
@@ -39,6 +38,9 @@ pub async fn scan_wifi(
 
     // Scan thread must be started on server before GET request is sent. Otherwise GET will timeout.
     tokio::time::sleep(Duration::from_secs(WIFI_SCAN_POST_GET_WAIT_TIME_SECONDS)).await;
+    // New server instance needed as wifi scan leads to TCP connection reset for old connection / instance
+    // WiFi scan takes longer than default timeout
+    aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
@@ -47,12 +49,12 @@ pub async fn scan_wifi(
                 .collect();
 
             dioxus::logger::tracing::info!("Scan successful");
-            return Ok(ssids);
+            Ok(ssids)
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
             dioxus::logger::tracing::info!("Connection failed {e}");
-            return create_wifi_scan_error(&e);
+            create_wifi_scan_error(&e)
         }
     }
 }
