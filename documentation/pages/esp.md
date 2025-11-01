@@ -23,8 +23,10 @@ If using the web version of the app, manually enter the known IP address of the 
 10. Enter the WiFi password
 11. Set a strong password for the WiFi network created by the ESP. Changing its SSID is optional.
 The ESP creates this network in addition to connecting to your home network to allow configuring it if it can no longer reach the home network.
-Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network WiFi password.
+Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network's WiFi password.
 12. Save the WiFi configuration
+
+Note that when connecting to the ESP via your home network, the ESP's IP address will most likely differ from the IP during initial setup via the `AQServ-default` network.
 
 ## Adapting WiFi Configuration
 

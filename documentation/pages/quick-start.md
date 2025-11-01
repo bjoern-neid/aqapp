@@ -20,6 +20,9 @@ If using the web version of the app, manually enter the known IP address of the 
 The ESP creates this network in addition to connecting to your home network to allow configuring it if it can no longer reach the home network.
 Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network WiFi password.
 11. Save the WiFi settings
+12. When connecting to the ESP via your home network, the ESP's IP address will most likely differ from the IP during initial setup via the `AQServ-default` network.
+Connect the device running the app to the home network for which the ESP was configured. Change the IP address of the ESP in the app if necessary.
+The IP address can be found in your router's web interface which lists all devices connected to the network.
 
 ## Configuring a Pump Connected to the ESP
 
