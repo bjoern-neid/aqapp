@@ -14,7 +14,7 @@ use crate::backend::persistency::notifications::{
     get_notification_targets_from_context, get_notification_targets_or_default,
     get_notification_targets_or_default_without_subscribing, save_notification_targets,
 };
-use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::config_compare::{
     create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
 };
@@ -52,6 +52,17 @@ fn render_view(esp_id: String) -> Element {
 
     let mut is_uploading = use_signal(|| false);
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
+
+    let mut show_json_editor = use_signal(|| false);
+    let config_from_json_editor: Signal<Option<NotificationTargets>> = use_signal(|| None);
+
+    // Update view if JSON editor content is submitted
+    use_effect(move || {
+        if let Some(config) = config_from_json_editor() {
+            save_notification_targets(&esp_id_signal(), &config, &mut notification_targets_signal);
+            show_json_editor.set(false);
+        }
+    });
 
     let initial_default_notification_target =
         get_notification_targets_or_default(&esp_id, &notification_targets_signal).default_id;
@@ -184,31 +195,50 @@ fn render_view(esp_id: String) -> Element {
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
-                label { class: "input-label", {t!("NotificationTargets_DefaultTarget")} }
-                NotificationTargetSelect {
-                    esp_id: esp_id_signal(),
-                    selected_notification_target: default_notification_target_id,
+                button {
+                    class: "button button-small primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        show_json_editor.set(true);
+                    },
+                    "data-testid": "button-edit-notification-targets-in-json-editor",
+                    {t!("NotificationTargets_EditInJsonEditor")}
                 }
 
-                TelegramTargetsTable { esp_id: esp_id_signal() }
-                {
-                    render_loading_indicator(
-                        is_uploading(),
-                        t!("NotificationTargets_UploadingToEsp").as_ref(),
-                    )
-                }
-                button {
-                    class: "button primary-button",
-                    onclick: move |_| {
-                        let mut current_params = load_prompt_params();
-                        current_params.text.set(t!("NotificationTargets_UploadToEspPrompt").to_string());
-                        current_params
-                            .on_confirm
-                            .set(EventHandler::new(upload_notification_targets_to_esp));
-                        current_params.show.set(true);
-                    },
-                    "data-testid": "button-notification-targets-upload-to-esp",
-                    {t!("NotificationTargets_UploadToEsp")}
+                if show_json_editor() {
+                    JsonEditor {
+                        initial_value: get_notification_targets_or_default(&esp_id_signal(), &notification_targets_signal),
+                        valid_value: config_from_json_editor,
+                        show_editor: show_json_editor,
+                    }
+                } else {
+
+                    label { class: "input-label", {t!("NotificationTargets_DefaultTarget")} }
+                    NotificationTargetSelect {
+                        esp_id: esp_id_signal(),
+                        selected_notification_target: default_notification_target_id,
+                    }
+
+                    TelegramTargetsTable { esp_id: esp_id_signal() }
+                    {
+                        render_loading_indicator(
+                            is_uploading(),
+                            t!("NotificationTargets_UploadingToEsp").as_ref(),
+                        )
+                    }
+                    button {
+                        class: "button primary-button",
+                        onclick: move |_| {
+                            let mut current_params = load_prompt_params();
+                            current_params.text.set(t!("NotificationTargets_UploadToEspPrompt").to_string());
+                            current_params
+                                .on_confirm
+                                .set(EventHandler::new(upload_notification_targets_to_esp));
+                            current_params.show.set(true);
+                        },
+                        "data-testid": "button-notification-targets-upload-to-esp",
+                        {t!("NotificationTargets_UploadToEsp")}
+                    }
                 }
             }
         }

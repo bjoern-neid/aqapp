@@ -29,3 +29,12 @@ While you can manually set this id it is recommended to use the automatically as
 When configuring a [device](/devices.md) the device-specific notification behavior can be set.
 The user can choose which notification targets shall be notified in case of device-specific events.
 Notifications can also be disabled for the device.
+
+## JSON Editor
+
+The notification targets configuration is stored on the ESP using the JSON format.
+It is possible to switch to a JSON text editor in the notification targets view.
+The main purpose of the JSON editor is to allow configuring notification target types which are not yet available in the app.
+For all other purposes it is recommended to use the graphical editor.
+Please ensure to use valid attributes when using the JSON editor.
+The validation from the GUI editor is not present there.
