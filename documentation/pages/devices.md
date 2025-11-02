@@ -13,7 +13,7 @@ When configuring a device in the app, only the compatible connection options are
 
 ### Actuators
 
-Actuators can be directly connected to an Input or I/O pin of the ESP.
+Actuators can be directly connected to an I/O pin of the ESP.
 They can additionally be connected to a [demultiplexer](/devices/demultiplexer.md).
 
 ### Sensors

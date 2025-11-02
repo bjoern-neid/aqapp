@@ -74,7 +74,7 @@ fn render_view(
         pump_builder_signal().id,
         pump_builder_signal().name,
         pump_builder_signal().pin_num,
-        PinType::Input,
+        PinType::InputOutput,
         pump_builder_signal()
             .demultiplexer_data
             .map(|data| data.demultiplexer_id),

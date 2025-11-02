@@ -75,7 +75,7 @@ fn render_view(
         sensor_builder_signal().id,
         sensor_builder_signal().name,
         sensor_builder_signal().pin_num,
-        PinType::InputOutput,
+        PinType::Input,
         None,
         None,
         Vec::new(),
