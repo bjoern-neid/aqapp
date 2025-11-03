@@ -158,6 +158,9 @@ fn render_view(
             );
         }
         builder.rs_485_pin(new_rs_485_pin());
+        builder.preferred_notification_target_ids(
+            (notification_settings.preferred_notification_targets)()
+        );
         builder.suppress_notifications((notification_settings.suppress_notifications)());
 
         custom_errors.set(errors.clone());
