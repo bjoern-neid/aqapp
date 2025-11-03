@@ -132,7 +132,7 @@ test('edit TDS sensor', async ({ page }) => {
     // Add TDS sensor
     await page.getByTestId('button-add-tds-sensor').click();
     await page.getByTestId('input-device-id').click();
-    await page.getByTestId('input-device-id').fill('3');
+    await page.getByTestId('input-device-id').fill('10');
     await page.getByTestId('input-device-name').click();
     await page.getByTestId('input-device-name').fill('TDS_Sensor1');
     await page.getByTestId('select-device-pin-num').selectOption('15');
@@ -144,8 +144,8 @@ test('edit TDS sensor', async ({ page }) => {
     await expect(page.getByTestId('table-tds-sensors')).toContainText('TDS_Sensor1');
 
     // Assert TDS sensor has expected values
-    await page.getByTestId('button-edit-tds-sensor').click();
-    await expect(page.getByTestId('input-device-id')).toHaveValue('3');
+    await page.getByTestId('button-edit-tds-sensor').nth(1).click();
+    await expect(page.getByTestId('input-device-id')).toHaveValue('10');
     await expect(page.getByTestId('input-device-name')).toHaveValue('TDS_Sensor1');
     await expect(page.getByTestId('select-device-pin-num')).toHaveValue('15');
     await expect(page.getByTestId('select-tds-sensor-attenuation')).toHaveValue('DB2_5');
@@ -159,13 +159,13 @@ test('edit TDS sensor', async ({ page }) => {
     await page.getByTestId('input-tds-sensor-static-temperature').click();
     await page.getByTestId('input-tds-sensor-static-temperature').fill('20');
     await page.getByTestId('button-save-tds-sensor').click();
-    await page.getByTestId('button-edit-tds-sensor').click();
+    await page.getByTestId('button-edit-tds-sensor').nth(1).click();
     await expect(page.getByTestId('checkbox-tds-sensor-use-static-temperature')).toBeChecked();
     await expect(page.getByTestId('input-tds-sensor-static-temperature')).toHaveValue('20');
     await page.getByTestId('button-save-tds-sensor').click();
 
     // Remove TDS sensor
-    await page.getByTestId('button-remove-tds-sensor').click();
+    await page.getByTestId('button-remove-tds-sensor').nth(1).click();
     await page.getByTestId('button-confirm-dialog-yes').click();
     await expect(page.getByTestId('table-tds-sensors')).not.toContainText('TDS_Sensor1');
 });
