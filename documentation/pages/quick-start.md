@@ -14,13 +14,15 @@ Select it in the list shown after discovery
 If using the web version of the app, manually enter the known IP address of the ESP
 6. Check if the ESP with the given IP can be reached
 7. Upon saving the ESP you will be redirected to the WiFi setup
-8. Scan for available networks and select your home network from the list
-9. Enter the WiFi password
+8. Scan for available networks and select your home network from the list.
+If scanning fails the device running the app likely did not connect to the `AQServ-default` network again after scanning was finished.
+In this case manually enter the SSID of your home network instead of selecting it from the list.
+9.  Enter the WiFi password
 10. Set a strong password for the WiFi network created by the ESP.
 The ESP creates this network in addition to connecting to your home network to allow configuring it if it can no longer reach the home network.
 Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network WiFi password.
-11. Save the WiFi settings
-12. When connecting to the ESP via your home network, the ESP's IP address will most likely differ from the IP during initial setup via the `AQServ-default` network.
+1.  Save the WiFi settings
+2.  When connecting to the ESP via your home network, the ESP's IP address will most likely differ from the IP during initial setup via the `AQServ-default` network.
 Connect the device running the app to the home network for which the ESP was configured. Change the IP address of the ESP in the app if necessary.
 The IP address can be found in your router's web interface which lists all devices connected to the network.
 

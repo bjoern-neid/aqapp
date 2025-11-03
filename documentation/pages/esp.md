@@ -20,11 +20,13 @@ If using the web version of the app, manually enter the known IP address of the 
 7. [Optional] Select an aquarium to assign the ESP to
 8. Upon saving the ESP you will be redirected to the WiFi setup
 9. Scan for available networks and select your home network from the list
-10. Enter the WiFi password
-11. Set a strong password for the WiFi network created by the ESP. Changing its SSID is optional.
+10. If scanning fails the device running the app likely did not connect to the `AQServ-default` network again after scanning was finished.
+In this case manually enter the SSID of your home network instead of selecting it from the list.
+11. Enter the WiFi password
+12. Set a strong password for the WiFi network created by the ESP. Changing its SSID is optional.
 The ESP creates this network in addition to connecting to your home network to allow configuring it if it can no longer reach the home network.
 Choosing a weak password for this network might allow intruders to connect to your ESP and read out your home network's WiFi password.
-12. Save the WiFi configuration
+1.  Save the WiFi configuration
 
 Note that when connecting to the ESP via your home network, the ESP's IP address will most likely differ from the IP during initial setup via the `AQServ-default` network.
 
@@ -43,6 +45,10 @@ If you want to connect the ESP to a different network later, follow the steps be
 
 In case the password of the network the ESP is connected to has changed, connect the device running the app to the `AQServ-default` network offered by the ESP.
 You can now change the WiFi configuration of the ESP as described above.
+While scanning for WiFi networks, the `AQServ-default` network created by the ESP is temporarily unavailable.
+If the device running the app was connected to the `AQServ-default` network when the scan was started, the scan might fail.
+This is likely due to the device being configured to prefer to connecting to the home network instead of the ESP's network even if it becomes available again.
+In this case please manually enter the SSID of your home network.
 
 ## Checking the availability of connected ESPs
 
