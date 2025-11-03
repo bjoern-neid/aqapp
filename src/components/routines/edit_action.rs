@@ -11,14 +11,12 @@ use crate::components::input_validation::{
 };
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{
-    extract_rgb_hex_string, get_identifiers_of_aqlight_masters, hex_to_rgb, rgb_to_hex,
-    AQLightChangeNodeAddressView, AQLightNotifyInputRegistersActionInput,
-    AQLightSetDutyActionInput, AQLightSetModeActionInput, EventInput,
-    NotificationTargetsCheckboxSelect, COLOR_CHANNEL_MAX,
+    extract_rgb_hex_string, get_identifiers_of_aqlight_masters, hex_to_rgb,
+    AQLightNotifyInputRegistersActionInput, AQLightSetDutyActionInput, AQLightSetModeActionInput,
+    EventInput, NotificationTargetsCheckboxSelect, COLOR_CHANNEL_MAX,
 };
 use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
-use aqlib::schemas::devices::ds18b20::DS18B20Node;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::Event;

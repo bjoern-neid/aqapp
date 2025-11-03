@@ -10,7 +10,7 @@ use crate::backend::persistency::global_signals::{
     get_info_banner_parameters, InfoBannerParameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
-use crate::components::commons::{Checkbox, CheckboxWithTestId};
+use crate::components::commons::CheckboxWithTestId;
 use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
     retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
@@ -31,7 +31,7 @@ pub fn EditAquariumView(id: String) -> Element {
     if id.eq(ADD_AQUARIUM_PATH) {
         return render_view(Aquarium::new());
     } else {
-        if (!is_storage_loaded()) {
+        if !is_storage_loaded() {
             return render_load_screen();
         }
         let aquarium = get_aquarium(&id);
@@ -72,7 +72,7 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
     .data_testid("input-aquarium-volume")
     .clone();
 
-    let mut enter_volume_as_dimensions = use_signal(|| false);
+    let enter_volume_as_dimensions = use_signal(|| false);
     let length: Signal<Option<f32>> = use_signal(|| None);
     let width: Signal<Option<f32>> = use_signal(|| None);
     let height: Signal<Option<f32>> = use_signal(|| None);

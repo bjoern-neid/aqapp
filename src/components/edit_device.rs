@@ -23,7 +23,6 @@ use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::Route;
-use aqlib::schemas::devices::ds18b20::DS18B20Master;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;

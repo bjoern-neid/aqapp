@@ -112,16 +112,6 @@ impl AquariumBuilder {
         self
     }
 
-    pub fn add_esp(&mut self, esp_id: String) -> &mut Self {
-        self.esps.insert(esp_id);
-        self
-    }
-
-    pub fn remove_esp(&mut self, esp_id: String) -> &mut Self {
-        self.esps.remove(&esp_id);
-        self
-    }
-
     pub fn build(&mut self) -> Aquarium {
         Aquarium {
             id: self.id.clone(),

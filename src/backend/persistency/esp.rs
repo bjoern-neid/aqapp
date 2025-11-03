@@ -16,7 +16,6 @@ use serde::{Deserialize, Serialize};
 use std::backtrace::Backtrace;
 use std::collections::{BTreeSet, HashMap};
 use std::net::Ipv4Addr;
-use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 use validator::Validate;
 

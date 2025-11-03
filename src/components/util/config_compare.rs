@@ -16,7 +16,7 @@ use crate::backend::persistency::notifications::{
 };
 use crate::backend::persistency::routine::{get_routines, get_routines_from_context};
 use crate::components::error_handling::{
-    render_error, render_error_view, render_load_screen, render_loading_indicator,
+    render_error, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
 use crate::Route;

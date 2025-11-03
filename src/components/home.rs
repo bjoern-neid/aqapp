@@ -8,16 +8,16 @@ use rust_i18n::t;
 #[component]
 pub fn MenuView() -> Element {
     let router = router();
-    let devices = move |evt| {
+    let devices = move |_evt| {
         router.push(Route::DevicesView);
     };
-    let loadCfg = move |evt| {
+    let loadCfg = move |_evt| {
         router.push(Route::LoadConfig);
     };
-    let actions = move |evt| {
+    let actions = move |_evt| {
         router.push(Route::ActionsView);
     };
-    let aquariums = move |evt| {
+    let aquariums = move |_evt| {
         router.push(Route::AquariumsView);
     };
 

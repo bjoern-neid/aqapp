@@ -7,7 +7,6 @@ use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
-use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use rust_i18n::t;
 

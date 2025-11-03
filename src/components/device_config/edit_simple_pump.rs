@@ -29,7 +29,7 @@ pub fn EditSimplePumpView(esp_id: String, simple_pump_id: String) -> Element {
     if !is_storage_loaded() {
         return render_load_screen();
     }
-    let mut saved_configs = get_device_configs_from_context();
+    let saved_configs = get_device_configs_from_context();
     let devices = get_device_config_or_default(&esp_id, &saved_configs);
     if simple_pump_id == ADD_DEVICE_PATH {
         return render_view(esp_id, simple_pump_id, SimplePumpBuilder::new(), devices);

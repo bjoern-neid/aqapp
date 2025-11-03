@@ -8,7 +8,6 @@ use crate::backend::persistency::esp::{
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
-use serde_json::to_string;
 
 /// Render a select containing all saved [Esp] instances.
 /// * `selected_esp` - [Signal] containing the selected [Esp] or [None] if none is selected.

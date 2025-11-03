@@ -1,6 +1,5 @@
 //! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
-use crate::components::AQLightNodes;
 use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
@@ -624,11 +623,6 @@ impl AQLightMasterBuilder {
 
     pub fn rs_485_pin(&mut self, pin_num: Option<u8>) -> &mut Self {
         self.rs_485 = pin_num;
-        self
-    }
-
-    pub fn nodes(&mut self, nodes: Vec<AQLightNode>) -> &mut Self {
-        self.nodes = nodes;
         self
     }
 

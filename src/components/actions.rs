@@ -1,7 +1,6 @@
 //! This module contains the actions view component and helper functions needed by the view.
 
 use crate::backend::communication::actions::run_actions;
-use crate::backend::communication::configuration::get_config_devices;
 use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::{get_esps_from_context, Esp};
 use crate::components::error_handling::{

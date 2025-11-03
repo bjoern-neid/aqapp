@@ -3,8 +3,7 @@
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
     get_aqlight_master, get_aqlight_node, get_device_config_or_default,
-    get_device_configs_from_context, remove_aqlight_node, replace_aqlight_master,
-    replace_aqlight_node, AQLightNodeBuilder,
+    get_device_configs_from_context, replace_aqlight_node, AQLightNodeBuilder,
 };
 use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -14,10 +13,8 @@ use crate::components::input_validation::{
     ValidatedTextInputParameters,
 };
 use crate::Route;
-use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use dioxus::prelude::*;
 use rust_i18n::t;
-use strum::IntoEnumIterator;
 
 pub const AQLIGHT_NODE_ADDRESS_MIN: u8 = 1;
 pub const AQLIGHT_NODE_ADDRESS_MAX: u8 = 200;
@@ -95,9 +92,9 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
     let device_config = get_device_config_or_default(&esp_id, &saved_configs);
     let master = get_aqlight_master(&master_id, &device_config)
         .ok_or(PersistencyError::GenericPersistencyError)?;
-    let mut master_signal = use_signal(|| master);
+    let master_signal = use_signal(|| master);
 
-    let mut is_node_address_valid = move || {
+    let is_node_address_valid = move || {
         if new_address() == original_node_address() {
             return true;
         }
@@ -124,7 +121,6 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
         if !is_node_address_valid() {
             errors.push(t!("EditAQLightNode_NodeAddressAlreadyUsed").to_string());
         }
-        let existing_nodes = master_signal().nodes;
 
         custom_errors.set(errors.clone());
         errors.is_empty()
@@ -140,7 +136,7 @@ fn render_view(esp_id: String, master_id: String, node_builder: AQLightNodeBuild
         builder.address(new_address().unwrap_or_default());
         let node = builder.build();
 
-        let mut master = master_signal();
+        let master = master_signal();
         replace_aqlight_node(
             &esp_id,
             master,

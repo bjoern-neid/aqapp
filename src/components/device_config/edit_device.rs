@@ -164,15 +164,6 @@ pub struct PinParameters {
 }
 
 impl PinParameters {
-    /// Create a new instance. All pins are available for selection in the respective [PinNumSelect].
-    pub fn new(pin_num: Option<u8>, required_pin_type: PinType) -> Self {
-        Self {
-            pin_num: use_signal(|| pin_num),
-            required_pin_type,
-            occupied_pins: Vec::new(),
-        }
-    }
-
     /// Create a new instance.The `occupied_pins` are not available for selection in the respective [PinNumSelect].
     pub fn new_with_occupied_pins(
         pin_num: Signal<Option<u8>>,
@@ -284,7 +275,6 @@ fn get_next_allowed_device_id(
 /// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
-    let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
     // On render verify selected demultiplexer still exists
     let parameters_signal = use_signal(|| parameters);
     use_effect(move || {
@@ -313,7 +303,7 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
         }
     });
 
-    let mut validate_demux_output_num = move || {
+    let validate_demux_output_num = move || {
         let demux_id = (parameters_signal()
             .demultiplexer_parameters
             .demultiplexer_id)();

@@ -11,9 +11,7 @@ use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use hex_color::HexColor;
-use num_traits::Num;
 use rust_i18n::t;
-use std::str::FromStr;
 use std::u8;
 use strum::IntoEnumIterator;
 

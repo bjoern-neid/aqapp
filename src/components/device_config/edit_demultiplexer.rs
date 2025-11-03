@@ -80,7 +80,7 @@ fn render_view(
     let new_en_pin_num = use_signal(|| demultiplexer_builder.en_pin_num);
     let new_sig_pin_num = use_signal(|| demultiplexer_builder.sig_pin_num);
     let mut select_pins = use_signal(|| demultiplexer_builder.select_pin_nums);
-    let mut additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
+    let additional_select_pin: Signal<Option<u8>> = use_signal(|| None);
     let demux_pin_config = DemultiplexerPinConfig {
         demux_id: demultiplexer_builder.id,
         en_pin_num: new_en_pin_num,

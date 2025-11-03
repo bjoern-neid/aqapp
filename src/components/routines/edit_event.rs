@@ -538,7 +538,7 @@ fn get_frequency_label(frequency: &Frequency) -> String {
         Frequency::Daily => t!("EditEvent_FrequencyDaily").to_string(),
         Frequency::Monthly => t!("EditEvent_FrequencyMonthly").to_string(),
         Frequency::Yearly => t!("EditEvent_FrequencyYearly").to_string(),
-        Frequency::Custom { seconds } => t!("EditEvent_FrequencyCustom").to_string(),
+        Frequency::Custom { seconds: _seconds } => t!("EditEvent_FrequencyCustom").to_string(),
     }
 }
 
@@ -570,7 +570,7 @@ fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -
         label { class: "input-label", {label} }
         input {
             r#type: "datetime-local",
-            value: {datetime_string},
+            value: datetime_string,
             onchange: move |event| {
                 let new_datetime_string = event.value();
                 datetime_string.set(new_datetime_string.clone());

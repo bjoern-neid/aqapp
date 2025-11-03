@@ -18,7 +18,7 @@ use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberI
 use crate::components::{AQLIGHT_NODE_ADDRESS_MAX, AQLIGHT_NODE_ADDRESS_MIN};
 use crate::Route;
 use aqlib::schemas::action::aqlight_set_node_address_action::AQLightSetNodeAddressAction;
-use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
+use aqlib::schemas::devices::aqlight::AQLightMaster;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -64,11 +64,7 @@ pub fn AQLightChangeNodeAddressView(
     }
 }
 
-fn render_view(
-    esp_id: String,
-    master: AQLightMaster,
-    mut node_builder: AQLightNodeBuilder,
-) -> Element {
+fn render_view(esp_id: String, master: AQLightMaster, node_builder: AQLightNodeBuilder) -> Element {
     let esp_id_signal = use_signal(|| esp_id);
     let original_node_name = use_signal(|| node_builder.name.clone());
     let original_address = node_builder
@@ -90,9 +86,8 @@ fn render_view(
     let mut saved_configs = get_device_configs_from_context();
     let esps_signal = get_esps_from_context();
     let mut info_banner_params = get_info_banner_parameters();
-    let device_config = get_device_config_or_default(&esp_id_signal(), &saved_configs);
 
-    let mut master_signal = use_signal(|| master);
+    let master_signal = use_signal(|| master);
     let node_builder_signal = use_signal(|| node_builder);
     let mut is_loading = use_signal(|| false);
 

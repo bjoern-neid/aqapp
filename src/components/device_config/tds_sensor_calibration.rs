@@ -69,7 +69,7 @@ fn render_view(esp_id: String, tds_sensor: TDSSensor) -> Element {
     let esps_signal = get_esps_from_context();
     let router = router();
     let esp_id_signal = use_signal(|| esp_id.clone());
-    let mut sensor_signal = use_signal(|| tds_sensor.clone());
+    let sensor_signal = use_signal(|| tds_sensor.clone());
     let mut calibration_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_calibrating = use_signal(|| false);
     let mut multiplication_factor = use_signal(|| TDS_SOLUTION_FACTOR_CONDUCTIVITY);

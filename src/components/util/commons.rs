@@ -35,7 +35,7 @@ pub fn CheckboxWithTestId(
                 id: checkbox_id.clone(),
                 r#type: "checkbox",
                 checked: checked(),
-                "data-testid": {test_id},
+                "data-testid": test_id,
                 onchange: move |event| {
                     let is_checked = event.parsed::<bool>().ok().unwrap();
                     checked.set(is_checked);
