@@ -20,6 +20,8 @@ use dioxus::prelude::*;
 use dioxus_sdk::set_dir;
 use rust_i18n::t;
 
+pub static APP_ICON: Asset = asset!("assets/AQ_Logo.png", ImageAssetOptions::new().with_avif());
+
 static CSS: Asset = asset!("/assets/main.css");
 
 #[derive(Routable, PartialEq, Clone)]
@@ -160,6 +162,7 @@ fn App() -> Element {
 
     rsx! {
         document::Stylesheet { href: CSS }
+        document::Link { rel: "icon", r#type: "image/x-icon", href: APP_ICON }
 
         ErrorBoundary {
             handle_error: |error: ErrorContext| {

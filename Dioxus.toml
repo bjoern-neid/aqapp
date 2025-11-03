@@ -1,12 +1,12 @@
 [application]
 
 # App (Project) Name
-name = "a-qtest"
+name = "AQApp"
 
 [web.app]
 
 # HTML title tag content
-title = "a-qtest"
+title = "AQApp"
 
 # include `assets` in web platform
 [web.resource]
@@ -22,3 +22,8 @@ script = []
 # Javascript code file
 # serve: [dev-server] only
 script = []
+
+[bundle]
+identifier = "de.aqproject"
+icon = ["assets/AQ_Logo.png"]
+publisher = "AQProject Contributors"

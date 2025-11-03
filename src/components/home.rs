@@ -1,10 +1,8 @@
 //! This module contains the home view component and helper functions needed by the view.
 
-use crate::Route;
+use crate::{Route, APP_ICON};
 use dioxus::prelude::*;
 use rust_i18n::t;
-
-static ICON: Asset = asset!("/assets/AQ_Logo.png", ImageAssetOptions::new().with_avif());
 
 /// Renders the home view shown when opening the app.
 #[component]
@@ -26,7 +24,7 @@ pub fn MenuView() -> Element {
     rsx! {
 
         div { id: "logo",
-            img { src: ICON }
+            img { src: APP_ICON }
         }
         div { id: "MenuButtons",
             button { onclick: devices, class: "button menu-button", {t!("Navbar_MyDevices")} }
