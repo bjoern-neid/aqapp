@@ -4,8 +4,27 @@ use crate::backend::persistency::esp::EspStatus;
 use dioxus::prelude::*;
 use num_traits::Num;
 use rust_i18n::t;
+use std::default;
 use std::str::FromStr;
 use validator::ValidationErrors;
+
+#[derive(Clone, PartialEq, Default)]
+// Describes possible types of an HTML text input
+pub enum TextInputType {
+    #[default]
+    Text,
+    Password,
+}
+
+impl TextInputType {
+    // Returns the identifier for the input type used for the html type attribute.
+    fn get_type_identifier(&self) -> String {
+        match self {
+            TextInputType::Text => "text".to_string(),
+            TextInputType::Password => "password".to_string(),
+        }
+    }
+}
 
 /// Parameters passed to the [ValidatedTextInput] component.
 #[derive(Clone, PartialEq)]
@@ -17,6 +36,7 @@ pub struct ValidatedTextInputParameters {
     min_length: Option<i32>,
     max_length: Option<i32>,
     data_testid: Option<String>,
+    text_type: TextInputType,
 }
 
 impl ValidatedTextInputParameters {
@@ -24,13 +44,14 @@ impl ValidatedTextInputParameters {
     /// * `valid_value` A signal which contains the initial value when the input field is initialized. Contains [Some] if the input field contains a valid value or [None] if it is invalid.
     pub fn new(label: String, valid_value: Signal<Option<String>>) -> ValidatedTextInputParameters {
         ValidatedTextInputParameters {
-            label: label,
-            valid_value: valid_value,
+            label,
+            valid_value,
             required: true,
             placeholder: "".to_string(),
             min_length: None,
             max_length: None,
             data_testid: None,
+            text_type: TextInputType::default(),
         }
     }
 
@@ -56,6 +77,11 @@ impl ValidatedTextInputParameters {
         self.data_testid = Some(data_testid.to_string());
         self
     }
+
+    pub fn text_type(&mut self, text_type: TextInputType) -> &mut Self {
+        self.text_type = text_type;
+        self
+    }
 }
 
 /// A text input field which validates the input according to the given `parameters`.
@@ -74,7 +100,7 @@ pub fn ValidatedTextInput(parameters: ValidatedTextInputParameters) -> Element {
     rsx! {
         label { class: "input-label", {parameters.label} }
         input {
-            r#type: "text",
+            r#type: parameters.text_type.get_type_identifier(),
             required: parameters.required,
             minlength: parameters.min_length,
             maxlength: parameters.max_length,

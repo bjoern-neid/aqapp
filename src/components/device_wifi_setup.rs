@@ -6,7 +6,9 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
-use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
+use crate::components::input_validation::{
+    TextInputType, ValidatedTextInput, ValidatedTextInputParameters,
+};
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -45,6 +47,7 @@ fn render_view(esp: Esp) -> Element {
         ValidatedTextInputParameters::new(t!("DeviceWifiSetup_Password").to_string(), password)
             .data_testid("input-wifi-setup-password")
             .required(false)
+            .text_type(TextInputType::Password)
             .clone();
 
     // SSID list
@@ -64,6 +67,7 @@ fn render_view(esp: Esp) -> Element {
     let ap_password_input_params =
         ValidatedTextInputParameters::new(t!("DeviceWifiSetup_Password").to_string(), ap_password)
             .data_testid("input-wifi-setup-ap-password")
+            .text_type(TextInputType::Password)
             .clone();
     let upload_wifi_config = move |_| {
         is_loading.set(true);
