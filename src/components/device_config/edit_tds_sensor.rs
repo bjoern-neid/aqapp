@@ -77,9 +77,7 @@ fn render_view(
         tds_sensor_builder.name,
         tds_sensor_builder.pin_num,
         PinType::ADC,
-        None,
-        None,
-        Vec::new(),
+        device_config.demultiplexers.clone(),
         esp_id.clone(),
     );
     let new_attenuation = use_signal(|| tds_sensor_builder.attenuation.clone());

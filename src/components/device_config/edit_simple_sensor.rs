@@ -76,9 +76,7 @@ fn render_view(
         sensor_builder_signal().name,
         sensor_builder_signal().pin_num,
         PinType::Input,
-        None,
-        None,
-        Vec::new(),
+        device_config.demultiplexers.clone(),
         esp_id.clone(),
     );
 

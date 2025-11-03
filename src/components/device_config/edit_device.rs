@@ -88,11 +88,45 @@ impl DeviceBaseAttributesInputParameters {
     /// * `name` The name of the device
     /// * `pin_num` The GPIO pin nubmer of the device (if set)
     /// * `required_pin_type` The [PinType] required by the device
+    /// * `available_demultiplexers` The demultiplexers available to be used with the device
+    /// * `esp_id` The id of the [Esp] the device is connected to
+    /// Creates a new instance without allowing to select a demultiplexer instead of a pin number
+    pub fn new(
+        id: Option<u16>,
+        name: Option<String>,
+        pin_num: Option<u8>,
+        required_pin_type: PinType,
+        available_demultiplexers: Vec<Demultiplexer>,
+        esp_id: String,
+    ) -> Self {
+        let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers.clone());
+        Self {
+            id_and_name: DeviceIdAndNameInputParameters::new(id, name, esp_id),
+            pin_parameters: PinParameters::new_with_occupied_pins(
+                use_signal(|| pin_num),
+                required_pin_type,
+                occupied_pins,
+            ),
+            demultiplexer_parameters: DemultiplexerParameters::new(
+                None,
+                None,
+                available_demultiplexers,
+                false,
+            ),
+            error: use_signal(|| None),
+        }
+    }
+
+    /// * `id` The unique id of the device
+    /// * `name` The name of the device
+    /// * `pin_num` The GPIO pin nubmer of the device (if set)
+    /// * `required_pin_type` The [PinType] required by the device
     /// * `demultiplexer_id` The demultiplexer the device is connected to (if set)
     /// * `demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
     /// * `available_demultiplexers` The demultiplexers available to be used with the device
     /// * `esp_id` The id of the [Esp] the device is connected to
-    pub fn new(
+    /// Creates a new instance which allows to select a demultiplexer instead of a pin number
+    pub fn new_with_demultiplexer(
         id: Option<u16>,
         name: Option<String>,
         pin_num: Option<u8>,
@@ -114,6 +148,7 @@ impl DeviceBaseAttributesInputParameters {
                 demultiplexer_id,
                 demultiplexer_output_num,
                 available_demultiplexers,
+                true,
             ),
             error: use_signal(|| None),
         }
@@ -159,6 +194,7 @@ pub struct DemultiplexerParameters {
     pub output_num: Signal<Option<u16>>,
     pub available_demultiplexers: Signal<Vec<Demultiplexer>>,
     pub demultiplexer_used: Signal<bool>,
+    pub demultiplexer_allowed: bool,
 }
 
 impl DemultiplexerParameters {
@@ -166,12 +202,14 @@ impl DemultiplexerParameters {
         demultiplexer_id: Option<u16>,
         output_num: Option<u16>,
         available_demultiplexers: Vec<Demultiplexer>,
+        demultiplexer_allowed: bool,
     ) -> Self {
         Self {
             demultiplexer_id: use_signal(|| demultiplexer_id),
             output_num: use_signal(|| output_num),
             available_demultiplexers: use_signal(|| available_demultiplexers),
             demultiplexer_used: use_signal(|| demultiplexer_id.is_some()),
+            demultiplexer_allowed,
         }
     }
 }
@@ -344,7 +382,7 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 
     rsx! {
         DeviceIdAndNameInput { parameters: parameters_signal().id_and_name }
-        if demultiplexer_allowed {
+        if parameters_signal().demultiplexer_parameters.demultiplexer_allowed {
             Checkbox {
                 checked: parameters_signal().demultiplexer_parameters.demultiplexer_used,
                 label: t!("EditEspDevice_ConnectToDemultiplexer").to_string(),

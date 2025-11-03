@@ -70,7 +70,7 @@ fn render_view(
 
     let mut custom_error: Signal<Option<String>> = use_signal(|| None);
 
-    let base_attributes_input_params = DeviceBaseAttributesInputParameters::new(
+    let base_attributes_input_params = DeviceBaseAttributesInputParameters::new_with_demultiplexer(
         pump_builder_signal().id,
         pump_builder_signal().name,
         pump_builder_signal().pin_num,
