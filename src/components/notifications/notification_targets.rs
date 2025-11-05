@@ -266,12 +266,7 @@ fn NotificationTargetSelect(esp_id: String, selected_notification_target: Signal
                     .map(|(id, target_type)| {
                         let label = format!("{id} ({target_type})");
                         rsx! {
-                            option {
-                                key: "{id}",
-                                value: "{id}",
-                                initial_selected: "{initially_selected_target == *id}",
-                                "{label}"
-                            }
+                            option { value: "{id}", initial_selected: "{initially_selected_target == *id}", "{label}" }
                         }
                     })
             }

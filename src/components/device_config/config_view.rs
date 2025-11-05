@@ -134,8 +134,10 @@ fn render_view(esp_id: String) -> Element {
 
     // Update view if JSON editor content is submitted
     use_effect(move || {
-        if let Some(config) = config_from_json_editor() {
-            save_device_config(&esp_id, &config, &mut saved_configs);
+        if let (Some(config), Some(current_esp_id)) =
+            (config_from_json_editor(), selected_esp.peek().clone())
+        {
+            save_device_config(&current_esp_id.id, &config, &mut saved_configs);
             show_json_editor.set(false);
         }
     });
