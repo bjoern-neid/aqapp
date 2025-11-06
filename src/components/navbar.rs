@@ -48,10 +48,6 @@ pub fn NavBar() -> Element {
             config_type: "default".to_string(),
         });
     };
-    let loadCfg = move |_| {
-        toggle_expand_menu();
-        router.push(Route::LoadConfig);
-    };
     let actions = move |_| {
         toggle_expand_menu();
         router.push(Route::ActionsView);
@@ -137,12 +133,6 @@ pub fn NavBar() -> Element {
                 class: "button menu-button navbar-item",
                 "data-testid": "button-expand-menu-config-compare",
                 {t!("Navbar_ConfigCompare")}
-            }
-            button {
-                onclick: loadCfg,
-                class: "button menu-button navbar-item",
-                "data-testid": "button-expand-menu-load-config",
-                {t!("Navbar_LoadConfigFile")}
             }
             button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")} }
             button {

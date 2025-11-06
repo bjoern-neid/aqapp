@@ -22,9 +22,6 @@ pub fn MenuView() -> Element {
             config_type: "default".to_string(),
         });
     };
-    let loadCfg = move |_| {
-        router.push(Route::LoadConfig);
-    };
     let actions = move |_| {
         router.push(Route::ActionsView);
     };
@@ -55,12 +52,6 @@ pub fn MenuView() -> Element {
                 class: "button menu-button",
                 "data-testid": "button-home-config-compare",
                 {t!("Navbar_ConfigCompare")}
-            }
-            button {
-                onclick: loadCfg,
-                class: "button menu-button",
-                "data-testid": "button-home-load-config",
-                {t!("Navbar_LoadConfigFile")}
             }
             button { onclick: actions, class: "button menu-button", {t!("Navbar_Actions")} }
             button {

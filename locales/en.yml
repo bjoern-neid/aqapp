@@ -361,7 +361,6 @@ Main_UnexpectedErrorWithMessage: |
 Navbar_Home: "Home"
 Navbar_ConnectToDevice: "Connect to Device"
 Navbar_DeviceConfig: "Device configuration"
-Navbar_LoadConfigFile: "Load Config File"
 Navbar_Actions: "Actions"
 Navbar_Aquariums: "Aquariums"
 Navbar_MyDevices: "My devices"

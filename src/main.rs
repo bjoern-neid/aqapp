@@ -40,8 +40,6 @@ enum Route {
             #[route("/wifi-setup/:id")]
             DeviceWifiSetupView { id: String },
             #[end_nest]
-            #[route("/loadcfg")]
-            LoadConfig,
 
             #[nest("/device-config")]
             #[route("/:esp_id")]
