@@ -31,8 +31,14 @@ const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
 const EVENT_TIMEOUT_MIN: Second = 1;
 const EVENT_TIMEOUT_DEFAULT: Second = 120;
 const TDS_THRESHOLD_MIN: PartsPerMillion = 0.0;
+const DEVICE_SPECIFIC_EVENTS: [EventType; 4] = [
+    EventType::DS18B20TemperatureEvent,
+    EventType::SimpleSensorHighEvent,
+    EventType::SimpleSensorLowEvent,
+    EventType::TDSSensorValueEvent,
+];
 
-/// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
+/// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`].
 /// * `event_to_edit` The event which shall be edited.
 /// * `valid_event_signal` [Signal] containing the edited [Event] if it is valid.
 /// * `esp_id` The id of the [Esp] on which the event will triggered.
@@ -251,7 +257,7 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
 /// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
 fn validate_event(event: &Event) -> Vec<String> {
     let mut errors: Vec<String> = Vec::new();
-    if event.event_type != EventType::ClockEvent {
+    if DEVICE_SPECIFIC_EVENTS.contains(&event.event_type) {
         if event.event_target_id.is_none() {
             errors.push(
                 t!(
