@@ -350,7 +350,6 @@ pub fn TargetDeviceSelect(
             },
             "data-testid": "select-target-device",
             option {
-                key: "{NO_TARGET_DEVICE_SELECTED}",
                 value: "{NO_TARGET_DEVICE_SELECTED}",
                 "data-testid": "option-no-target-device-selected",
                 {t!("EditRoutine_SelectActionTarget")}
@@ -362,7 +361,6 @@ pub fn TargetDeviceSelect(
                         let device_label = format!("{name} ({id})");
                         rsx! {
                             option {
-                                key: "{id}",
                                 value: "{id}",
                                 initial_selected: "{initially_selected_target_id == *id}",
                                 "data-testid": "option-target-device".to_owned() + &device_label,
@@ -562,10 +560,7 @@ pub fn DS18B20NodeSelect(
                 }
             },
             "data-testid": "select-ds18b20-node",
-            option {
-                key: "",
-                value: "",
-                "data-testid": "option-ds18b20-node-none-selected",
+            option { value: "", "data-testid": "option-ds18b20-node-none-selected",
                 {t!("EditRoutine_SelectDS18B20Node")}
             }
             {
@@ -574,7 +569,6 @@ pub fn DS18B20NodeSelect(
                     .map(|node_name| {
                         rsx! {
                             option {
-                                key: "{node_name}",
                                 value: "{node_name}",
                                 initial_selected: "{initially_selected_node == *node_name}",
                                 "data-testid": "option-ds18b20-node-".to_owned() + node_name,

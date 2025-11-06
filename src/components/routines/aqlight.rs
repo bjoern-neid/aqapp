@@ -159,10 +159,7 @@ pub fn AQLightNodeSelect(
                 }
             },
             "data-testid": "select-aqlight-node",
-            option {
-                key: "",
-                value: "",
-                "data-testid": "option-aqlight-node-none-selected",
+            option { value: "", "data-testid": "option-aqlight-node-none-selected",
                 {t!("AQLightAction_SelectAQLightNode")}
             }
             {
@@ -172,7 +169,6 @@ pub fn AQLightNodeSelect(
                         let node_label = get_aqlight_node_label(name, *address);
                         rsx! {
                             option {
-                                key: "{address}",
                                 value: "{address}",
                                 initial_selected: "{initially_selected_node == *address}",
                                 "{node_label}"

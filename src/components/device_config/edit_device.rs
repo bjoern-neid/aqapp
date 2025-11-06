@@ -463,7 +463,6 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
                         );
                         rsx! {
                             option {
-                                key: "{demux.id}",
                                 value: "{demux.id}",
                                 initial_selected: "{initially_selected_demux_id == demux.id}",
                                 "{option_text}"
