@@ -8,16 +8,27 @@ use rust_i18n::t;
 #[component]
 pub fn MenuView() -> Element {
     let router = router();
-    let devices = move |_evt| {
+    let devices = move |_| {
         router.push(Route::DevicesView);
     };
-    let loadCfg = move |_evt| {
+    let device_config = move |_| {
+        router.push(Route::DeviceConfigView {
+            esp_id: "default".to_string(),
+        });
+    };
+    let config_compare = move |_| {
+        router.push(Route::ConfigCompareView {
+            esp_id: "default".to_string(),
+            config_type: "default".to_string(),
+        });
+    };
+    let loadCfg = move |_| {
         router.push(Route::LoadConfig);
     };
-    let actions = move |_evt| {
+    let actions = move |_| {
         router.push(Route::ActionsView);
     };
-    let aquariums = move |_evt| {
+    let aquariums = move |_| {
         router.push(Route::AquariumsView);
     };
 
@@ -27,10 +38,37 @@ pub fn MenuView() -> Element {
             img { src: APP_ICON }
         }
         div { id: "MenuButtons",
-            button { onclick: devices, class: "button menu-button", {t!("Navbar_MyDevices")} }
-            button { onclick: loadCfg, class: "button menu-button", {t!("Navbar_LoadConfigFile")} }
+            button {
+                onclick: devices,
+                class: "button menu-button",
+                "data-testid": "button-home-esps",
+                {t!("Navbar_MyDevices")}
+            }
+            button {
+                onclick: device_config,
+                class: "button menu-button",
+                "data-testid": "button-home-device-config",
+                {t!("Navbar_DeviceConfig")}
+            }
+            button {
+                onclick: config_compare,
+                class: "button menu-button",
+                "data-testid": "button-home-config-compare",
+                {t!("Navbar_ConfigCompare")}
+            }
+            button {
+                onclick: loadCfg,
+                class: "button menu-button",
+                "data-testid": "button-home-load-config",
+                {t!("Navbar_LoadConfigFile")}
+            }
             button { onclick: actions, class: "button menu-button", {t!("Navbar_Actions")} }
-            button { onclick: aquariums, class: "button menu-button", {t!("Navbar_Aquariums")} }
+            button {
+                onclick: aquariums,
+                class: "button menu-button",
+                "data-testid": "button-home-aquariums",
+                {t!("Navbar_Aquariums")}
+            }
         }
     }
 }
