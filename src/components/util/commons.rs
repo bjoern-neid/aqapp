@@ -161,6 +161,7 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
                 span { class: "show-line-breaks", {params.text} }
                 div { class: "horizontal-container",
                     button {
+                        r#type: "button",
                         class: "button button-red button-small",
                         onclick: move |_| {
                             (params.on_confirm)().call(());
@@ -170,6 +171,7 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
                         {t!("Commons_Yes")}
                     }
                     button {
+                        r#type: "button",
                         class: "button primary-button button-small",
                         onclick: move |_| {
                             hide_confirm_dialog(parameters);
