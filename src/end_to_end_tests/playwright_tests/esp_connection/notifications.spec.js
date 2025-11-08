@@ -52,6 +52,8 @@ test('notification target configuration compare', async ({ page }) => {
     await uploadConfigToEsp(page);
     // Add a notification target to the configuration in the app
     await addTelegramTargetInApp(page);
+    // Waiting is necessary as validation of Telegram target takes some time. Otherwise the config compare view is opened before validation is finished leading to the Telegram target not being saved.
+    await expect(page.getByTestId('table-telegram-targets')).toContainText(LOCAL_TELEGRAM_TARGET_ID)
 
     // Go to configuration compare view
     await page.getByTestId('button-navbar-toggle-expand-menu').click();
