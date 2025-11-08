@@ -413,14 +413,3 @@ fn ActionContainer(
         }
     }
 }
-
-/*
-#[component]
-fn ActionDiv(action: Action) -> Element {
-    match action.action_type {
-        aqlib::schemas::action::action_type::ActionType::SimplePumpAmountAction => todo!(),
-        aqlib::schemas::action::action_type::ActionType::DS18B20NotifyTemperatureAction => todo!(),
-        aqlib::schemas::action::action_type::ActionType::DS18B20SearchNodesAction => todo!(),
-        aqlib::schemas::action::action_type::ActionType::NotifyAction => todo!(),
-    }
-}*/

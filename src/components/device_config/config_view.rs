@@ -267,7 +267,6 @@ fn render_view(esp_id: String) -> Element {
     }
 }
 
-// TODO: Maybe only show name in table and simplify all tables to a single component taking selected esp, current config, route, label and delete closure as params
 #[component]
 fn SimplePumpsTable(
     selected_esp: Signal<Option<Esp>>,
