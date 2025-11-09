@@ -3,7 +3,7 @@
 use crate::backend::calculations::device_config::get_max_output_num;
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_configs_from_context, get_existing_device_ids,
-    get_pins_occupied_by_demultiplexers,
+    get_pins_occupied_by_blocking_devices,
 };
 use crate::components::commons::Checkbox;
 use crate::components::input_validation::{
@@ -84,22 +84,22 @@ pub struct DeviceBaseAttributesInputParameters {
 }
 
 impl DeviceBaseAttributesInputParameters {
+    /// Creates a new instance without allowing to select a demultiplexer instead of a pin number
     /// * `id` The unique id of the device
     /// * `name` The name of the device
     /// * `pin_num` The GPIO pin nubmer of the device (if set)
     /// * `required_pin_type` The [PinType] required by the device
-    /// * `available_demultiplexers` The demultiplexers available to be used with the device
+    /// * `device_config` The current device config for the ESP
     /// * `esp_id` The id of the [Esp] the device is connected to
-    /// Creates a new instance without allowing to select a demultiplexer instead of a pin number
     pub fn new(
         id: Option<u16>,
         name: Option<String>,
         pin_num: Option<u8>,
         required_pin_type: PinType,
-        available_demultiplexers: Vec<Demultiplexer>,
+        device_config: &Devices,
         esp_id: String,
     ) -> Self {
-        let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers.clone());
+        let occupied_pins = get_pins_occupied_by_blocking_devices(device_config);
         Self {
             id_and_name: DeviceIdAndNameInputParameters::new(id, name, esp_id),
             pin_parameters: PinParameters::new_with_occupied_pins(
@@ -107,36 +107,31 @@ impl DeviceBaseAttributesInputParameters {
                 required_pin_type,
                 occupied_pins,
             ),
-            demultiplexer_parameters: DemultiplexerParameters::new(
-                None,
-                None,
-                available_demultiplexers,
-                false,
-            ),
+            demultiplexer_parameters: DemultiplexerParameters::new(None, None, Vec::new(), false),
             error: use_signal(|| None),
         }
     }
 
+    /// Creates a new instance which allows to select a demultiplexer instead of a pin number
     /// * `id` The unique id of the device
     /// * `name` The name of the device
     /// * `pin_num` The GPIO pin nubmer of the device (if set)
     /// * `required_pin_type` The [PinType] required by the device
+    /// * `device_config` The current device config for the ESP
     /// * `demultiplexer_id` The demultiplexer the device is connected to (if set)
     /// * `demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
-    /// * `available_demultiplexers` The demultiplexers available to be used with the device
     /// * `esp_id` The id of the [Esp] the device is connected to
-    /// Creates a new instance which allows to select a demultiplexer instead of a pin number
     pub fn new_with_demultiplexer(
         id: Option<u16>,
         name: Option<String>,
         pin_num: Option<u8>,
         required_pin_type: PinType,
+        device_config: &Devices,
         demultiplexer_id: Option<u16>,
         demultiplexer_output_num: Option<u16>,
-        available_demultiplexers: Vec<Demultiplexer>,
         esp_id: String,
     ) -> Self {
-        let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers.clone());
+        let occupied_pins = get_pins_occupied_by_blocking_devices(device_config);
         Self {
             id_and_name: DeviceIdAndNameInputParameters::new(id, name, esp_id),
             pin_parameters: PinParameters::new_with_occupied_pins(
@@ -147,7 +142,7 @@ impl DeviceBaseAttributesInputParameters {
             demultiplexer_parameters: DemultiplexerParameters::new(
                 demultiplexer_id,
                 demultiplexer_output_num,
-                available_demultiplexers,
+                device_config.demultiplexers.clone(),
                 true,
             ),
             error: use_signal(|| None),

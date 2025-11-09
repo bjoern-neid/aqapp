@@ -6,6 +6,7 @@ title: AQLight
 
 The AQLight is a custom LED board which can be used for the lighting of the aquarium.
 It comes with four different LED groups (white, red, blue and RGB) which can be controlled independently.
+The pins used by an AQLight master can not be shared with other devices.
 
 ## Attributes
 

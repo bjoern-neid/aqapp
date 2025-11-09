@@ -3,7 +3,7 @@
 use super::ADD_DEVICE_PATH;
 use crate::backend::persistency::device_config::{
     ensure_consistent_modbus, get_aqlight_master, get_device_config_or_default,
-    get_device_configs_from_context, get_pins_occupied_by_demultiplexers, replace_aqlight_master,
+    get_device_configs_from_context, get_pins_occupied_by_any_device, replace_aqlight_master,
     AQLightMasterBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
@@ -92,8 +92,8 @@ fn render_view(
         }
     });
 
-    let available_demultiplexers = device_config_signal().demultiplexers.clone();
-    let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers);
+    let occupied_pins =
+        get_pins_occupied_by_any_device(&device_config_signal(), builder_signal().id);
     let rx_pin_parameters =
         PinParameters::new_with_occupied_pins(new_rx_pin, PinType::Input, occupied_pins.clone());
     let tx_pin_parameters = PinParameters::new_with_occupied_pins(

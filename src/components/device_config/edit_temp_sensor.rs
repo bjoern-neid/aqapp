@@ -62,7 +62,7 @@ fn render_view(
         sensor_builder_signal().name,
         sensor_builder_signal().pin_num,
         PinType::InputOutput,
-        get_device_config_or_default(&esp_id, &saved_configs).demultiplexers,
+        &get_device_config_or_default(&esp_id, &saved_configs),
         esp_id.clone(),
     );
 

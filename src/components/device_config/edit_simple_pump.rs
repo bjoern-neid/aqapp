@@ -75,13 +75,13 @@ fn render_view(
         pump_builder_signal().name,
         pump_builder_signal().pin_num,
         PinType::InputOutput,
+        &get_device_config_or_default(&esp_id, &saved_configs),
         pump_builder_signal()
             .demultiplexer_data
             .map(|data| data.demultiplexer_id),
         pump_builder_signal()
             .demultiplexer_data
             .map(|data| data.output_num),
-        device_config.demultiplexers.clone(),
         esp_id.clone(),
     );
 

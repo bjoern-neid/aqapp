@@ -702,6 +702,94 @@ pub fn get_aqlight_node(node_name: &str, aqlight_master: &AQLightMaster) -> Opti
         .cloned()
 }
 
+/// Returns all GPIO pins occupied by any device. Those pins shall not be re-used for a demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `ignored_device_id` Id of a device whose pins shall not be part of the result.
+pub fn get_pins_occupied_by_any_device(
+    device_config: &Devices,
+    ignored_device_id: Option<u16>,
+) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+
+    device_config
+        .simple_pumps
+        .iter()
+        .filter(|pump| {
+            if let Some(ignored_id) = ignored_device_id {
+                pump.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .filter_map(|pump| pump.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .ds18b20
+        .iter()
+        .filter(|sensor| {
+            if let Some(ignored_id) = ignored_device_id {
+                sensor.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .simple_sensors
+        .iter()
+        .filter(|sensor| {
+            if let Some(ignored_id) = ignored_device_id {
+                sensor.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .tds_sensors
+        .iter()
+        .filter(|sensor| {
+            if let Some(ignored_id) = ignored_device_id {
+                sensor.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .aqlight
+        .iter()
+        .filter(|aqlight| {
+            if let Some(ignored_id) = ignored_device_id {
+                aqlight.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .for_each(|aqlight| {
+            occupied_pins.push(aqlight.rx);
+            occupied_pins.push(aqlight.tx);
+            if let Some(rs_485_pin) = aqlight.rs_485 {
+                occupied_pins.push(rs_485_pin);
+            }
+        });
+    for demux in device_config.demultiplexers.iter() {
+        if let Some(ignored_id) = ignored_device_id {
+            if demux.id == ignored_id {
+                continue;
+            }
+        }
+
+        let pins_of_demux = get_pins_occupied_by_demultiplexer(demux);
+        occupied_pins.extend(pins_of_demux.iter());
+    }
+
+    occupied_pins
+}
+
 /// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
 /// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
 /// * `en_pin_num` The enable pin of the [Demultipelxer].
@@ -716,74 +804,23 @@ pub struct DemultiplexerPinConfig {
     pub additional_select_pin: Signal<Option<u8>>,
 }
 
-/// Returns all GPIO pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another demultiplexer.
+/// Returns all GPIO pins occupied by devices which do not allow the pins to be re-used for other devices. Those include [Demultiplexer]s and [AQLightMaster]s.
 /// * `device_config` The device configuration of the [ESP] currently being edited.
-/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
-pub fn get_pins_occupied_by_any_device(
-    device_config: &Devices,
-    current_demultiplexer: &DemultiplexerPinConfig,
-) -> Vec<u8> {
+pub fn get_pins_occupied_by_blocking_devices(device_config: &Devices) -> Vec<u8> {
     let mut occupied_pins: Vec<u8> = Vec::new();
 
     device_config
-        .simple_pumps
-        .iter()
-        .filter_map(|pump| pump.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config
-        .ds18b20
-        .iter()
-        .map(|sensor| sensor.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config
-        .simple_sensors
-        .iter()
-        .map(|sensor| sensor.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config
-        .tds_sensors
-        .iter()
-        .map(|sensor| sensor.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config.aqlight.iter().for_each(|aqlight| {
-        occupied_pins.push(aqlight.rx);
-        occupied_pins.push(aqlight.tx);
-    });
-    for demux in device_config.demultiplexers.iter() {
-        if let Some(current_id) = current_demultiplexer.demux_id {
-            // Pins of current demultiplexer are handled below
-            if demux.id == current_id {
-                continue;
-            }
-        }
-        let pins_of_demux = get_pins_occupied_by_demultiplexer(demux);
-        occupied_pins.extend(pins_of_demux.iter());
-    }
-
-    if let Some(pin) = (current_demultiplexer.en_pin_num)() {
-        occupied_pins.push(pin)
-    }
-    if let Some(pin) = (current_demultiplexer.sig_pin_num)() {
-        occupied_pins.push(pin)
-    }
-    if let Some(pin) = (current_demultiplexer.additional_select_pin)() {
-        occupied_pins.push(pin)
-    }
-    occupied_pins.extend((current_demultiplexer.select_pins)().iter());
-
-    occupied_pins
-}
-
-/// Returns all GPIO pins occupied by any [Demultiplexer]. Those pins shall not be re-used for another device or demultiplexer.
-/// * `device_config` The device configuration of the [ESP] currently being edited.
-/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
-pub fn get_pins_occupied_by_demultiplexers(demultiplexers: Vec<Demultiplexer>) -> Vec<u8> {
-    let mut occupied_pins: Vec<u8> = Vec::new();
-
-    demultiplexers
+        .demultiplexers
         .iter()
         .map(get_pins_occupied_by_demultiplexer)
         .for_each(|pins| occupied_pins.extend(pins.iter()));
+    device_config.aqlight.iter().map(|aqlight| {
+        occupied_pins.push(aqlight.rx);
+        occupied_pins.push(aqlight.tx);
+        if let Some(rs_485_pin) = aqlight.rs_485 {
+            occupied_pins.push(rs_485_pin);
+        }
+    });
 
     occupied_pins
 }

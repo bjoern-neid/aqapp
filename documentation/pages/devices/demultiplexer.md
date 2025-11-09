@@ -6,6 +6,7 @@ title: Demultiplexer
 
 A demultiplexer allows to save pins on the ESP by connecting actuators to the demultiplexer instead of directly to a pin.
 The connection of sensors via a demultiplexer is not possible.
+The pins used by a demultiplexer can not be shared with other devices.
 
 ## Attributes
 

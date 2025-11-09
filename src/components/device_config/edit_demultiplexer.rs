@@ -88,7 +88,10 @@ fn render_view(
         select_pins,
         additional_select_pin,
     };
-    let occupied_pins = get_pins_occupied_by_any_device(&device_config, &demux_pin_config);
+    let occupied_pins = get_pins_occupied_by_any_device_except_current_demultiplexer(
+        &device_config,
+        &demux_pin_config,
+    );
 
     let en_pin_parameters = PinParameters::new_with_occupied_pins(
         new_en_pin_num,
@@ -245,4 +248,28 @@ fn get_demultiplexer(demultiplexer_id: &str, device_config: &Devices) -> Option<
         .iter()
         .find(|demultiplexer| demultiplexer.id == demultiplexer_id_u16)
         .cloned()
+}
+
+/// Returns all GPIO pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
+fn get_pins_occupied_by_any_device_except_current_demultiplexer(
+    device_config: &Devices,
+    current_demultiplexer: &DemultiplexerPinConfig,
+) -> Vec<u8> {
+    let mut occupied_pins =
+        get_pins_occupied_by_any_device(device_config, current_demultiplexer.demux_id);
+
+    if let Some(pin) = (current_demultiplexer.en_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    if let Some(pin) = (current_demultiplexer.sig_pin_num)() {
+        occupied_pins.push(pin)
+    }
+    if let Some(pin) = (current_demultiplexer.additional_select_pin)() {
+        occupied_pins.push(pin)
+    }
+    occupied_pins.extend((current_demultiplexer.select_pins)().iter());
+
+    occupied_pins
 }

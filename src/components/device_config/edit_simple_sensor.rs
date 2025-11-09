@@ -76,7 +76,7 @@ fn render_view(
         sensor_builder_signal().name,
         sensor_builder_signal().pin_num,
         PinType::Input,
-        device_config.demultiplexers.clone(),
+        &device_config,
         esp_id.clone(),
     );
 
