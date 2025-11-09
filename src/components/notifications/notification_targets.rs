@@ -403,7 +403,7 @@ pub fn NotificationTargetsCheckboxSelect(
     let identifiers = get_identifiers_of_notification_targets(&notification_targets);
 
     let notification_targets_rendered = identifiers.into_iter().map(|(id, target_type)| {
-        let checkbox_id = "checkbox".to_string() + &id.to_string();
+        let checkbox_id = "checkbox-notification-target-".to_string() + &id.to_string();
         let label = format!("{id} ({target_type})");
         rsx! {
             div {
@@ -411,6 +411,7 @@ pub fn NotificationTargetsCheckboxSelect(
                     id: "{checkbox_id}",
                     r#type: "checkbox",
                     checked: "{selected_targets().contains(&id)}",
+                    "data-testid": "{checkbox_id}",
                     oninput: move |event| {
                         let checked = event.parsed::<bool>().unwrap_or_default();
                         let mut current_selected_targets = selected_targets();

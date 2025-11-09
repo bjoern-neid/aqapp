@@ -201,6 +201,7 @@ pub fn RangeSlider<T: Num + PartialOrd + Copy + FromStr + IntoAttributeValue + '
         div { class: "bordered-container bordered-container-primary",
             input {
                 r#type: "range",
+                "data-testid": "range-slider",
                 min,
                 max,
                 step: 1,
@@ -213,6 +214,7 @@ pub fn RangeSlider<T: Num + PartialOrd + Copy + FromStr + IntoAttributeValue + '
             input {
                 value: value(),
                 min,
+                "data-testid": "range-slider-input",
                 max,
                 step: 1,
                 oninput: move |event| {

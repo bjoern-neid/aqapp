@@ -1,7 +1,7 @@
 /** A single ESP used for tests */
 export const SINGLE_ESP = '78da8dcac10d80200c05d0347114af4df8b68a0ce0dd840908b4b3716107466305ee8fce5411df20898120ac168dcb03e526b75d8e6aeeba8566a741c7977f2c74f41606'
 /** Device configuration containing all available device types for the `SINGLE_ESP` */
-export const DEVICE_CONFIG_SINGLE_ESP = '78da658d410e8230104567ac6e4cc0c433b86dc2088aac0c7b351ab800814149ac346dd97b148f6a8961e5f2bfbcff3f6eb29ad243146792288a65c229cb6a4f896ce21d6f5baab96d1340585c07a509e0936300002882a253fac905bf6c6fc833c475c94ab3a9dc60261ee26a84bf74e91b26105e9d2fcbc64e5504781f0508c47fd9bbb330bf9dbafbc39d2bebd84f8efff005c68a2e7e'
+export const DEVICE_CONFIG_SINGLE_ESP = '78da658c310e82401045675c694cc0c433d86ec2088a54865e8d062e4060501291cdeed27b148feaaaa1a2fcefbfff719d5694ecc32895446124634e58963b8a651d6d79d350c54d13038277193a4500ef0c7d0040e1e76da71e9cf3d3f49a1c435c15dc29d6a51df4c8035c7ee13f9dfb9a098453e78ba236e314015e070102712a3b771664d7637bbbdb53692cbb4b1fd0fbb56ef80116e2303c'
 export const STORAGE_KEY_ROUTINES = 'edited_routines'
 /** Simple routine with clock event as trigger and notify action as action. Does not require any device configuration. */
 export const ROUTINES_SINGLE_ESP = '78da5dcc290e84401085e17a33663241e241603ba1e8663b04861b10a826082061b928276213247ccf3df123c86b4eb350e78a39d4ca482aaa4ad8a846c71259aec55a835f39ae4b37087fe980cdc3c9011d035d1ffef402b79079ae5af1ed34f6fe7427f0796ab40306871897'
@@ -76,7 +76,12 @@ export const DEVICE_CONFIG_SINGLE_ESP_JSON = {
       "tx": "14",
       "rx": "13",
       "rs_485": null,
-      "nodes": [],
+      "nodes": [
+        {
+          "name": "Node1",
+          "address": "1"
+        }
+      ],
       "preferred_notification_target_ids": [],
       "suppress_notifications": false
     }
@@ -161,7 +166,12 @@ device_configs: {
         "tx": 14,
         "rx": 13,
         "rs_485": null,
-        "nodes": [],
+        "nodes": [
+          {
+            "name": "Node1",
+            "address": 1
+          }
+        ],
         "preferred_notification_target_ids": [],
         "suppress_notifications": false
       }
