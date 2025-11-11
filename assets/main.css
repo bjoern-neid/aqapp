@@ -661,11 +661,32 @@ select option:disabled {
 @media only screen and (max-width: 768px) {
 
     :root {
-        --width-view-content: 80vw;
+        --width-view-content: 95vw;
     }
 
     #MenuButtons {
         flex-direction: column;
+    }
+
+    .navbar-items {
+        height: 4rem;
+        gap: 0.5rem;
+    }
+
+    .navbar-items h1 {
+        font-size: 1.8rem;
+    }
+
+    .menu-button {
+        font-size: 1.2rem;
+    }
+
+    .text-diff-container {
+        padding: 0.5rem;
+    }
+
+    .view-content {
+        padding: 1rem;
     }
 
 }
