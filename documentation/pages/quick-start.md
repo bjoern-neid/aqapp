@@ -36,7 +36,7 @@ All examples below use a single simple pump.
 2. Select the ESP connected in the previous step
 3. Add a new simple pump
 4. Choose an ID and name for the pump
-5. Select the GPIO pin number to which the pump is connected on the ESP32
+5. Select the GPIO pin to which the pump is connected on the ESP32
 6. Set the throughput of the pump in milliliters and save the pump
 7. Upload the updated device configuration to the ESP
 

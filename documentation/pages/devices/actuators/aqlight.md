@@ -14,9 +14,9 @@ The pins used by an AQLight master can not be shared with other devices.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ID                             | Unique ID of the device. No other device can have the same id on the respective ESP.                                                              |
 | Name                           | Name for the device                                                                                                                               |
-| TX pin                         | I/O pin number to which the master's TX connector is connected to on the ESP                                                                      |
-| RX pin                         | Input or I/O pin number to which the master's RX connector is connected to on the ESP                                                             |
-| RS 485                         | (Optional) I/O pin number to which the master's RS 485 connector is connected to on the ESP                                                       |
+| TX pin                         | I/O pin to which the master's TX connector is connected to on the ESP                                                                             |
+| RX pin                         | Input or I/O pin to which the master's RX connector is connected to on the ESP                                                                    |
+| RS 485                         | (Optional) I/O pin to which the master's RS 485 connector is connected to on the ESP                                                              |
 | Preferred notification targets | Optional selection of [notification targets](/notification-targets.md) to notify regarding the device. If unset, the ESP's default target is used |
 | Suppress notifications         | If set, no notifications regarding the device are sent                                                                                            |
 
