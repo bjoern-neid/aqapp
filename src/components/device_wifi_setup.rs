@@ -13,6 +13,8 @@ use dioxus::prelude::*;
 use rust_i18n::t;
 
 const AP_SSID_DEFAULT: &str = "AQServ-default";
+const AP_PASSWORD_MIN_LENGTH: i32 = 8;
+const AP_PASSWORD_MAX_LENGTH: i32 = 63;
 
 /// Renders a view containing input fields to edit the WiFi configuration of an [Esp].
 #[component]
@@ -68,6 +70,8 @@ fn render_view(esp: Esp) -> Element {
         ValidatedTextInputParameters::new(t!("DeviceWifiSetup_Password").to_string(), ap_password)
             .data_testid("input-wifi-setup-ap-password")
             .text_type(TextInputType::Password)
+            .min_length(AP_PASSWORD_MIN_LENGTH)
+            .max_length(AP_PASSWORD_MAX_LENGTH)
             .clone();
     let upload_wifi_config = move |_| {
         is_loading.set(true);

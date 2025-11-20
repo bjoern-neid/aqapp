@@ -43,6 +43,10 @@ pub async fn scan_wifi(
     aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
+            dioxus::logger::tracing::info!(
+                "{:?}",
+                serde_json::to_string_pretty(&wifi_scan_list).unwrap()
+            );
             let ssids: Vec<String> = wifi_scan_list
                 .iter()
                 .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
