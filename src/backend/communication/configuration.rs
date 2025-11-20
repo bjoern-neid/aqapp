@@ -2,7 +2,7 @@
 
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::commons::get_esp_or_error;
-use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::esp::{Esp, get_esp};
 use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
 use aqlib::schemas::action::tds_sensor_calibration_action::TDSSensorCalibrationAction;
 use aqlib::schemas::devices::Devices;
@@ -11,30 +11,6 @@ use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 use std::collections::HashMap;
-
-pub async fn load_config(
-    config_input: String,
-    esp: Esp,
-    esps_signal: Signal<HashMap<String, Esp>>,
-) {
-    dioxus::logger::tracing::info!("load_config function entered");
-    dioxus::logger::tracing::info!("{config_input}");
-    match serde_json::from_str::<aqlib::schemas::devices::Devices>(&config_input) {
-        Ok(device_config) => {
-            tracing::info!("Ok");
-            dioxus::logger::tracing::info!("Device Config Parsed: {:?}", device_config);
-
-            match upload_device_config(&device_config, &esp.id, esps_signal).await {
-                Ok(_) => tracing::info!("Post config dev ok{:?}", device_config),
-                Err(e) => eprintln!("Failed dev conf: {}", e),
-            }
-        }
-        Err(e) => {
-            eprintln!("Failed to parse WiFi configuration: {}", e);
-            dioxus::logger::tracing::info!("load_config ERROR");
-        }
-    }
-}
 
 /// Uploads the given device configuration to the ESP with the given id.
 /// Returns an [Err] if an ESP with the given id does not exist or the upload was not successful.

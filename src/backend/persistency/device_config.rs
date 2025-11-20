@@ -1,5 +1,6 @@
 //! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
+use aqlib::schemas::devices::Devices;
 use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
@@ -7,11 +8,10 @@ use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolu
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::simple_sensor::SimpleSensor;
 use aqlib::schemas::devices::tds_sensor::{Attenuation, Calibration, Resolution, TDSSensor};
-use aqlib::schemas::devices::Devices;
 use aqlib::units::DegreesCelsius;
-use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
 use dioxus::signals::Readable;
-use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use std::collections::HashMap;
 
 /// Initializes a persistent signal containing a map from [Esp::id] to the locally edited [Devices].
@@ -814,7 +814,7 @@ pub fn get_pins_occupied_by_blocking_devices(device_config: &Devices) -> Vec<u8>
         .iter()
         .map(get_pins_occupied_by_demultiplexer)
         .for_each(|pins| occupied_pins.extend(pins.iter()));
-    device_config.aqlight.iter().map(|aqlight| {
+    device_config.aqlight.iter().for_each(|aqlight| {
         occupied_pins.push(aqlight.rx);
         occupied_pins.push(aqlight.tx);
         if let Some(rs_485_pin) = aqlight.rs_485 {

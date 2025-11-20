@@ -5,14 +5,14 @@ use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_configs_from_context, get_existing_device_ids,
     get_pins_occupied_by_blocking_devices,
 };
+use crate::components::NotificationTargetsCheckboxSelect;
 use crate::components::commons::Checkbox;
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use crate::components::NotificationTargetsCheckboxSelect;
-use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::Devices;
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -507,15 +507,15 @@ pub fn PinNumSelect(parameters: PinParameters, label: String, data_testid: Strin
                 parameters
                     .required_pin_type
                     .get_matching_pins()
-                    .iter()
+                    .into_iter()
                     .map(|pin| {
                         let pin_label = format!("GPIO {}", pin);
                         rsx! {
                             option {
                                 key: "{pin}",
                                 value: "{pin}",
-                                disabled: "{parameters.occupied_pins.contains(pin)}",
-                                initial_selected: "{initially_selected_pin == *pin}",
+                                disabled: "{parameters.occupied_pins.contains(&pin)}",
+                                initial_selected: "{initially_selected_pin == pin}",
                                 "data-testid": "option-pin-".to_owned() + &pin.to_string(),
                                 "{pin_label}"
                             }

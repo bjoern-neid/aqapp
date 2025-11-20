@@ -1,7 +1,7 @@
 //! This module contains the ESP WiFi configuration view component and helper functions needed by the view.
 
 use crate::backend::communication::connection::{connect_wifi, scan_wifi};
-use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::esp::{Esp, get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
@@ -144,7 +144,7 @@ fn render_view(esp: Esp) -> Element {
                             }
                         },
                         option { value: "default", {t!("DeviceWifiSetup_SelectSsid")} }
-                        {ssid_list.read().iter().map(|ssid| rsx! {
+                        {ssid_list().into_iter().map(|ssid| rsx! {
                             option { key: "{ssid}", value: "{ssid}", "{ssid}" }
                         })}
                     }

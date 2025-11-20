@@ -1,6 +1,7 @@
 //! This module contains the edit ESP view component and helper functions needed by the view.
 
 use super::util::error_handling::{render_error_view, render_load_screen};
+use crate::Route;
 #[cfg(not(target_family = "wasm"))]
 use crate::backend::communication::connection::search_for_esps;
 use crate::backend::communication::connection::{get_esp_status, get_server_name, set_server_name};
@@ -9,8 +10,8 @@ use crate::backend::persistency::device_config::{
     get_device_configs_from_context, save_device_config,
 };
 use crate::backend::persistency::esp::{
-    get_aquarium_mapped_to_esp, get_esp, get_esps_from_context, save_esp, Esp, EspBuilder,
-    EspStatus,
+    Esp, EspBuilder, EspStatus, get_aquarium_mapped_to_esp, get_esp, get_esps_from_context,
+    save_esp,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
@@ -22,14 +23,12 @@ use crate::components::error_handling::{render_errors, render_loading_indicator}
 use crate::components::input_validation::render_esp_status;
 use crate::components::persistency::AquariumSelect;
 use crate::components::util::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
-use crate::Route;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
-use std::vec;
 
 pub const CONNECT_DEVICE_PATH: &str = "connect";
 
@@ -261,12 +260,11 @@ fn render_device_discovery(
             },
             option { value: "default", {t!("EditDevice_LabelSelectDevice")} }
             {
-                discovered_esps_ip_to_name
-                    .read()
-                    .iter()
+                discovered_esps_ip_to_name()
+                    .into_iter()
                     .map(|(ip, name)| {
                         let ip_string = ip.to_string();
-                        let option_text = ip_string.clone() + " (" + name + " )";
+                        let option_text = ip_string.clone() + " (" + &name + " )";
                         rsx! {
                             option { key: "{ip_string}", value: "{ip_string}", "{option_text}" }
                         }
