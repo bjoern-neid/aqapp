@@ -638,7 +638,7 @@ select option:disabled {
 }
 
 .text-diff-insert {
-    background-color: #00E865;
+    background-color: #00b33c;
 }
 
 @keyframes rotation {
