@@ -6,6 +6,7 @@ use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberI
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
 use aqlib::api_error::APIError;
+use aqlib::schemas::event::Event;
 use aqlib::schemas::event::and_event::AndEvent;
 use aqlib::schemas::event::clock_event::ClockEvent;
 use aqlib::schemas::event::ds18b20_temperature_event::DS18B20TemperatureEvent;
@@ -17,7 +18,6 @@ use aqlib::schemas::event::or_event::OrEvent;
 use aqlib::schemas::event::simple_sensor_high_event::SimpleSensorHighEvent;
 use aqlib::schemas::event::simple_sensor_low_event::SimpleSensorLowEvent;
 use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
-use aqlib::schemas::event::Event;
 use aqlib::units::{DegreesCelsius, PartsPerMillion, Second};
 use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use dioxus::prelude::*;
@@ -421,7 +421,10 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
             },
             "data-testid": "select-event-type",
             {
-                EventType::iter()
+                let mut event_types_sorted: Vec<EventType> = EventType::iter().collect();
+                event_types_sorted.sort_by_key(|event_type| event_type.to_string());
+                event_types_sorted
+                    .into_iter()
                     .map(|event_type| {
                         let type_identifier = event_type.to_string();
                         let type_label = get_event_type_label(&event_type);

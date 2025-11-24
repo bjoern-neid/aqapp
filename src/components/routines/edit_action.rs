@@ -279,7 +279,11 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
             },
             "data-testid": "select-action-type",
             {
-                ActionTypeWrapper::iter()
+                let mut action_types_sorted: Vec<ActionTypeWrapper> = ActionTypeWrapper::iter()
+                    .collect();
+                action_types_sorted.sort_by_key(|action_type| action_type.to_string());
+                action_types_sorted
+                    .into_iter()
                     .map(|type_wrapper| {
                         let type_identifier = type_wrapper.to_string();
                         let type_label = type_wrapper.get_label();
