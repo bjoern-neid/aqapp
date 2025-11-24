@@ -1,16 +1,16 @@
 //! This module contains the edit routine view as well as components and functions only used inside this view.
 
+use crate::Route;
 use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
-    get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
+    RoutineBuilder, get_routine, get_routines, get_routines_from_context, save_routines,
 };
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
-use crate::components::{ActionTypeWrapper, EditActionInput, EventInput, ADD_DEVICE_PATH};
-use crate::Route;
+use crate::components::{ADD_DEVICE_PATH, ActionTypeWrapper, EditActionInput, EventInput};
 use aqlib::schemas::action::Action;
 use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
@@ -99,6 +99,8 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     edit_action_params_signal = use_context_provider(|| edit_action_params_signal);
     let valid_edited_action: Signal<Option<Action>> = use_signal(|| None);
     let action_validation_errors: Signal<Vec<String>> = use_signal(Vec::new);
+
+    let mut dragged_sequential_container_index: Signal<Option<usize>> = use_signal(|| None);
 
     let mut submit_edited_action = move |action: Action| {
         // Do not subscribe to signal to avoid infinite loop due to use of this closure in effect
@@ -272,7 +274,42 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
-                                div { class: "bordered-container action-container-parallel",
+                                div {
+                                    class: "bordered-container action-container-parallel",
+                                    draggable: true,
+                                    ondragstart: move |_| { dragged_sequential_container_index.set(Some(sequential_index)) },
+                                    ondrop: move |_| {
+                                        let mut actions = new_actions();
+                                        let target_index = sequential_index;
+                                        let source_index = dragged_sequential_container_index();
+                                        if source_index.is_none() {
+                                            return;
+                                        }
+                                        let dropped_container = actions.get(source_index.unwrap()).cloned();
+                                        if dropped_container.is_none() {
+                                            return;
+                                        }
+                                        actions.remove(source_index.unwrap());
+                                        if target_index <= source_index.unwrap() {
+                                            actions.insert(target_index, dropped_container.unwrap());
+                                        } else {
+                                            actions.insert(target_index - 1, dropped_container.unwrap());
+                                        }
+                                        new_actions.set(actions);
+                                        dragged_sequential_container_index.set(None);
+                                    },
+                                    ondragover: move |event| {
+                                        let target_index = sequential_index;
+                                        if let Some(source_index) = dragged_sequential_container_index() {
+                                            if target_index == source_index {
+                                                return;
+                                            }
+                                            if target_index == source_index + 1 {
+                                                return;
+                                            }
+                                        }
+                                        event.prevent_default();
+                                    },
                                     for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
                                         ActionContainer {
                                             action,
