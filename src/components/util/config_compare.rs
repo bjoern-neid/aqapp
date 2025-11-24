@@ -1,14 +1,15 @@
 //! This module contains the configuration compare view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::configuration::get_config_devices_active;
 use crate::backend::communication::notifications::get_notification_targets_from_esp;
 use crate::backend::communication::routines::get_routines_from_esp;
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_configs_from_context,
 };
-use crate::backend::persistency::esp::{create_esp_label, get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::esp::{Esp, create_esp_label, get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
-    disable_config_compare_for, get_esps_to_skip_config_compare, InfoBannerParameters,
+    InfoBannerParameters, disable_config_compare_for, get_esps_to_skip_config_compare,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
@@ -19,7 +20,6 @@ use crate::components::error_handling::{
     render_error, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
-use crate::Route;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use aqlib::schemas::routine::Routine;
@@ -48,9 +48,11 @@ impl ConfigurationType {
         esps_signal: Signal<HashMap<String, Esp>>,
     ) -> Result<String, String> {
         match self {
-            ConfigurationType::Devices => get_config_devices_active(esp_id, esps_signal)
-                .await
-                .and_then(deserialize_config),
+            ConfigurationType::Devices => {
+                let mut active_config = get_config_devices_active(esp_id, esps_signal).await?;
+                sort_device_config_by_ids(&mut active_config);
+                deserialize_config(active_config)
+            }
             ConfigurationType::NotificationTargets => {
                 get_notification_targets_from_esp(&esp_id, esps_signal)
                     .await
@@ -73,17 +75,18 @@ impl ConfigurationType {
     ) -> Result<String, String> {
         match self {
             ConfigurationType::Devices => {
-                let config = get_device_config_or_default(&esp_id, &devices_signal);
-                return deserialize_config(config);
+                let mut config = get_device_config_or_default(&esp_id, &devices_signal);
+                sort_device_config_by_ids(&mut config);
+                deserialize_config(config)
             }
             ConfigurationType::NotificationTargets => {
                 let config =
                     get_notification_targets_or_default(&esp_id, &notification_targets_signal);
-                return deserialize_config(config);
+                deserialize_config(config)
             }
             ConfigurationType::Routines => {
                 let config = get_routines(&esp_id, &routines_signal);
-                return deserialize_config(config);
+                deserialize_config(config)
             }
         }
     }
@@ -115,6 +118,17 @@ impl ConfigurationType {
         }
         .into()
     }
+}
+
+/// Sorts the devices in each category by their id.
+/// This is necessary to compare device configs since the active config on the ESP might use a different order than the uploaded version.
+fn sort_device_config_by_ids(device_config: &mut Devices) {
+    device_config.simple_pumps.sort_by_key(|device| device.id);
+    device_config.demultiplexers.sort_by_key(|device| device.id);
+    device_config.ds18b20.sort_by_key(|device| device.id);
+    device_config.simple_sensors.sort_by_key(|device| device.id);
+    device_config.tds_sensors.sort_by_key(|device| device.id);
+    device_config.aqlight.sort_by_key(|device| device.id);
 }
 
 fn deserialize_config<T: Serialize + for<'a> Deserialize<'a>>(config: T) -> Result<String, String> {

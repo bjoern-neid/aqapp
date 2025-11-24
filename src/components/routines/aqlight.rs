@@ -4,10 +4,10 @@ use crate::backend::persistency::device_config::{
     get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
 };
 use crate::components::commons::RangeSlider;
-use crate::components::{NotificationTargetsCheckboxSelect, NO_TARGET_DEVICE_SELECTED};
+use crate::components::{NO_TARGET_DEVICE_SELECTED, NotificationTargetsCheckboxSelect};
 use aqlib::schemas::action::Action;
-use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use aqlib::schemas::devices::Devices;
+use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use hex_color::HexColor;

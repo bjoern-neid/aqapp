@@ -11,15 +11,15 @@ use crate::components::input_validation::{
 };
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{
-    extract_rgb_hex_string, get_identifiers_of_aqlight_masters, hex_to_rgb,
     AQLightNotifyInputRegistersActionInput, AQLightSetDutyActionInput, AQLightSetModeActionInput,
-    EventInput, NotificationTargetsCheckboxSelect, COLOR_CHANNEL_MAX,
+    COLOR_CHANNEL_MAX, EventInput, NotificationTargetsCheckboxSelect, extract_rgb_hex_string,
+    get_identifiers_of_aqlight_masters, hex_to_rgb,
 };
-use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::devices::Devices;
-use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::Event;
+use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::notification::severity_level::SeverityLevel;
 use aqlib::units::Milliliter;
 use dioxus::prelude::*;
@@ -167,8 +167,6 @@ pub fn EditActionInput(
         submit_action();
     });
 
-    // Option 1: Use form tag for nested form but move it outside the outer form.
-    // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
     rsx! {
         div {
             class: {
