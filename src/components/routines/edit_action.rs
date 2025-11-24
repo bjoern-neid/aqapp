@@ -542,14 +542,17 @@ pub fn DS18B20NodeSelect(
 
     // Unset node if the selected node no longer exists
     let nodes_clone = nodes.clone();
-    use_effect(move || {
+    let mut check_availability_of_selected_node = use_effect(move || {
         let current_node = selected_node.peek().clone();
-        if let Some(node_name) = current_node {
-            if !nodes_clone.contains(&node_name) {
-                selected_node.set(None);
-            }
+        dioxus::logger::tracing::info!("Available nodes: {:?}", nodes_clone);
+        if let Some(node_name) = current_node
+            && !nodes_clone.contains(&node_name)
+        {
+            selected_node.set(None);
         }
     });
+    // Check validity of selected node on every render since selected DS18B20 master can change
+    check_availability_of_selected_node.mark_dirty();
 
     rsx! {
         label { class: "input-label", {t!("EditRoutine_DS18B20Node")} }

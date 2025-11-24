@@ -129,22 +129,24 @@ pub fn AQLightNodeSelect(
     let device_configs_signal = get_device_configs_from_context();
     let device_config = get_device_config_or_default(&esp_id, &device_configs_signal);
     let nodes = get_identifiers_of_aqlight_nodes(&device_config, aqlight_master_id);
-
-    // Unset node if the selected node no longer exists
     let node_addresses: Vec<u8> = nodes
         .clone()
         .into_iter()
         .map(|(_name, address)| address)
         .collect();
-    use_effect(move || {
-        let current_node = selected_node_address.peek().clone();
-        if let Some(node_address) = current_node {
-            if !node_addresses.contains(&node_address) {
-                dioxus::logger::tracing::info!("Unset node address");
-                selected_node_address.set(None);
-            }
+
+    // Unset node if the selected node no longer exists
+    let mut check_availability_of_selected_node = use_effect(move || {
+        let current_node = *selected_node_address.peek();
+        if let Some(node_address) = current_node
+            && !node_addresses.contains(&node_address)
+        {
+            dioxus::logger::tracing::info!("Unset node address");
+            selected_node_address.set(None);
         }
     });
+    // Check validity of selected node on every render since selected AQLight master can change
+    check_availability_of_selected_node.mark_dirty();
 
     rsx! {
         label { class: "input-label", {t!("AQLightAction_AQLightNode")} }
