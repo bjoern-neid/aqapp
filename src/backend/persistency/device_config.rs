@@ -37,7 +37,9 @@ pub fn get_device_config_or_default(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
 ) -> Devices {
-    signal().get(esp_id).cloned().unwrap_or_default()
+    let mut devices = signal().get(esp_id).cloned().unwrap_or_default();
+    sort_device_config_by_ids(&mut devices);
+    devices
 }
 
 /// Returns the persisted [Devices] for the given ESP id or an empty default device configuration if no config was persisted for the ESP yet.
@@ -46,7 +48,19 @@ pub fn get_device_config_or_default_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
 ) -> Devices {
-    signal.peek().get(esp_id).cloned().unwrap_or_default()
+    let mut devices = signal.peek().get(esp_id).cloned().unwrap_or_default();
+    sort_device_config_by_ids(&mut devices);
+    devices
+}
+
+/// Sorts the devices in each category by their ids to avoid showing diffs for re-ordered but unchanged elements.
+pub fn sort_device_config_by_ids(device_config: &mut Devices) {
+    device_config.simple_pumps.sort_by_key(|device| device.id);
+    device_config.demultiplexers.sort_by_key(|device| device.id);
+    device_config.ds18b20.sort_by_key(|device| device.id);
+    device_config.simple_sensors.sort_by_key(|device| device.id);
+    device_config.tds_sensors.sort_by_key(|device| device.id);
+    device_config.aqlight.sort_by_key(|device| device.id);
 }
 
 /// Persist the given device config for the given ESP.

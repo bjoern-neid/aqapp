@@ -1,12 +1,12 @@
 //! This module contains structs and functions used to persist locally edited [Routine]s on the user's device.
 
-use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
+use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
-use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
 use dioxus::signals::Readable;
-use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use rust_i18n::t;
 use std::collections::HashMap;
 
@@ -30,7 +30,9 @@ pub fn get_routines_from_context() -> Signal<HashMap<String, Vec<Routine>>> {
 
 /// Returns the persisted [Routine]s for the given ESP id. An empty [Vec] is returned if no routines have been persisted for this ESP yet.
 pub fn get_routines(esp_id: &str, signal: &Signal<HashMap<String, Vec<Routine>>>) -> Vec<Routine> {
-    signal().get(esp_id).cloned().unwrap_or(Vec::new())
+    let mut routines = signal().get(esp_id).cloned().unwrap_or(Vec::new());
+    sort_routines_by_name(&mut routines);
+    routines
 }
 
 /// Returns the persisted [Routine]s for the given ESP id. An empty [Vec] is returned if no routines have been persisted for this ESP yet.
@@ -39,12 +41,19 @@ pub fn get_routines_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, Vec<Routine>>>,
 ) -> Vec<Routine> {
-    signal
+    let mut routines = signal
         .peek()
         .clone()
         .get(esp_id)
         .cloned()
-        .unwrap_or(Vec::new())
+        .unwrap_or(Vec::new());
+    sort_routines_by_name(&mut routines);
+    routines
+}
+
+/// Sorts the routines by their names to avoid showing diffs for re-ordered but unchanged elements.
+pub fn sort_routines_by_name(routines: &mut Vec<Routine>) {
+    routines.sort_by_key(|routine| routine.name.clone());
 }
 
 /// Persist the given routines config for the given ESP.
