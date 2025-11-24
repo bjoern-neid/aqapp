@@ -330,11 +330,11 @@ pub fn TargetDeviceSelect(
         let allowed_device_ids: Vec<u16> =
             allowed_devices_clone.iter().map(|(_, id)| *id).collect();
         let current_action_target = *selected_device_id.peek();
-        if let Some(action_target) = current_action_target {
-            if !allowed_device_ids.contains(&action_target) {
-                dioxus::logger::tracing::info!("Unset target device");
-                selected_device_id.set(None);
-            }
+        if let Some(action_target) = current_action_target
+            && !allowed_device_ids.contains(&action_target)
+        {
+            dioxus::logger::tracing::info!("Unset target device");
+            selected_device_id.set(None);
         }
     });
     // Check validity of selected target on every render since device_type can change
@@ -343,6 +343,7 @@ pub fn TargetDeviceSelect(
     rsx! {
         label { class: "input-label", {label} }
         select {
+            value: selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED),
             onchange: move |event| {
                 let selected_id = event.parsed::<u16>().ok();
                 match selected_id {
