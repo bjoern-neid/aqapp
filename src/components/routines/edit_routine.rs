@@ -175,10 +175,10 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             let new_routine = routine_builder_signal().build();
 
             let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
-            if let Some(old_name) = initial_name() {
-                if let Some(old_index) = get_position_of_routine(&all_routines, &old_name) {
-                    all_routines.remove(old_index);
-                }
+            if let Some(old_name) = initial_name()
+                && let Some(old_index) = get_position_of_routine(&all_routines, &old_name)
+            {
+                all_routines.remove(old_index);
             }
 
             all_routines.push(new_routine);
@@ -274,42 +274,18 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
+                                if dragged_sequential_container_index().is_some() {
+                                    DragAndDropSeparator {
+                                        target_index: sequential_index,
+                                        source_index_signal: dragged_sequential_container_index,
+                                        actions_signal: new_actions,
+                                    }
+                                }
                                 div {
                                     class: "bordered-container action-container-parallel",
                                     draggable: true,
                                     ondragstart: move |_| { dragged_sequential_container_index.set(Some(sequential_index)) },
-                                    ondrop: move |_| {
-                                        let mut actions = new_actions();
-                                        let target_index = sequential_index;
-                                        let source_index = dragged_sequential_container_index();
-                                        if source_index.is_none() {
-                                            return;
-                                        }
-                                        let dropped_container = actions.get(source_index.unwrap()).cloned();
-                                        if dropped_container.is_none() {
-                                            return;
-                                        }
-                                        actions.remove(source_index.unwrap());
-                                        if target_index <= source_index.unwrap() {
-                                            actions.insert(target_index, dropped_container.unwrap());
-                                        } else {
-                                            actions.insert(target_index - 1, dropped_container.unwrap());
-                                        }
-                                        new_actions.set(actions);
-                                        dragged_sequential_container_index.set(None);
-                                    },
-                                    ondragover: move |event| {
-                                        let target_index = sequential_index;
-                                        if let Some(source_index) = dragged_sequential_container_index() {
-                                            if target_index == source_index {
-                                                return;
-                                            }
-                                            if target_index == source_index + 1 {
-                                                return;
-                                            }
-                                        }
-                                        event.prevent_default();
-                                    },
+                                    ondragend: move |_| { dragged_sequential_container_index.set(None) },
                                     for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
                                         ActionContainer {
                                             action,
@@ -447,6 +423,50 @@ fn ActionContainer(
                 },
                 {t!("EditRoutine_Delete")}
             }
+        }
+    }
+}
+
+#[component]
+fn DragAndDropSeparator(
+    target_index: usize,
+    source_index_signal: Signal<Option<usize>>,
+    actions_signal: Signal<Vec<Vec<Action>>>,
+) -> Element {
+    let mut hovered = use_signal(|| false);
+    rsx! {
+        div {
+            class: "drag-and-drop-separator",
+            ondrop: move |_| {
+                let mut actions = actions_signal();
+                let source_index = source_index_signal();
+                if source_index.is_none() {
+                    return;
+                }
+                let dropped_container = actions.get(source_index.unwrap()).cloned();
+                if dropped_container.is_none() {
+                    return;
+                }
+                actions.remove(source_index.unwrap());
+                if target_index <= source_index.unwrap() {
+                    actions.insert(target_index, dropped_container.unwrap());
+                } else {
+                    actions.insert(target_index - 1, dropped_container.unwrap());
+                }
+                actions_signal.set(actions);
+                source_index_signal.set(None);
+            },
+            ondragover: move |event| {
+                if let Some(source_index) = source_index_signal() {
+                    if target_index == source_index {
+                        return;
+                    }
+                    if target_index == source_index + 1 {
+                        return;
+                    }
+                }
+                event.prevent_default();
+            },
         }
     }
 }

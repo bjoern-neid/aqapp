@@ -657,6 +657,12 @@ select option:disabled {
     padding: 0.5rem;
 }
 
+.drag-and-drop-separator {
+    height: 0.7rem;
+    border-radius: 1rem;
+    background-color: gray;
+}
+
 /* Additional styling for small screens, e.g. mobile phones */
 @media only screen and (max-width: 768px) {
 
