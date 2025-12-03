@@ -1,7 +1,7 @@
 //! This module contains functions used to send requests to the ESP in order to connect to ESPs.
 
 use crate::backend::communication::commons::get_esp_or_error;
-use crate::backend::persistency::esp::{get_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS};
+use crate::backend::persistency::esp::{DEFAULT_SERVER_TIMEOUT_SECONDS, Esp, EspStatus, get_esp};
 use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
@@ -10,7 +10,6 @@ use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::units::Second;
 use aqlib::*;
-use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 use std::collections::{HashMap, HashSet};
@@ -27,8 +26,6 @@ pub async fn scan_wifi(
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Vec<String>, String> {
-    dioxus::logger::tracing::info!("scan wifi function entered");
-
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
     let mut aq_server = esp.get_instance();
 
@@ -43,21 +40,14 @@ pub async fn scan_wifi(
     aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
-            dioxus::logger::tracing::info!(
-                "{:?}",
-                serde_json::to_string_pretty(&wifi_scan_list).unwrap()
-            );
             let ssids: Vec<String> = wifi_scan_list
                 .iter()
                 .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
                 .collect();
-
-            dioxus::logger::tracing::info!("Scan successful");
             Ok(ssids)
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
-            dioxus::logger::tracing::info!("Connection failed {e}");
             create_wifi_scan_error(&e)
         }
     }
@@ -76,9 +66,6 @@ pub async fn connect_wifi(
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), String> {
-    dioxus::logger::tracing::info!("connect_wifi function entered");
-    dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);
-
     let esp_option = get_esp(&esp_id, esps_signal);
     if esp_option.is_none() {
         let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
@@ -110,16 +97,9 @@ pub async fn connect_wifi(
         sta_config: Some(sta_config),
     };
     //let wifiStaConf = WifiStaConfiguration::default().ssid(ssid);
-    dioxus::logger::tracing::info!("WiFi config: {:?}", wifi_config);
     match aq_server.post_wifi(&wifi_config).await {
-        Ok(_) => {
-            tracing::info!("Wifi Connection is Ok");
-            Ok(())
-        }
-        Err(e) => {
-            tracing::info!("Wifi Connection failed");
-            Err(format!("Connection failed: {:?}", e))
-        }
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Connection failed: {:?}", e)),
     }
 }
 

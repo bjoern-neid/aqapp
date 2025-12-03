@@ -1,5 +1,6 @@
 //! This module contains the routines view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
@@ -10,14 +11,13 @@ use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routines, get_routines_from_context, get_routines_without_subscribing, save_routines,
 };
+use crate::components::ADD_DEVICE_PATH;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
-use crate::components::config_compare::{show_config_compare_info_banner, ConfigurationType};
+use crate::components::config_compare::{ConfigurationType, show_config_compare_info_banner};
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
     render_success_message,
 };
-use crate::components::ADD_DEVICE_PATH;
-use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -87,7 +87,6 @@ fn render_view(esp_id: String) -> Element {
         }
         let config_in_app = get_routines_without_subscribing(&current_esp.id, &routines_signal);
         spawn(async move {
-            dioxus::logger::tracing::info!("Inside spawned future");
             let config_from_esp = get_routines_from_esp(&current_esp.id, esps_signal).await;
             if config_from_esp.is_err() {
                 return;

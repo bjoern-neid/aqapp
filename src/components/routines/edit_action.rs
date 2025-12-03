@@ -322,18 +322,15 @@ pub fn TargetDeviceSelect(
 
     let allowed_devices = get_allowed_device_identifiers(device_type, &device_config);
     let allowed_devices_clone = allowed_devices.clone();
-    dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
 
     // Unset action target if it no longer exists
     let mut unset_invalid_target = use_effect(move || {
-        dioxus::logger::tracing::info!("Inside unset target device");
         let allowed_device_ids: Vec<u16> =
             allowed_devices_clone.iter().map(|(_, id)| *id).collect();
         let current_action_target = *selected_device_id.peek();
         if let Some(action_target) = current_action_target
             && !allowed_device_ids.contains(&action_target)
         {
-            dioxus::logger::tracing::info!("Unset target device");
             selected_device_id.set(None);
         }
     });
@@ -544,7 +541,6 @@ pub fn DS18B20NodeSelect(
     let nodes_clone = nodes.clone();
     let mut check_availability_of_selected_node = use_effect(move || {
         let current_node = selected_node.peek().clone();
-        dioxus::logger::tracing::info!("Available nodes: {:?}", nodes_clone);
         if let Some(node_name) = current_node
             && !nodes_clone.contains(&node_name)
         {

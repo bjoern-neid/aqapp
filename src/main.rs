@@ -154,7 +154,6 @@ fn App() -> Element {
     init_global_signals();
     // Set storage available in effect to avoid signal write while component is running
     use_effect(move || {
-        dioxus::logger::tracing::info!("Inside start");
         set_storage_available();
     });
 

@@ -179,7 +179,6 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
 
         spawn(async move {
             is_loading.set(true);
-            dioxus::logger::tracing::info!("Getting config from esp");
             let esp_id = esp.unwrap().id;
             let config_on_esp = config_type
                 .unwrap()

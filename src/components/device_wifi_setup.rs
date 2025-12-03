@@ -37,7 +37,6 @@ pub fn DeviceWifiSetupView(id: String) -> Element {
 
 fn render_view(esp: Esp) -> Element {
     let esps_signal = get_esps_from_context();
-    dioxus::logger::tracing::info!("Device wifi setup module");
     let mut request_result: Signal<Option<Result<String, String>>> = use_signal(|| None);
     let mut is_scanning = use_signal(|| false);
     let mut is_loading = use_signal(|| false);

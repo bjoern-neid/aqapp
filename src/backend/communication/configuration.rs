@@ -7,7 +7,6 @@ use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesActio
 use aqlib::schemas::action::tds_sensor_calibration_action::TDSSensorCalibrationAction;
 use aqlib::schemas::devices::Devices;
 use aqlib::units::MicroSiemensPerCentimeter;
-use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 use std::collections::HashMap;
@@ -33,17 +32,12 @@ pub async fn get_config_devices(
     esp_id: String,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Devices, String> {
-    dioxus::logger::tracing::info!("get_config_devices function entered");
-
     let mut esp = get_esp_or_error(&esp_id, esps_signal).map_err(|err| err.to_string())?;
     let aq_server = esp.get_instance();
 
     match aq_server.get_config_devices().await {
         Ok(device_config) => Ok(device_config),
-        Err(e) => {
-            tracing::info!("Get device Config failed");
-            Err(format!("Get device Config failed {:?}", e))
-        }
+        Err(e) => Err(format!("Get device Config failed {:?}", e)),
     }
 }
 

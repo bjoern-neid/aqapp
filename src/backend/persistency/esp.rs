@@ -1,16 +1,16 @@
 //! This module contains structs and functions used to persist ESPs on the user device.
 
-use super::aquarium::{get_existing_aquariums, save_aquarium, Aquarium};
+use super::aquarium::{Aquarium, get_existing_aquariums, save_aquarium};
 use crate::backend::persistency::device_config::delete_device_config;
 use crate::backend::persistency::notifications::delete_notification_targets;
 use crate::backend::persistency::routine::delete_routines;
+use aqlib::AQServer;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use aqlib::schemas::routine::Routine;
 use aqlib::units::Second;
-use aqlib::AQServer;
-use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
+use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::backtrace::Backtrace;
@@ -138,9 +138,7 @@ pub fn get_esp(id: &str, esps_signal: Signal<HashMap<String, Esp>>) -> Option<Es
 pub fn save_esp(esp: &mut Esp, mut esps_signal: Signal<HashMap<String, Esp>>) {
     let mut esps = get_existing_esps(esps_signal);
     esps.insert(esp.id.clone(), esp.clone());
-    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&esps).unwrap());
     let bt = Backtrace::force_capture();
-    dioxus::logger::tracing::info!("{bt}");
     esps_signal.set(esps);
 }
 

@@ -1,22 +1,22 @@
 //! This module contains the edit aquarium view component and helper functions needed by the view.
 
 use super::util::error_handling::{render_error_view, render_load_screen};
+use crate::Route;
 use crate::backend::calculations::aquarium::dimensions_cm_to_liters;
 use crate::backend::persistency::aquarium::*;
 use crate::backend::persistency::esp::{
     create_esp_label, get_esps_from_context, get_esps_not_mapped_to_other_aquariums,
 };
 use crate::backend::persistency::global_signals::{
-    get_info_banner_parameters, InfoBannerParameters,
+    InfoBannerParameters, get_info_banner_parameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::CheckboxWithTestId;
 use crate::components::error_handling::render_errors;
 use crate::components::util::input_validation::{
-    retrieve_validation_messages, ValidatedNumberInput, ValidatedNumberInputParameters,
-    ValidatedTextInput, ValidatedTextInputParameters,
+    ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
+    ValidatedTextInputParameters, retrieve_validation_messages,
 };
-use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::BTreeSet;
@@ -222,7 +222,6 @@ fn render_view(aquarium_builder: AquariumBuilder) -> Element {
                 onsubmit: move |_event| {
                     if validate_input() {
                         save_aquarium(&aquarium_builder_signal().build());
-                        dioxus::logger::tracing::info!("{:?}", & aquarium_builder_signal().build());
                         router.push(Route::AquariumsView);
                         show_values_changed_info_banner();
                     }

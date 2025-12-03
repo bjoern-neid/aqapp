@@ -67,10 +67,6 @@ pub fn save_notification_targets(
 ) {
     let mut persisted_notification_targets = signal.peek().clone();
     persisted_notification_targets.insert(esp_id.to_string(), notification_targets.clone());
-    dioxus::logger::tracing::info!(
-        "{}",
-        serde_json::to_string_pretty(&persisted_notification_targets).unwrap()
-    );
     signal.set(persisted_notification_targets);
 }
 

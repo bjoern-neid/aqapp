@@ -71,7 +71,6 @@ pub fn save_device_config(
 ) {
     let mut configs = signal.peek().clone();
     configs.insert(esp_id.to_string(), config.clone());
-    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&configs).unwrap());
     signal.set(configs);
 }
 
@@ -904,7 +903,6 @@ pub fn remove_ds18b20_node(
     node_name: String,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) -> DS18B20Master {
-    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
     let old_node_idx = ds18b20_master
         .nodes
         .iter()
@@ -929,7 +927,6 @@ pub fn remove_aqlight_node(
     node_name: String,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) -> AQLightMaster {
-    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
     let old_node_idx = aqlight_master
         .nodes
         .iter()

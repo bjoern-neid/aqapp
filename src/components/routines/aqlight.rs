@@ -141,7 +141,6 @@ pub fn AQLightNodeSelect(
         if let Some(node_address) = current_node
             && !node_addresses.contains(&node_address)
         {
-            dioxus::logger::tracing::info!("Unset node address");
             selected_node_address.set(None);
         }
     });
@@ -153,7 +152,6 @@ pub fn AQLightNodeSelect(
         select {
             onchange: move |event| {
                 let address = event.parsed::<u8>().unwrap_or(0);
-                dioxus::logger::tracing::info!("Address: {:?}", address);
                 if address == 0 {
                     selected_node_address.set(None);
                 } else {
@@ -257,7 +255,6 @@ pub fn ColorPickerHex(color: Signal<String>) -> Element {
             value: color(),
             oninput: move |event| {
                 let new_hex_string = event.value();
-                dioxus::logger::tracing::info!("{:?}", new_hex_string.clone());
                 color.set(new_hex_string);
             },
         }

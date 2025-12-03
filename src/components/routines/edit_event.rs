@@ -50,7 +50,6 @@ pub fn EventInput(
     esp_id: String,
     errors_signal: Signal<Vec<String>>,
 ) -> Element {
-    dioxus::logger::tracing::info!("{:?}", event_to_edit.clone());
     // Needed for the first render of the view if the event to edit comes from the JSON editor. Is reset to default event after first render.
     let mut initial_valid_event = use_signal(|| event_to_edit.clone());
     // Necessary in order to continue editing an incomplete event from the GUI in the JSON editor.
@@ -506,10 +505,6 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
         }
     });
 
-    use_effect(move || {
-        dioxus::logger::tracing::info!("{:?}", frequency());
-    });
-
     rsx! {
         label { class: "input-label", {t!("EditEvent_FrequencyType")} }
         select {
@@ -573,8 +568,6 @@ fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -
         }
     });
 
-    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time_utc()));
-
     rsx! {
         label { class: "input-label", {label} }
         input {
@@ -583,7 +576,6 @@ fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -
             onchange: move |event| {
                 let new_datetime_string = event.value();
                 datetime_string.set(new_datetime_string.clone());
-                dioxus::logger::tracing::info!("{:?}", new_datetime_string.clone());
                 match NaiveDateTime::parse_from_str(&new_datetime_string, DATETIME_FORMAT) {
                     Ok(local_datetime) => {
                         let utc_datetime = local_datetime - timezone_offset_duration;

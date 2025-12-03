@@ -1,5 +1,6 @@
 //! This module contains the device configuration view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::configuration::{
     get_config_devices, get_config_devices_active, upload_device_config,
 };
@@ -7,19 +8,18 @@ use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_config_or_default_without_subscribing,
     get_device_configs_from_context, save_device_config,
 };
-use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::esp::{Esp, get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
     disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
     get_info_banner_parameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
-use crate::components::config_compare::{show_config_compare_info_banner, ConfigurationType};
+use crate::components::config_compare::{ConfigurationType, show_config_compare_info_banner};
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
 use crate::components::persistency::EspSelect;
-use crate::Route;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -179,7 +179,6 @@ fn render_view(esp_id: String) -> Element {
             }
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
-            dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
             let upload_result =
                 upload_device_config(&current_config().unwrap(), &esp_id, esps_signal)
                     .await

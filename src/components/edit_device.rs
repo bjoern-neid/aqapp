@@ -82,7 +82,6 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
             .clone();
 
     let initially_mapped_aquarium = get_aquarium_mapped_to_esp(&esp_signal().id);
-    dioxus::logger::tracing::info!("{:?}", initially_mapped_aquarium);
     let initially_mapped_aquarium_signal = use_signal(|| initially_mapped_aquarium);
     let assigned_aquarium: Signal<Option<Aquarium>> =
         use_signal(|| initially_mapped_aquarium_signal());
@@ -138,7 +137,6 @@ fn render_view(esp: EspBuilder, is_connect_new_device: bool) -> Element {
 
             remove_esp_from_initially_mapped_aquarium();
             if let Some(mut aquarium) = assigned_aquarium() {
-                dioxus::logger::tracing::info!("Saving mapped aquarium...");
                 aquarium.esps.insert(esp_signal().id);
                 save_aquarium(&aquarium);
             }

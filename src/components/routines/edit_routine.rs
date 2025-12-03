@@ -123,7 +123,6 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                 *existing_action = action;
             }
         }
-        dioxus::logger::tracing::info!("new actions: {:?}", actions.clone());
         new_actions.set(actions);
         edit_action_params_signal.set(EditActionParameters::default());
         Ok::<(), PersistencyError>(())
