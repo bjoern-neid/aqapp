@@ -81,7 +81,7 @@ impl ConfigurationType {
     ) -> Result<String, String> {
         match self {
             ConfigurationType::Devices => {
-                let mut config = get_device_config_or_default(&esp_id, &devices_signal);
+                let config = get_device_config_or_default(&esp_id, &devices_signal);
                 deserialize_config(config)
             }
             ConfigurationType::NotificationTargets => {

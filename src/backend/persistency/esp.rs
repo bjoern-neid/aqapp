@@ -13,7 +13,6 @@ use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
 use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
-use std::backtrace::Backtrace;
 use std::collections::{BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 use uuid::Uuid;
@@ -138,7 +137,6 @@ pub fn get_esp(id: &str, esps_signal: Signal<HashMap<String, Esp>>) -> Option<Es
 pub fn save_esp(esp: &mut Esp, mut esps_signal: Signal<HashMap<String, Esp>>) {
     let mut esps = get_existing_esps(esps_signal);
     esps.insert(esp.id.clone(), esp.clone());
-    let bt = Backtrace::force_capture();
     esps_signal.set(esps);
 }
 

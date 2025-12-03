@@ -432,7 +432,6 @@ fn DragAndDropSeparator(
     source_index_signal: Signal<Option<usize>>,
     actions_signal: Signal<Vec<Vec<Action>>>,
 ) -> Element {
-    let mut hovered = use_signal(|| false);
     rsx! {
         div {
             class: "drag-and-drop-separator",
