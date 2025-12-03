@@ -1,18 +1,18 @@
 //! This module contains the ESPs view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::connection::get_esp_status;
 use crate::backend::persistency::device_config::get_device_configs_from_context;
 use crate::backend::persistency::esp::{
-    delete_esp, get_esps_from_context, get_existing_esps, EspStatus,
+    EspStatus, delete_esp, get_esps_from_context, get_existing_esps,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::get_notification_targets_from_context;
 use crate::backend::persistency::routine::get_routines_from_context;
+use crate::components::CONNECT_DEVICE_PATH;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::render_load_screen;
 use crate::components::input_validation::render_esp_status;
-use crate::components::CONNECT_DEVICE_PATH;
-use crate::Route;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::HashMap;
@@ -122,10 +122,10 @@ fn render_view() -> Element {
                                     button {
                                         class: "button button-small button-red",
                                         onclick: move |_| {
-                                            let esp_id_signal = use_signal(|| esp.clone().id);
+                                            let esp_id = esp.clone().id;
                                             let delete = move |_| {
                                                 delete_esp(
-                                                    &esp_id_signal(),
+                                                    &esp_id,
                                                     esps_signal,
                                                     device_configs_signal,
                                                     routines_signal,
