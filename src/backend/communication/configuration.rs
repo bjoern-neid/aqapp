@@ -2,6 +2,7 @@
 
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::commons::get_esp_or_error;
+use crate::backend::persistency::device_config::sort_device_config_by_ids;
 use crate::backend::persistency::esp::{Esp, get_esp};
 use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
 use aqlib::schemas::action::tds_sensor_calibration_action::TDSSensorCalibrationAction;
@@ -36,7 +37,10 @@ pub async fn get_config_devices(
     let aq_server = esp.get_instance();
 
     match aq_server.get_config_devices().await {
-        Ok(device_config) => Ok(device_config),
+        Ok(mut device_config) => {
+            sort_device_config_by_ids(&mut device_config);
+            Ok(device_config)
+        }
         Err(e) => Err(format!("Get device Config failed {:?}", e)),
     }
 }
@@ -49,11 +53,13 @@ pub async fn get_config_devices_active(
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Devices, String> {
     if let Some(mut esp) = get_esp(&esp_id, esps_signal) {
-        return esp
+        let mut result = esp
             .get_instance()
             .get_config_devices_active()
             .await
-            .map_err(|err| err.to_string());
+            .map_err(|err| err.to_string())?;
+        sort_device_config_by_ids(&mut result);
+        return Ok(result);
     }
     let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
     Err(error_msg)

@@ -2,7 +2,7 @@
 
 use crate::Route;
 use crate::backend::communication::configuration::{
-    get_config_devices, get_config_devices_active, upload_device_config,
+    get_config_devices_active, upload_device_config,
 };
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_config_or_default_without_subscribing,
@@ -15,7 +15,9 @@ use crate::backend::persistency::global_signals::{
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
-use crate::components::config_compare::{ConfigurationType, show_config_compare_info_banner};
+use crate::components::config_compare::{
+    ConfigurationType, deserialize_config, show_config_compare_info_banner,
+};
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
@@ -87,12 +89,22 @@ fn render_view(esp_id: String) -> Element {
         }
         let config_in_app =
             get_device_config_or_default_without_subscribing(&current_esp.id, &saved_configs);
+        let app_config_text = deserialize_config(config_in_app);
+        if app_config_text.is_err() {
+            return;
+        }
+
         spawn(async move {
-            let config_from_esp = get_config_devices(current_esp.id.clone(), esps_signal).await;
+            let config_from_esp =
+                get_config_devices_active(current_esp.id.clone(), esps_signal).await;
             if config_from_esp.is_err() {
                 return;
             }
-            if config_from_esp.unwrap() != config_in_app {
+            let esp_config_text = deserialize_config(config_from_esp.unwrap());
+            if esp_config_text.is_err() {
+                return;
+            }
+            if esp_config_text.unwrap() != app_config_text.unwrap() {
                 show_config_compare_info_banner(
                     &current_esp,
                     CONFIGURATION_TYPE,

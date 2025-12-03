@@ -13,7 +13,9 @@ use crate::backend::persistency::routine::{
 };
 use crate::components::ADD_DEVICE_PATH;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
-use crate::components::config_compare::{ConfigurationType, show_config_compare_info_banner};
+use crate::components::config_compare::{
+    ConfigurationType, deserialize_config, show_config_compare_info_banner,
+};
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
     render_success_message,
@@ -86,12 +88,21 @@ fn render_view(esp_id: String) -> Element {
             return;
         }
         let config_in_app = get_routines_without_subscribing(&current_esp.id, &routines_signal);
+        let app_config_text = deserialize_config(config_in_app);
+        if app_config_text.is_err() {
+            return;
+        }
+
         spawn(async move {
             let config_from_esp = get_routines_from_esp(&current_esp.id, esps_signal).await;
             if config_from_esp.is_err() {
                 return;
             }
-            if config_from_esp.unwrap() != config_in_app {
+            let esp_config_text = deserialize_config(config_from_esp.unwrap());
+            if esp_config_text.is_err() {
+                return;
+            }
+            if esp_config_text.unwrap() != app_config_text.unwrap() {
                 show_config_compare_info_banner(
                     &current_esp,
                     CONFIGURATION_TYPE,

@@ -35,6 +35,8 @@ use std::str::FromStr;
 use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter, EnumString};
 
+const LINE_LEVEL_SPLIT: &str = "\n";
+
 /// Contains identifiers for the different types of configurations used for an ESP.
 #[derive(EnumString, EnumIter, Clone, Copy, Display)]
 pub enum ConfigurationType {
@@ -125,7 +127,9 @@ impl ConfigurationType {
     }
 }
 
-fn deserialize_config<T: Serialize + for<'a> Deserialize<'a>>(config: T) -> Result<String, String> {
+pub fn deserialize_config<T: Serialize + for<'a> Deserialize<'a>>(
+    config: T,
+) -> Result<String, String> {
     serde_json::to_string_pretty(&config)
         .map_err(|err| t!("ConfigCompare_ErrorDeserializingConfig", message = err).to_string())
 }
@@ -189,9 +193,7 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
             } else if let Err(err) = config_on_esp {
                 error.set(Some(err));
             } else {
-                let new_diff =
-                    Changeset::new(&config_on_esp.unwrap(), &config_in_app.unwrap(), "\n");
-
+                let new_diff = create_text_diff(&config_on_esp.unwrap(), &config_in_app.unwrap());
                 diff.set(Some(new_diff));
                 // Do not show notification for ESPs manually compared before.
                 disable_config_compare_for(esp_id.clone(), config_type.unwrap(), skip_compare_esps);
@@ -294,6 +296,11 @@ fn ConfigTypeSelect(selected_type: Signal<Option<ConfigurationType>>) -> Element
             }
         }
     }
+}
+
+/// Creates a line level diff for the given texts
+pub fn create_text_diff(original_text: &str, edited_text: &str) -> Changeset {
+    Changeset::new(original_text, edited_text, LINE_LEVEL_SPLIT)
 }
 
 /// Returns a message stating that the config version stored on the given ESP is different from the version in the app.

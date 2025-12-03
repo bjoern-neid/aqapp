@@ -4,6 +4,7 @@
 use crate::backend::communication::commons::get_esp_or_error;
 use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::Esp;
+use crate::backend::persistency::notifications::sort_notification_targets_config_by_ids;
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::signals::Signal;
 use reqwest::StatusCode;
@@ -21,13 +22,15 @@ pub async fn get_notification_targets_from_esp(
     let mut esp = get_esp_or_error(esp_id, esps_signal)?;
     let aq_server = esp.get_instance();
 
-    aq_server
+    let mut result = aq_server
         .get_config_notification_targets()
         .await
         .map_err(|err| UserError::RequestExecutionFailedError {
             what: t!("Notifications_GetNotificationTargets").to_string(),
             why: err.to_string(),
-        })
+        })?;
+    sort_notification_targets_config_by_ids(&mut result);
+    Ok(result)
 }
 
 /// Uploads the given notification targets to the ESP with the given id.
