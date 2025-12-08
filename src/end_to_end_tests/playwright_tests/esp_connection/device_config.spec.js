@@ -9,7 +9,7 @@ test.beforeEach('Setup ESP for tests', async ({ page }) => {
 });
 
 test('sync device configuration between app and ESP', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    await goToDeviceConfigView(page);
 
     // Upload empty device config to ESP
     await uploadConfigToEsp(page);
@@ -23,6 +23,12 @@ test('sync device configuration between app and ESP', async ({ page }) => {
     await loadConfigFromEsp(page);
     await expect(page.getByTestId('table-simple-pumps')).not.toContainText(LOCAL_SIMPLE_PUMP_NAME);
 });
+
+async function goToDeviceConfigView(page) {
+    await page.getByTestId('button-navbar-toggle-expand-menu').click();
+    await page.getByTestId('button-expand-menu-device-config').click();
+    await page.getByTestId('select-esp').selectOption('9c178039-1103-4e7e-a614-d35e2f1ceff4');
+}
 
 async function uploadConfigToEsp(page) {
     await page.getByTestId('button-edit-device-upload-config-to-esp').click();
@@ -45,7 +51,8 @@ async function loadConfigFromEsp(page) {
 }
 
 test('device configuration compare', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/device-config/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    await goToDeviceConfigView(page);
+
     // Upload empty device config to ESP
     await uploadConfigToEsp(page);
     // Add a simple pump to device configuration in app

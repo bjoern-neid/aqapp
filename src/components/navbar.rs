@@ -1,9 +1,9 @@
 //! This module contains the navbar view component and helper functions needed by the view.
 
-use crate::backend::persistency::global_signals::{
-    get_info_banner_parameters, InfoBannerParameters,
-};
 use crate::Route;
+use crate::backend::persistency::global_signals::{
+    InfoBannerParameters, get_info_banner_parameters,
+};
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -134,7 +134,12 @@ pub fn NavBar() -> Element {
                 "data-testid": "button-expand-menu-config-compare",
                 {t!("Navbar_ConfigCompare")}
             }
-            button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")} }
+            button {
+                onclick: actions,
+                class: "button menu-button navbar-item",
+                "data-testid": "button-expand-menu-actions",
+                {t!("Navbar_Actions")}
+            }
             button {
                 onclick: aquariums,
                 class: "button menu-button navbar-item",

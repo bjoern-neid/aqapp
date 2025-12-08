@@ -9,7 +9,7 @@ test.beforeEach('Setup ESP for tests', async ({ page }) => {
 });
 
 test('sync routines configuration between app and ESP', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/routines/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    await goToRoutinesView(page);
 
     // Upload empty routines config to ESP
     await uploadConfigToEsp(page);
@@ -23,6 +23,12 @@ test('sync routines configuration between app and ESP', async ({ page }) => {
     await loadConfigFromEsp(page);
     await expect(page.getByTestId('table-routines')).not.toContainText(LOCAL_ROUTINE_NAME);
 });
+
+async function goToRoutinesView(page) {
+    await page.getByTestId('button-navbar-toggle-expand-menu').click();
+    await page.getByTestId('button-expand-menu-esps').click();
+    await page.getByTestId('button-esp-routines').click();
+}
 
 async function uploadConfigToEsp(page) {
     await page.getByTestId('button-routines-upload-to-esp').click();
@@ -49,7 +55,7 @@ async function loadConfigFromEsp(page) {
 }
 
 test('routines configuration compare', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/routines/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    await goToRoutinesView(page);
     // Upload empty routines config to ESP
     await uploadConfigToEsp(page);
     // Add a routine to the configuration in the app

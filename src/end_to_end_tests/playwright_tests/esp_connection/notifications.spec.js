@@ -10,7 +10,7 @@ test.beforeEach('Setup ESP for tests', async ({ page }) => {
 });
 
 test('sync notification targets configuration between app and ESP', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/notification-targets/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    await goToNotificationTargetsView(page);
 
     // Upload empty notification targets config to ESP
     await uploadConfigToEsp(page);
@@ -24,6 +24,12 @@ test('sync notification targets configuration between app and ESP', async ({ pag
     await loadConfigFromEsp(page);
     await expect(page.getByTestId('table-telegram-targets')).not.toContainText(LOCAL_TELEGRAM_TARGET_ID)
 });
+
+async function goToNotificationTargetsView(page) {
+    await page.getByTestId('button-navbar-toggle-expand-menu').click();
+    await page.getByTestId('button-expand-menu-esps').click();
+    await page.getByTestId('button-esp-notification-targets').click();
+}
 
 async function uploadConfigToEsp(page) {
     await page.getByTestId('button-notification-targets-upload-to-esp').click();
@@ -47,7 +53,7 @@ async function loadConfigFromEsp(page) {
 }
 
 test('notification target configuration compare', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/notification-targets/9c178039-1103-4e7e-a614-d35e2f1ceff4');
+    await goToNotificationTargetsView(page);
     // Upload empty notification targets config to ESP
     await uploadConfigToEsp(page);
     // Add a notification target to the configuration in the app

@@ -6,7 +6,8 @@ test.beforeEach('Setup ESP for tests', async ({ page }) => {
 });
 
 test('run action on ESP', async ({ page }) => {
-    await page.goto('http://127.0.0.1:8080/actions');
+    await page.getByTestId('button-navbar-toggle-expand-menu').click();
+    await page.getByTestId('button-expand-menu-actions').click();
     await page.getByTestId('select-esp').selectOption('9c178039-1103-4e7e-a614-d35e2f1ceff4');
 
     // Create action
