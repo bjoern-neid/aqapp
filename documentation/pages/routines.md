@@ -40,6 +40,7 @@ When adding a new sequential action, an additional parallel actions container is
 All parallel action containers are run one after another.
 The actions inside such a container run in parallel.
 The sequentially running containers can be re-arranged using drag and drop.
+Note that this feature may be unavailable depending on the used platform.
 See the examples below for the different behavior of contained actions:
 
 ### Example: Routine With All Actions Running Sequentially
