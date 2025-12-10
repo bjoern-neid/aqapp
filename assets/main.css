@@ -109,7 +109,7 @@ body {
     display: flex;
     flex-direction: row;
     justify-content: flex-start;
-    align-items: center;
+    < align-items: center;
     gap: 10%;
     /* Abstand zwischen den Items */
     border-radius: 8px;
@@ -517,7 +517,7 @@ select option:disabled {
 }
 
 .info-banner-container img {
-    height: 5vh;
+    height: 2.5rem;
 }
 
 .input-validation-error {
