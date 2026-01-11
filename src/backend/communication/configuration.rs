@@ -11,6 +11,11 @@ use aqlib::units::MicroSiemensPerCentimeter;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 use std::collections::HashMap;
+use std::time::Duration;
+// Use tokio_with_wasm instead of tokio on WASM target
+use tokio_with_wasm::alias as tokio;
+
+const TDS_CALIBRATION_SLEEP_SECONDS: u64 = 3;
 
 /// Uploads the given device configuration to the ESP with the given id.
 /// Returns an [Err] if an ESP with the given id does not exist or the upload was not successful.
@@ -97,5 +102,6 @@ pub async fn get_config_devices_with_calibrated_tds_sensor(
     run_actions(&esp_id, &calibration_action.into(), esps_signal)
         .await
         .map_err(|err| err.to_string())?;
+    tokio::time::sleep(Duration::from_secs(TDS_CALIBRATION_SLEEP_SECONDS)).await;
     get_config_devices_active(esp_id, esps_signal).await
 }
