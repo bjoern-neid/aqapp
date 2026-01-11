@@ -1,16 +1,16 @@
 //! This module contains the edit routine view as well as components and functions only used inside this view.
 
+use crate::Route;
 use crate::backend::persistency::error_handling::PersistencyError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
-    get_routine, get_routines, get_routines_from_context, save_routines, RoutineBuilder,
+    RoutineBuilder, get_routine, get_routines, get_routines_from_context, save_routines,
 };
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
-use crate::components::{ActionTypeWrapper, EditActionInput, EventInput, ADD_DEVICE_PATH};
-use crate::Route;
+use crate::components::{ADD_DEVICE_PATH, ActionTypeWrapper, EditActionInput, EventInput};
 use aqlib::schemas::action::Action;
 use aqlib::schemas::event::Event;
 use aqlib::schemas::routine::Routine;
@@ -100,6 +100,8 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
     let valid_edited_action: Signal<Option<Action>> = use_signal(|| None);
     let action_validation_errors: Signal<Vec<String>> = use_signal(Vec::new);
 
+    let mut dragged_sequential_container_index: Signal<Option<usize>> = use_signal(|| None);
+
     let mut submit_edited_action = move |action: Action| {
         // Do not subscribe to signal to avoid infinite loop due to use of this closure in effect
         let mut actions = new_actions.peek().clone();
@@ -121,7 +123,6 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                 *existing_action = action;
             }
         }
-        dioxus::logger::tracing::info!("new actions: {:?}", actions.clone());
         new_actions.set(actions);
         edit_action_params_signal.set(EditActionParameters::default());
         Ok::<(), PersistencyError>(())
@@ -173,10 +174,10 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
             let new_routine = routine_builder_signal().build();
 
             let mut all_routines = get_routines(&esp_id_clone, &routines_signal);
-            if let Some(old_name) = initial_name() {
-                if let Some(old_index) = get_position_of_routine(&all_routines, &old_name) {
-                    all_routines.remove(old_index);
-                }
+            if let Some(old_name) = initial_name()
+                && let Some(old_index) = get_position_of_routine(&all_routines, &old_name)
+            {
+                all_routines.remove(old_index);
             }
 
             all_routines.push(new_routine);
@@ -272,7 +273,18 @@ fn render_view(esp_id: String, routine_builder: RoutineBuilder) -> Element {
                             }
                         } else {
                             for (sequential_index , parallel_actions_container) in new_actions().into_iter().enumerate() {
-                                div { class: "bordered-container action-container-parallel",
+                                if dragged_sequential_container_index().is_some() {
+                                    DragAndDropSeparator {
+                                        target_index: sequential_index,
+                                        source_index_signal: dragged_sequential_container_index,
+                                        actions_signal: new_actions,
+                                    }
+                                }
+                                div {
+                                    class: "bordered-container action-container-parallel",
+                                    draggable: true,
+                                    ondragstart: move |_| { dragged_sequential_container_index.set(Some(sequential_index)) },
+                                    ondragend: move |_| { dragged_sequential_container_index.set(None) },
                                     for (parallel_index , action) in parallel_actions_container.into_iter().enumerate() {
                                         ActionContainer {
                                             action,
@@ -414,13 +426,45 @@ fn ActionContainer(
     }
 }
 
-/*
 #[component]
-fn ActionDiv(action: Action) -> Element {
-    match action.action_type {
-        aqlib::schemas::action::action_type::ActionType::SimplePumpAmountAction => todo!(),
-        aqlib::schemas::action::action_type::ActionType::DS18B20NotifyTemperatureAction => todo!(),
-        aqlib::schemas::action::action_type::ActionType::DS18B20SearchNodesAction => todo!(),
-        aqlib::schemas::action::action_type::ActionType::NotifyAction => todo!(),
+fn DragAndDropSeparator(
+    target_index: usize,
+    source_index_signal: Signal<Option<usize>>,
+    actions_signal: Signal<Vec<Vec<Action>>>,
+) -> Element {
+    rsx! {
+        div {
+            class: "drag-and-drop-separator",
+            ondrop: move |_| {
+                let mut actions = actions_signal();
+                let source_index = source_index_signal();
+                if source_index.is_none() {
+                    return;
+                }
+                let dropped_container = actions.get(source_index.unwrap()).cloned();
+                if dropped_container.is_none() {
+                    return;
+                }
+                actions.remove(source_index.unwrap());
+                if target_index <= source_index.unwrap() {
+                    actions.insert(target_index, dropped_container.unwrap());
+                } else {
+                    actions.insert(target_index - 1, dropped_container.unwrap());
+                }
+                actions_signal.set(actions);
+                source_index_signal.set(None);
+            },
+            ondragover: move |event| {
+                if let Some(source_index) = source_index_signal() {
+                    if target_index == source_index {
+                        return;
+                    }
+                    if target_index == source_index + 1 {
+                        return;
+                    }
+                }
+                event.prevent_default();
+            },
+        }
     }
-}*/
+}

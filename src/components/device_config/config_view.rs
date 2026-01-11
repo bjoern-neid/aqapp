@@ -1,27 +1,27 @@
 //! This module contains the device configuration view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::configuration::{
-    get_config_devices, get_config_devices_active, upload_device_config,
+    get_config_devices_active, upload_device_config,
 };
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_config_or_default_without_subscribing,
     get_device_configs_from_context, save_device_config,
 };
-use crate::backend::persistency::esp::{get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::esp::{Esp, get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
     disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
-    get_info_banner_parameters, InfoBannerParameters,
+    get_info_banner_parameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::config_compare::{
-    create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
+    ConfigurationType, deserialize_config, show_config_compare_info_banner,
 };
 use crate::components::error_handling::{
     render_errors, render_load_screen, render_loading_indicator, render_request_result,
 };
 use crate::components::persistency::EspSelect;
-use crate::Route;
 use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -72,7 +72,7 @@ fn render_view(esp_id: String) -> Element {
 
     // Compare config active on ESP with version stored in app
     let skip_config_compare = get_esps_to_skip_config_compare();
-    let mut info_banner_params = get_info_banner_parameters();
+    let info_banner_params = get_info_banner_parameters();
     use_effect(move || {
         let current_esp_option = selected_esp();
         if current_esp_option.is_none() {
@@ -89,12 +89,22 @@ fn render_view(esp_id: String) -> Element {
         }
         let config_in_app =
             get_device_config_or_default_without_subscribing(&current_esp.id, &saved_configs);
+        let app_config_text = deserialize_config(config_in_app);
+        if app_config_text.is_err() {
+            return;
+        }
+
         spawn(async move {
-            let config_from_esp = get_config_devices(current_esp.id.clone(), esps_signal).await;
+            let config_from_esp =
+                get_config_devices_active(current_esp.id.clone(), esps_signal).await;
             if config_from_esp.is_err() {
                 return;
             }
-            if config_from_esp.unwrap() != config_in_app {
+            let esp_config_text = deserialize_config(config_from_esp.unwrap());
+            if esp_config_text.is_err() {
+                return;
+            }
+            if esp_config_text.unwrap() != app_config_text.unwrap() {
                 show_config_compare_info_banner(
                     &current_esp,
                     CONFIGURATION_TYPE,
@@ -132,12 +142,14 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
-    let mut load_prompt_params = use_signal(|| ConfirmDialogParams::default());
+    let load_prompt_params = use_signal(ConfirmDialogParams::default);
 
     // Update view if JSON editor content is submitted
     use_effect(move || {
-        if let Some(config) = config_from_json_editor() {
-            save_device_config(&esp_id, &config, &mut saved_configs);
+        if let (Some(config), Some(current_esp_id)) =
+            (config_from_json_editor(), selected_esp.peek().clone())
+        {
+            save_device_config(&current_esp_id.id, &config, &mut saved_configs);
             show_json_editor.set(false);
         }
     });
@@ -179,7 +191,6 @@ fn render_view(esp_id: String) -> Element {
             }
             is_uploading.set(true);
             let esp_id = esp.unwrap().id;
-            dioxus::logger::tracing::info!("{:?}", current_config.unwrap());
             let upload_result =
                 upload_device_config(&current_config().unwrap(), &esp_id, esps_signal)
                     .await
@@ -267,7 +278,6 @@ fn render_view(esp_id: String) -> Element {
     }
 }
 
-// TODO: Maybe only show name in table and simplify all tables to a single component taking selected esp, current config, route, label and delete closure as params
 #[component]
 fn SimplePumpsTable(
     selected_esp: Signal<Option<Esp>>,

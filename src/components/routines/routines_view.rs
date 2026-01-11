@@ -1,26 +1,25 @@
 //! This module contains the routines view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::routines::{get_routines_from_esp, save_routines_on_esp};
-use crate::backend::persistency::esp::{self, get_esp, get_esps_from_context};
+use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
     disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
-    get_info_banner_parameters, InfoBannerParameters,
+    get_info_banner_parameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::routine::{
     get_routines, get_routines_from_context, get_routines_without_subscribing, save_routines,
 };
+use crate::components::ADD_DEVICE_PATH;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::config_compare::{
-    create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
+    ConfigurationType, deserialize_config, show_config_compare_info_banner,
 };
 use crate::components::error_handling::{
     render_error_view, render_errors, render_load_screen, render_loading_indicator,
     render_success_message,
 };
-use crate::components::{EditRoutineView, ADD_DEVICE_PATH};
-use crate::Route;
-use aqlib::schemas::routine::Routine;
 use dioxus::prelude::*;
 use rust_i18n::t;
 
@@ -69,11 +68,11 @@ fn render_view(esp_id: String) -> Element {
             is_loading.set(false);
         });
     };
-    let load_prompt_params = use_signal(|| ConfirmDialogParams::default());
+    let load_prompt_params = use_signal(ConfirmDialogParams::default);
 
     // Compare config active on ESP with version stored in app
     let skip_config_compare = get_esps_to_skip_config_compare();
-    let mut info_banner_params = get_info_banner_parameters();
+    let info_banner_params = get_info_banner_parameters();
     use_effect(move || {
         let current_esp_option = get_esp(&esp_id_signal(), esps_signal);
         if current_esp_option.is_none() {
@@ -89,13 +88,21 @@ fn render_view(esp_id: String) -> Element {
             return;
         }
         let config_in_app = get_routines_without_subscribing(&current_esp.id, &routines_signal);
+        let app_config_text = deserialize_config(config_in_app);
+        if app_config_text.is_err() {
+            return;
+        }
+
         spawn(async move {
-            dioxus::logger::tracing::info!("Inside spawned future");
             let config_from_esp = get_routines_from_esp(&current_esp.id, esps_signal).await;
             if config_from_esp.is_err() {
                 return;
             }
-            if config_from_esp.unwrap() != config_in_app {
+            let esp_config_text = deserialize_config(config_from_esp.unwrap());
+            if esp_config_text.is_err() {
+                return;
+            }
+            if esp_config_text.unwrap() != app_config_text.unwrap() {
                 show_config_compare_info_banner(
                     &current_esp,
                     CONFIGURATION_TYPE,
@@ -185,7 +192,7 @@ fn RoutinesTable(esp_id: String) -> Element {
     let router = router();
     let mut routines_signal = get_routines_from_context();
     let existing_routines = get_routines(&esp_id, &routines_signal);
-    let mut delete_dialog_params = use_signal(|| ConfirmDialogParams::default());
+    let delete_dialog_params = use_signal(ConfirmDialogParams::default);
 
     rsx! {
         label { class: "input-label", {t!("Routines_Routines")} }

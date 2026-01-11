@@ -17,7 +17,6 @@ pub async fn run_actions(
     let mut esp = get_esp_or_error(esp_id, esps_signal)?;
     let aq_server = esp.get_instance();
 
-    dioxus::logger::tracing::info!("Action: {:?}", action);
     match aq_server.post_action_run(action).await {
         Ok(_) => Ok(()),
         Err(e) => Err(UserError::RequestExecutionFailedError {

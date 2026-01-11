@@ -1,5 +1,6 @@
 //! This module contains the notification targets view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::notifications::{
     get_notification_targets_from_esp, upload_notification_targets,
 };
@@ -7,22 +8,21 @@ use crate::backend::error_handling::UserError;
 use crate::backend::persistency::esp::{get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
     disable_config_compare_for, enable_config_compare_for, get_esps_to_skip_config_compare,
-    get_info_banner_parameters, InfoBannerParameters,
+    get_info_banner_parameters,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets_from_context, get_notification_targets_or_default,
     get_notification_targets_or_default_without_subscribing, save_notification_targets,
 };
-use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
+use crate::components::ADD_DEVICE_PATH;
+use crate::components::commons::{ConfirmDialog, ConfirmDialogParams, JsonEditor};
 use crate::components::config_compare::{
-    create_config_version_compare_message, show_config_compare_info_banner, ConfigurationType,
+    ConfigurationType, deserialize_config, show_config_compare_info_banner,
 };
 use crate::components::error_handling::{
     render_error_view, render_load_screen, render_loading_indicator, render_request_result,
 };
-use crate::components::ADD_DEVICE_PATH;
-use crate::Route;
 use aqlib::schemas::notification::NotificationTargets;
 use dioxus::prelude::*;
 use rust_i18n::t;
@@ -53,6 +53,17 @@ fn render_view(esp_id: String) -> Element {
     let mut is_uploading = use_signal(|| false);
     let mut request_result: Signal<Option<Result<String, UserError>>> = use_signal(|| None);
 
+    let mut show_json_editor = use_signal(|| false);
+    let config_from_json_editor: Signal<Option<NotificationTargets>> = use_signal(|| None);
+
+    // Update view if JSON editor content is submitted
+    use_effect(move || {
+        if let Some(config) = config_from_json_editor() {
+            save_notification_targets(&esp_id_signal(), &config, &mut notification_targets_signal);
+            show_json_editor.set(false);
+        }
+    });
+
     let initial_default_notification_target =
         get_notification_targets_or_default(&esp_id, &notification_targets_signal).default_id;
     let default_notification_target_id = use_signal(|| initial_default_notification_target);
@@ -73,7 +84,7 @@ fn render_view(esp_id: String) -> Element {
 
     // Compare config active on ESP with version stored in app
     let skip_config_compare = get_esps_to_skip_config_compare();
-    let mut info_banner_params = get_info_banner_parameters();
+    let info_banner_params = get_info_banner_parameters();
     use_effect(move || {
         let current_esp_option = get_esp(&esp_id_signal(), esps_signal);
         if current_esp_option.is_none() {
@@ -92,13 +103,22 @@ fn render_view(esp_id: String) -> Element {
             &current_esp.id,
             &notification_targets_signal,
         );
+        let app_config_text = deserialize_config(config_in_app);
+        if app_config_text.is_err() {
+            return;
+        }
+
         spawn(async move {
             let config_from_esp =
                 get_notification_targets_from_esp(&current_esp.id, esps_signal).await;
             if config_from_esp.is_err() {
                 return;
             }
-            if config_from_esp.unwrap() != config_in_app {
+            let esp_config_text = deserialize_config(config_from_esp.unwrap());
+            if esp_config_text.is_err() {
+                return;
+            }
+            if esp_config_text.unwrap() != app_config_text.unwrap() {
                 show_config_compare_info_banner(
                     &current_esp,
                     CONFIGURATION_TYPE,
@@ -184,31 +204,50 @@ fn render_view(esp_id: String) -> Element {
                     {t!("NotificationTargets_LoadFromEsp")}
                 }
 
-                label { class: "input-label", {t!("NotificationTargets_DefaultTarget")} }
-                NotificationTargetSelect {
-                    esp_id: esp_id_signal(),
-                    selected_notification_target: default_notification_target_id,
+                button {
+                    class: "button button-small primary-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        show_json_editor.set(true);
+                    },
+                    "data-testid": "button-edit-notification-targets-in-json-editor",
+                    {t!("NotificationTargets_EditInJsonEditor")}
                 }
 
-                TelegramTargetsTable { esp_id: esp_id_signal() }
-                {
-                    render_loading_indicator(
-                        is_uploading(),
-                        t!("NotificationTargets_UploadingToEsp").as_ref(),
-                    )
-                }
-                button {
-                    class: "button primary-button",
-                    onclick: move |_| {
-                        let mut current_params = load_prompt_params();
-                        current_params.text.set(t!("NotificationTargets_UploadToEspPrompt").to_string());
-                        current_params
-                            .on_confirm
-                            .set(EventHandler::new(upload_notification_targets_to_esp));
-                        current_params.show.set(true);
-                    },
-                    "data-testid": "button-notification-targets-upload-to-esp",
-                    {t!("NotificationTargets_UploadToEsp")}
+                if show_json_editor() {
+                    JsonEditor {
+                        initial_value: get_notification_targets_or_default(&esp_id_signal(), &notification_targets_signal),
+                        valid_value: config_from_json_editor,
+                        show_editor: show_json_editor,
+                    }
+                } else {
+
+                    label { class: "input-label", {t!("NotificationTargets_DefaultTarget")} }
+                    NotificationTargetSelect {
+                        esp_id: esp_id_signal(),
+                        selected_notification_target: default_notification_target_id,
+                    }
+
+                    TelegramTargetsTable { esp_id: esp_id_signal() }
+                    {
+                        render_loading_indicator(
+                            is_uploading(),
+                            t!("NotificationTargets_UploadingToEsp").as_ref(),
+                        )
+                    }
+                    button {
+                        class: "button primary-button",
+                        onclick: move |_| {
+                            let mut current_params = load_prompt_params();
+                            current_params.text.set(t!("NotificationTargets_UploadToEspPrompt").to_string());
+                            current_params
+                                .on_confirm
+                                .set(EventHandler::new(upload_notification_targets_to_esp));
+                            current_params.show.set(true);
+                        },
+                        "data-testid": "button-notification-targets-upload-to-esp",
+                        {t!("NotificationTargets_UploadToEsp")}
+                    }
                 }
             }
         }
@@ -238,12 +277,7 @@ fn NotificationTargetSelect(esp_id: String, selected_notification_target: Signal
                     .map(|(id, target_type)| {
                         let label = format!("{id} ({target_type})");
                         rsx! {
-                            option {
-                                key: "{id}",
-                                value: "{id}",
-                                initial_selected: "{initially_selected_target == *id}",
-                                "{label}"
-                            }
+                            option { value: "{id}", initial_selected: "{initially_selected_target == *id}", "{label}" }
                         }
                     })
             }
@@ -380,7 +414,7 @@ pub fn NotificationTargetsCheckboxSelect(
     let identifiers = get_identifiers_of_notification_targets(&notification_targets);
 
     let notification_targets_rendered = identifiers.into_iter().map(|(id, target_type)| {
-        let checkbox_id = "checkbox".to_string() + &id.to_string();
+        let checkbox_id = "checkbox-notification-target-".to_string() + &id.to_string();
         let label = format!("{id} ({target_type})");
         rsx! {
             div {
@@ -388,6 +422,7 @@ pub fn NotificationTargetsCheckboxSelect(
                     id: "{checkbox_id}",
                     r#type: "checkbox",
                     checked: "{selected_targets().contains(&id)}",
+                    "data-testid": "{checkbox_id}",
                     oninput: move |event| {
                         let checked = event.parsed::<bool>().unwrap_or_default();
                         let mut current_selected_targets = selected_targets();

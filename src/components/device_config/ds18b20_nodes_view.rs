@@ -16,7 +16,6 @@ use crate::components::error_handling::{
 };
 use crate::Route;
 use aqlib::schemas::devices::ds18b20::DS18B20Master;
-use aqlib::schemas::devices::Devices;
 use dioxus::prelude::*;
 use rust_i18n::t;
 use std::collections::HashMap;

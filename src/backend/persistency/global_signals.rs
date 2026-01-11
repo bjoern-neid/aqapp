@@ -1,7 +1,6 @@
 //! This module contains global signals which are used throughout the app. They are not necessarily persistent across application restarts.
 
 use crate::components::config_compare::ConfigurationType;
-use crate::components::persistency::EspSelect;
 use dioxus::hooks::{use_context, use_context_provider, use_signal};
 use dioxus::prelude::NavigationTarget;
 use dioxus::signals::{Readable, Signal, Writable};

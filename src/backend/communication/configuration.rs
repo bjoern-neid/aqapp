@@ -2,39 +2,20 @@
 
 use crate::backend::communication::actions::run_actions;
 use crate::backend::communication::commons::get_esp_or_error;
-use crate::backend::persistency::esp::{get_esp, Esp};
+use crate::backend::persistency::device_config::sort_device_config_by_ids;
+use crate::backend::persistency::esp::{Esp, get_esp};
 use aqlib::schemas::action::ds18b20_search_nodes_action::DS18B20SearchNodesAction;
 use aqlib::schemas::action::tds_sensor_calibration_action::TDSSensorCalibrationAction;
 use aqlib::schemas::devices::Devices;
 use aqlib::units::MicroSiemensPerCentimeter;
-use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 use std::collections::HashMap;
+use std::time::Duration;
+// Use tokio_with_wasm instead of tokio on WASM target
+use tokio_with_wasm::alias as tokio;
 
-pub async fn load_config(
-    config_input: String,
-    esp: Esp,
-    esps_signal: Signal<HashMap<String, Esp>>,
-) {
-    dioxus::logger::tracing::info!("load_config function entered");
-    dioxus::logger::tracing::info!("{config_input}");
-    match serde_json::from_str::<aqlib::schemas::devices::Devices>(&config_input) {
-        Ok(device_config) => {
-            tracing::info!("Ok");
-            dioxus::logger::tracing::info!("Device Config Parsed: {:?}", device_config);
-
-            match upload_device_config(&device_config, &esp.id, esps_signal).await {
-                Ok(_) => tracing::info!("Post config dev ok{:?}", device_config),
-                Err(e) => eprintln!("Failed dev conf: {}", e),
-            }
-        }
-        Err(e) => {
-            eprintln!("Failed to parse WiFi configuration: {}", e);
-            dioxus::logger::tracing::info!("load_config ERROR");
-        }
-    }
-}
+const TDS_CALIBRATION_SLEEP_SECONDS: u64 = 3;
 
 /// Uploads the given device configuration to the ESP with the given id.
 /// Returns an [Err] if an ESP with the given id does not exist or the upload was not successful.
@@ -57,17 +38,15 @@ pub async fn get_config_devices(
     esp_id: String,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Devices, String> {
-    dioxus::logger::tracing::info!("get_config_devices function entered");
-
     let mut esp = get_esp_or_error(&esp_id, esps_signal).map_err(|err| err.to_string())?;
     let aq_server = esp.get_instance();
 
     match aq_server.get_config_devices().await {
-        Ok(device_config) => Ok(device_config),
-        Err(e) => {
-            tracing::info!("Get device Config failed");
-            Err(format!("Get device Config failed {:?}", e))
+        Ok(mut device_config) => {
+            sort_device_config_by_ids(&mut device_config);
+            Ok(device_config)
         }
+        Err(e) => Err(format!("Get device Config failed {:?}", e)),
     }
 }
 
@@ -79,11 +58,13 @@ pub async fn get_config_devices_active(
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Devices, String> {
     if let Some(mut esp) = get_esp(&esp_id, esps_signal) {
-        return esp
+        let mut result = esp
             .get_instance()
             .get_config_devices_active()
             .await
-            .map_err(|err| err.to_string());
+            .map_err(|err| err.to_string())?;
+        sort_device_config_by_ids(&mut result);
+        return Ok(result);
     }
     let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
     Err(error_msg)
@@ -121,5 +102,6 @@ pub async fn get_config_devices_with_calibrated_tds_sensor(
     run_actions(&esp_id, &calibration_action.into(), esps_signal)
         .await
         .map_err(|err| err.to_string())?;
+    tokio::time::sleep(Duration::from_secs(TDS_CALIBRATION_SLEEP_SECONDS)).await;
     get_config_devices_active(esp_id, esps_signal).await
 }

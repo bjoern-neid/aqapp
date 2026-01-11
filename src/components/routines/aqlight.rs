@@ -4,16 +4,14 @@ use crate::backend::persistency::device_config::{
     get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
 };
 use crate::components::commons::RangeSlider;
-use crate::components::{NotificationTargetsCheckboxSelect, NO_TARGET_DEVICE_SELECTED};
+use crate::components::{NO_TARGET_DEVICE_SELECTED, NotificationTargetsCheckboxSelect};
 use aqlib::schemas::action::Action;
-use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use aqlib::schemas::devices::Devices;
+use aqlib::schemas::devices::aqlight::{AQLightLedGroup, AQLightMode};
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use hex_color::HexColor;
-use num_traits::Num;
 use rust_i18n::t;
-use std::str::FromStr;
 use std::u8;
 use strum::IntoEnumIterator;
 
@@ -131,29 +129,29 @@ pub fn AQLightNodeSelect(
     let device_configs_signal = get_device_configs_from_context();
     let device_config = get_device_config_or_default(&esp_id, &device_configs_signal);
     let nodes = get_identifiers_of_aqlight_nodes(&device_config, aqlight_master_id);
-
-    // Unset node if the selected node no longer exists
     let node_addresses: Vec<u8> = nodes
         .clone()
         .into_iter()
         .map(|(_name, address)| address)
         .collect();
-    use_effect(move || {
-        let current_node = selected_node_address.peek().clone();
-        if let Some(node_address) = current_node {
-            if !node_addresses.contains(&node_address) {
-                dioxus::logger::tracing::info!("Unset node address");
-                selected_node_address.set(None);
-            }
+
+    // Unset node if the selected node no longer exists
+    let mut check_availability_of_selected_node = use_effect(move || {
+        let current_node = *selected_node_address.peek();
+        if let Some(node_address) = current_node
+            && !node_addresses.contains(&node_address)
+        {
+            selected_node_address.set(None);
         }
     });
+    // Check validity of selected node on every render since selected AQLight master can change
+    check_availability_of_selected_node.mark_dirty();
 
     rsx! {
         label { class: "input-label", {t!("AQLightAction_AQLightNode")} }
         select {
             onchange: move |event| {
                 let address = event.parsed::<u8>().unwrap_or(0);
-                dioxus::logger::tracing::info!("Address: {:?}", address);
                 if address == 0 {
                     selected_node_address.set(None);
                 } else {
@@ -161,10 +159,7 @@ pub fn AQLightNodeSelect(
                 }
             },
             "data-testid": "select-aqlight-node",
-            option {
-                key: "",
-                value: "",
-                "data-testid": "option-aqlight-node-none-selected",
+            option { value: "", "data-testid": "option-aqlight-node-none-selected",
                 {t!("AQLightAction_SelectAQLightNode")}
             }
             {
@@ -174,7 +169,6 @@ pub fn AQLightNodeSelect(
                         let node_label = get_aqlight_node_label(name, *address);
                         rsx! {
                             option {
-                                key: "{address}",
                                 value: "{address}",
                                 initial_selected: "{initially_selected_node == *address}",
                                 "{node_label}"
@@ -261,7 +255,6 @@ pub fn ColorPickerHex(color: Signal<String>) -> Element {
             value: color(),
             oninput: move |event| {
                 let new_hex_string = event.value();
-                dioxus::logger::tracing::info!("{:?}", new_hex_string.clone());
                 color.set(new_hex_string);
             },
         }

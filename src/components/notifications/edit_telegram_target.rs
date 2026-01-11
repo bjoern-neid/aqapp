@@ -11,13 +11,13 @@ use crate::backend::persistency::notifications::{
 };
 use crate::components::commons::Checkbox;
 use crate::components::error_handling::{
-    render_error, render_error_view, render_errors, render_load_screen, render_loading_indicator,
+    render_error_view, render_errors, render_load_screen, render_loading_indicator,
 };
 use crate::components::input_validation::{ValidatedTextInput, ValidatedTextInputParameters};
 use crate::components::util::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters,
 };
-use crate::components::{DeviceBaseAttributesInput, ADD_DEVICE_PATH};
+use crate::components::ADD_DEVICE_PATH;
 use crate::Route;
 use aqlib::schemas::notification::telegram_target::TelegramTarget;
 use aqlib::schemas::notification::NotificationTargets;

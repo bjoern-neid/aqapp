@@ -40,6 +40,6 @@ If you wish to manually build the app or no pre-compiled binary exists for your 
     ```bash
     dx bundle --platform desktop
     ```
-4. Find the build output in `[path-to-cloned-repository]\target\dx\a-qtest\release\[your-os]\app`
+4. Find the build output in `[path-to-cloned-repository]\target\dx\AQApp\release\[your-os]\app`
 5. Copy the contents of the directory to the installation location of your choice
 6. Launch the app using the executable file

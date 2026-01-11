@@ -5,7 +5,6 @@ use crate::backend::persistency::device_config::{
     get_aqlight_master, get_device_config_or_default, get_device_configs_from_context,
     remove_aqlight_node,
 };
-use crate::backend::persistency::esp::get_esps_from_context;
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::components::commons::{ConfirmDialog, ConfirmDialogParams};
 use crate::components::error_handling::{render_error_view, render_load_screen};
@@ -43,7 +42,6 @@ pub fn AQLightNodes(esp_id: String, aqlight_master_id: String) -> Element {
 
 fn render_view(esp_id: String, aqlight_master: AQLightMaster) -> Element {
     let mut device_configs_signal = get_device_configs_from_context();
-    let esps_signal = get_esps_from_context();
     let router = router();
     let esp_id_signal = use_signal(|| esp_id.clone());
     let mut master_signal = use_signal(|| aqlight_master.clone());

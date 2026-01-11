@@ -6,7 +6,7 @@ use crate::backend::persistency::device_config::{
     TDSSensorBuilder,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
-use crate::components::commons::{Checkbox, CheckboxWithTestId};
+use crate::components::commons::CheckboxWithTestId;
 use crate::components::error_handling::{render_error_view, render_errors, render_load_screen};
 use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberInputParameters};
 use crate::components::{
@@ -77,9 +77,7 @@ fn render_view(
         tds_sensor_builder.name,
         tds_sensor_builder.pin_num,
         PinType::ADC,
-        None,
-        None,
-        Vec::new(),
+        &device_config,
         esp_id.clone(),
     );
     let new_attenuation = use_signal(|| tds_sensor_builder.attenuation.clone());
@@ -129,10 +127,10 @@ fn render_view(
         if let Some(pin_num) = (base_attributes_input_params.pin_parameters.pin_num)() {
             builder.pin_num(pin_num);
         }
-        builder.attenuation = new_attenuation();
-        builder.resolution = new_resolution();
+        builder.attenuation(new_attenuation());
+        builder.resolution(new_resolution());
         if use_static_temperature() {
-            builder.static_temperature = new_static_temperature();
+            builder.static_temperature(new_static_temperature().unwrap_or_default());
         } else {
             if new_temperature_sensor_id().is_none() {
                 errors.push(
@@ -152,11 +150,13 @@ fn render_view(
                     .to_string(),
                 );
             }
-            builder.temperature_sensor_id = new_temperature_sensor_id();
-            builder.temperature_sensor_node_name = new_temperature_sensor_node_name();
+            builder.temperature_sensor_id(new_temperature_sensor_id().unwrap_or_default());
+            builder.temperature_sensor_node_name(
+                new_temperature_sensor_node_name().unwrap_or_default(),
+            );
         }
-        builder.calibration = new_adc_calibration();
-        builder.calibration_value = new_calibration_value();
+        builder.calibration(new_adc_calibration());
+        builder.calibration_value(new_calibration_value().unwrap_or(CALIBRATION_VALUE_DEFAULT));
         builder.preferred_notification_target_ids(
             (notification_settings.preferred_notification_targets)()
         );

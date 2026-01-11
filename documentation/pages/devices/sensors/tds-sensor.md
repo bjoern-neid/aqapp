@@ -12,7 +12,7 @@ The TDS sensor measures the water quality in parts per million.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ID                             | Unique ID of the device. No other device can have the same id on the respective ESP.                                                              |
 | Name                           | Name for the device                                                                                                                               |
-| Pin number                     | Analog I/O pin number to which the device is connected on the ESP                                                                                 |
+| Pin                            | Analog I/O pin to which the device is connected on the ESP                                                                                        |
 | Attenuation                    | Attenuation value used if the voltage the TDS sensor applies is outside the range of ADC used by the ESP                                          |
 | Resolution                     | Accuracy of the measured value in bits                                                                                                            |
 | Temperature sensor             | DS18B20 master used to measure the water temperature for the calculation of the result value                                                      |

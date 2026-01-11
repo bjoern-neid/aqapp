@@ -35,7 +35,7 @@ pub fn CheckboxWithTestId(
                 id: checkbox_id.clone(),
                 r#type: "checkbox",
                 checked: checked(),
-                "data-testid": {test_id},
+                "data-testid": test_id,
                 onchange: move |event| {
                     let is_checked = event.parsed::<bool>().ok().unwrap();
                     checked.set(is_checked);
@@ -161,6 +161,7 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
                 span { class: "show-line-breaks", {params.text} }
                 div { class: "horizontal-container",
                     button {
+                        r#type: "button",
                         class: "button button-red button-small",
                         onclick: move |_| {
                             (params.on_confirm)().call(());
@@ -170,6 +171,7 @@ pub fn ConfirmDialog(parameters: Signal<ConfirmDialogParams>) -> Element {
                         {t!("Commons_Yes")}
                     }
                     button {
+                        r#type: "button",
                         class: "button primary-button button-small",
                         onclick: move |_| {
                             hide_confirm_dialog(parameters);
@@ -199,6 +201,7 @@ pub fn RangeSlider<T: Num + PartialOrd + Copy + FromStr + IntoAttributeValue + '
         div { class: "bordered-container bordered-container-primary",
             input {
                 r#type: "range",
+                "data-testid": "range-slider",
                 min,
                 max,
                 step: 1,
@@ -211,6 +214,7 @@ pub fn RangeSlider<T: Num + PartialOrd + Copy + FromStr + IntoAttributeValue + '
             input {
                 value: value(),
                 min,
+                "data-testid": "range-slider-input",
                 max,
                 step: 1,
                 oninput: move |event| {

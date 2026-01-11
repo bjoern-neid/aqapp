@@ -1,7 +1,7 @@
 //! This module contains functions used to send requests to the ESP in order to connect to ESPs.
 
 use crate::backend::communication::commons::get_esp_or_error;
-use crate::backend::persistency::esp::{get_esp, Esp, EspStatus, DEFAULT_SERVER_TIMEOUT_SECONDS};
+use crate::backend::persistency::esp::{DEFAULT_SERVER_TIMEOUT_SECONDS, Esp, EspStatus, get_esp};
 use aqlib::api_error::APIError;
 use aqlib::schemas::wifi::auth_method::AuthMethod;
 use aqlib::schemas::wifi::wifi_ap_configuration::WifiApConfiguration;
@@ -10,7 +10,6 @@ use aqlib::schemas::wifi::wifi_mode::WifiMode;
 use aqlib::schemas::wifi::wifi_sta_configuration::WifiStaConfiguration;
 use aqlib::units::Second;
 use aqlib::*;
-use dioxus::logger::tracing;
 use dioxus::signals::Signal;
 use rust_i18n::t;
 use std::collections::{HashMap, HashSet};
@@ -27,11 +26,8 @@ pub async fn scan_wifi(
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Vec<String>, String> {
-    dioxus::logger::tracing::info!("scan wifi function entered");
-
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
-    // WiFi scan takes longer than default timeout
-    let aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
+    let mut aq_server = esp.get_instance();
 
     if let Err(err) = aq_server.post_wifi_scan().await {
         return create_wifi_scan_error(&err);
@@ -39,20 +35,20 @@ pub async fn scan_wifi(
 
     // Scan thread must be started on server before GET request is sent. Otherwise GET will timeout.
     tokio::time::sleep(Duration::from_secs(WIFI_SCAN_POST_GET_WAIT_TIME_SECONDS)).await;
+    // New server instance needed as wifi scan leads to TCP connection reset for old connection / instance
+    // WiFi scan takes longer than default timeout
+    aq_server = esp.get_instance_with_custom_timeout(SCAN_WIFI_TIMEOUT_SECONDS);
     match aq_server.get_wifi_scan().await {
         Ok(wifi_scan_list) => {
             let ssids: Vec<String> = wifi_scan_list
                 .iter()
                 .filter_map(|ap| ap.ssid.clone()) // Option<String> -> nur Some(...)
                 .collect();
-
-            dioxus::logger::tracing::info!("Scan successful");
-            return Ok(ssids);
+            Ok(ssids)
         }
         Err(e) => {
             eprintln!("Failed to get WiFi config.");
-            dioxus::logger::tracing::info!("Connection failed {e}");
-            return create_wifi_scan_error(&e);
+            create_wifi_scan_error(&e)
         }
     }
 }
@@ -63,14 +59,13 @@ fn create_wifi_scan_error(error: &APIError) -> Result<Vec<String>, String> {
 }
 
 pub async fn connect_wifi(
-    password: String,
+    password: Option<String>,
     ssid: String,
+    ap_ssid: String,
+    ap_password: String,
     esp_id: &str,
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<(), String> {
-    dioxus::logger::tracing::info!("connect_wifi function entered");
-    dioxus::logger::tracing::info!("WiFi SSID: {:?}", ssid);
-
     let esp_option = get_esp(&esp_id, esps_signal);
     if esp_option.is_none() {
         let error_msg = t!("EditDevice_ErrorDeviceNotFound", id = esp_id).to_string();
@@ -81,19 +76,19 @@ pub async fn connect_wifi(
     let aq_server = esp.get_instance();
 
     let ap_config = WifiApConfiguration {
-        ssid: Some("second-esp".to_string()),
+        ssid: Some(ap_ssid),
         ssid_hidden: Some(false),
         channel: None,
         secondary_channel: None,
         auth_method: Some(AuthMethod::WPAWPA2Personal),
-        password: Some("stupidpw".to_string()),
+        password: Some(ap_password),
         max_connections: Some(10),
     };
     let sta_config = WifiStaConfiguration {
-        ssid: Some(ssid.to_string()),
+        ssid: Some(ssid),
         bssid: None,
         auth_method: None,
-        password: Some(password.to_string()),
+        password,
         channel: None,
     };
     let wifi_config = WifiConfiguration {
@@ -102,16 +97,9 @@ pub async fn connect_wifi(
         sta_config: Some(sta_config),
     };
     //let wifiStaConf = WifiStaConfiguration::default().ssid(ssid);
-    dioxus::logger::tracing::info!("WiFi config: {:?}", wifi_config);
     match aq_server.post_wifi(&wifi_config).await {
-        Ok(_) => {
-            tracing::info!("Wifi Connection is Ok");
-            Ok(())
-        }
-        Err(e) => {
-            tracing::info!("Wifi Connection failed");
-            Err(format!("Connection failed: {:?}", e))
-        }
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Connection failed: {:?}", e)),
     }
 }
 

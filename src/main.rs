@@ -20,6 +20,8 @@ use dioxus::prelude::*;
 use dioxus_sdk::set_dir;
 use rust_i18n::t;
 
+pub static APP_ICON: Asset = asset!("assets/AQ_Logo.png", ImageAssetOptions::new().with_avif());
+
 static CSS: Asset = asset!("/assets/main.css");
 
 #[derive(Routable, PartialEq, Clone)]
@@ -38,8 +40,6 @@ enum Route {
             #[route("/wifi-setup/:id")]
             DeviceWifiSetupView { id: String },
             #[end_nest]
-            #[route("/loadcfg")]
-            LoadConfig,
 
             #[nest("/device-config")]
             #[route("/:esp_id")]
@@ -154,12 +154,12 @@ fn App() -> Element {
     init_global_signals();
     // Set storage available in effect to avoid signal write while component is running
     use_effect(move || {
-        dioxus::logger::tracing::info!("Inside start");
         set_storage_available();
     });
 
     rsx! {
         document::Stylesheet { href: CSS }
+        document::Link { rel: "icon", r#type: "image/x-icon", href: APP_ICON }
 
         ErrorBoundary {
             handle_error: |error: ErrorContext| {

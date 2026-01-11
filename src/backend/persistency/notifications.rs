@@ -1,10 +1,10 @@
 //! This module contains structs and functions used to persist locally edited [NotificationTargets] on the user device.
 
-use aqlib::schemas::notification::telegram_target::{SendMessageConfiguration, TelegramTarget};
 use aqlib::schemas::notification::NotificationTargets;
-use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use aqlib::schemas::notification::telegram_target::{SendMessageConfiguration, TelegramTarget};
+use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
 use dioxus::signals::Readable;
-use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use std::collections::HashMap;
 
 const MAX_RECOMMENDED_TARGET_ID: u8 = 100;
@@ -33,7 +33,9 @@ pub fn get_notification_targets_or_default(
     esp_id: &str,
     signal: &Signal<HashMap<String, NotificationTargets>>,
 ) -> NotificationTargets {
-    signal().get(esp_id).cloned().unwrap_or_default()
+    let mut config = signal().get(esp_id).cloned().unwrap_or_default();
+    sort_notification_targets_config_by_ids(&mut config);
+    config
 }
 
 /// Returns the persisted [NotificationTargets] for the given ESP id or an empty default configuration if the no notification targets were saved for this ESP yet.
@@ -42,12 +44,19 @@ pub fn get_notification_targets_or_default_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, NotificationTargets>>,
 ) -> NotificationTargets {
-    signal
+    let mut config = signal
         .peek()
         .clone()
         .get(esp_id)
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    sort_notification_targets_config_by_ids(&mut config);
+    config
+}
+
+/// Sorts the notification targets in each category by their ids to avoid showing diffs for re-ordered but unchanged elements.
+pub fn sort_notification_targets_config_by_ids(config: &mut NotificationTargets) {
+    config.telegram_targets.sort_by_key(|target| target.id);
 }
 
 /// Persist the given notification targets for the given ESP.
@@ -58,10 +67,6 @@ pub fn save_notification_targets(
 ) {
     let mut persisted_notification_targets = signal.peek().clone();
     persisted_notification_targets.insert(esp_id.to_string(), notification_targets.clone());
-    dioxus::logger::tracing::info!(
-        "{}",
-        serde_json::to_string_pretty(&persisted_notification_targets).unwrap()
-    );
     signal.set(persisted_notification_targets);
 }
 

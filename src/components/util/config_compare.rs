@@ -1,25 +1,28 @@
 //! This module contains the configuration compare view component and helper functions needed by the view.
 
+use crate::Route;
 use crate::backend::communication::configuration::get_config_devices_active;
 use crate::backend::communication::notifications::get_notification_targets_from_esp;
 use crate::backend::communication::routines::get_routines_from_esp;
 use crate::backend::persistency::device_config::{
-    get_device_config_or_default, get_device_configs_from_context,
+    get_device_config_or_default, get_device_configs_from_context, sort_device_config_by_ids,
 };
-use crate::backend::persistency::esp::{create_esp_label, get_esp, get_esps_from_context, Esp};
+use crate::backend::persistency::esp::{Esp, create_esp_label, get_esp, get_esps_from_context};
 use crate::backend::persistency::global_signals::{
-    disable_config_compare_for, get_esps_to_skip_config_compare, InfoBannerParameters,
+    InfoBannerParameters, disable_config_compare_for, get_esps_to_skip_config_compare,
 };
 use crate::backend::persistency::initialization::is_storage_loaded;
 use crate::backend::persistency::notifications::{
     get_notification_targets_from_context, get_notification_targets_or_default,
+    sort_notification_targets_config_by_ids,
 };
-use crate::backend::persistency::routine::{get_routines, get_routines_from_context};
+use crate::backend::persistency::routine::{
+    get_routines, get_routines_from_context, sort_routines_by_name,
+};
 use crate::components::error_handling::{
-    render_error, render_error_view, render_load_screen, render_loading_indicator,
+    render_error, render_load_screen, render_loading_indicator,
 };
 use crate::components::persistency::EspSelect;
-use crate::Route;
 use aqlib::schemas::devices::Devices;
 use aqlib::schemas::notification::NotificationTargets;
 use aqlib::schemas::routine::Routine;
@@ -31,6 +34,8 @@ use std::collections::HashMap;
 use std::str::FromStr;
 use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter, EnumString};
+
+const LINE_LEVEL_SPLIT: &str = "\n";
 
 /// Contains identifiers for the different types of configurations used for an ESP.
 #[derive(EnumString, EnumIter, Clone, Copy, Display)]
@@ -48,18 +53,23 @@ impl ConfigurationType {
         esps_signal: Signal<HashMap<String, Esp>>,
     ) -> Result<String, String> {
         match self {
-            ConfigurationType::Devices => get_config_devices_active(esp_id, esps_signal)
-                .await
-                .and_then(deserialize_config),
-            ConfigurationType::NotificationTargets => {
-                get_notification_targets_from_esp(&esp_id, esps_signal)
-                    .await
-                    .map_err(|err| err.to_string())
-                    .and_then(deserialize_config)
+            ConfigurationType::Devices => {
+                let mut devices = get_config_devices_active(esp_id, esps_signal).await?;
+                sort_device_config_by_ids(&mut devices);
+                deserialize_config(devices)
             }
-            ConfigurationType::Routines => get_routines_from_esp(&esp_id, esps_signal)
-                .await
-                .and_then(deserialize_config),
+            ConfigurationType::NotificationTargets => {
+                let mut config = get_notification_targets_from_esp(&esp_id, esps_signal)
+                    .await
+                    .map_err(|err| err.to_string())?;
+                sort_notification_targets_config_by_ids(&mut config);
+                deserialize_config(config)
+            }
+            ConfigurationType::Routines => {
+                let mut routines = get_routines_from_esp(&esp_id, esps_signal).await?;
+                sort_routines_by_name(&mut routines);
+                deserialize_config(routines)
+            }
         }
     }
 
@@ -74,16 +84,16 @@ impl ConfigurationType {
         match self {
             ConfigurationType::Devices => {
                 let config = get_device_config_or_default(&esp_id, &devices_signal);
-                return deserialize_config(config);
+                deserialize_config(config)
             }
             ConfigurationType::NotificationTargets => {
                 let config =
                     get_notification_targets_or_default(&esp_id, &notification_targets_signal);
-                return deserialize_config(config);
+                deserialize_config(config)
             }
             ConfigurationType::Routines => {
                 let config = get_routines(&esp_id, &routines_signal);
-                return deserialize_config(config);
+                deserialize_config(config)
             }
         }
     }
@@ -117,7 +127,9 @@ impl ConfigurationType {
     }
 }
 
-fn deserialize_config<T: Serialize + for<'a> Deserialize<'a>>(config: T) -> Result<String, String> {
+pub fn deserialize_config<T: Serialize + for<'a> Deserialize<'a>>(
+    config: T,
+) -> Result<String, String> {
     serde_json::to_string_pretty(&config)
         .map_err(|err| t!("ConfigCompare_ErrorDeserializingConfig", message = err).to_string())
 }
@@ -171,7 +183,6 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
 
         spawn(async move {
             is_loading.set(true);
-            dioxus::logger::tracing::info!("Getting config from esp");
             let esp_id = esp.unwrap().id;
             let config_on_esp = config_type
                 .unwrap()
@@ -182,9 +193,7 @@ fn render_view(esp: Option<Esp>, config_type: Option<ConfigurationType>) -> Elem
             } else if let Err(err) = config_on_esp {
                 error.set(Some(err));
             } else {
-                let new_diff =
-                    Changeset::new(&config_on_esp.unwrap(), &config_in_app.unwrap(), "\n");
-
+                let new_diff = create_text_diff(&config_on_esp.unwrap(), &config_in_app.unwrap());
                 diff.set(Some(new_diff));
                 // Do not show notification for ESPs manually compared before.
                 disable_config_compare_for(esp_id.clone(), config_type.unwrap(), skip_compare_esps);
@@ -287,6 +296,11 @@ fn ConfigTypeSelect(selected_type: Signal<Option<ConfigurationType>>) -> Element
             }
         }
     }
+}
+
+/// Creates a line level diff for the given texts
+pub fn create_text_diff(original_text: &str, edited_text: &str) -> Changeset {
+    Changeset::new(original_text, edited_text, LINE_LEVEL_SPLIT)
 }
 
 /// Returns a message stating that the config version stored on the given ESP is different from the version in the app.

@@ -18,6 +18,9 @@ To start the server manually beforehand:
 2. Run `npx playwright test`
 3. After waiting for the tests to complete, run `npx playwright show-report` to open a test report in the browser
 
+Please note that Webkit based tests currently fail if run in parallel.
+Since Chromium and Firefox based tests run without a problem, this was not prioritized as an issue yet.
+
 ### GUI mode
 Running the tests in GUI mode allows to observe each step of the test in a browser window showing the app.
 This makes it easier to find the cause of failing tests.

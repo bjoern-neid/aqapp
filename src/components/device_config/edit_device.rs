@@ -3,16 +3,16 @@
 use crate::backend::calculations::device_config::get_max_output_num;
 use crate::backend::persistency::device_config::{
     get_device_config_or_default, get_device_configs_from_context, get_existing_device_ids,
-    get_pins_occupied_by_demultiplexers,
+    get_pins_occupied_by_blocking_devices,
 };
+use crate::components::NotificationTargetsCheckboxSelect;
 use crate::components::commons::Checkbox;
 use crate::components::input_validation::{
     ValidatedNumberInput, ValidatedNumberInputParameters, ValidatedTextInput,
     ValidatedTextInputParameters,
 };
-use crate::components::NotificationTargetsCheckboxSelect;
-use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::Devices;
+use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use dioxus::prelude::*;
 use dioxus::signals::Signal;
 use rust_i18n::t;
@@ -46,7 +46,7 @@ impl PinType {
                 ]
             }
             PinType::ADC => {
-                vec![2, 4, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]
+                vec![2, 4, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 39]
             }
         }
     }
@@ -84,25 +84,54 @@ pub struct DeviceBaseAttributesInputParameters {
 }
 
 impl DeviceBaseAttributesInputParameters {
+    /// Creates a new instance without allowing to select a demultiplexer instead of a pin number
     /// * `id` The unique id of the device
     /// * `name` The name of the device
     /// * `pin_num` The GPIO pin nubmer of the device (if set)
     /// * `required_pin_type` The [PinType] required by the device
-    /// * `demultiplexer_id` The demultiplexer the device is connected to (if set)
-    /// * `demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
-    /// * `available_demultiplexers` The demultiplexers available to be used with the device
+    /// * `device_config` The current device config for the ESP
     /// * `esp_id` The id of the [Esp] the device is connected to
     pub fn new(
         id: Option<u16>,
         name: Option<String>,
         pin_num: Option<u8>,
         required_pin_type: PinType,
-        demultiplexer_id: Option<u16>,
-        demultiplexer_output_num: Option<u16>,
-        available_demultiplexers: Vec<Demultiplexer>,
+        device_config: &Devices,
         esp_id: String,
     ) -> Self {
-        let occupied_pins = get_pins_occupied_by_demultiplexers(available_demultiplexers.clone());
+        let occupied_pins = get_pins_occupied_by_blocking_devices(device_config);
+        Self {
+            id_and_name: DeviceIdAndNameInputParameters::new(id, name, esp_id),
+            pin_parameters: PinParameters::new_with_occupied_pins(
+                use_signal(|| pin_num),
+                required_pin_type,
+                occupied_pins,
+            ),
+            demultiplexer_parameters: DemultiplexerParameters::new(None, None, Vec::new(), false),
+            error: use_signal(|| None),
+        }
+    }
+
+    /// Creates a new instance which allows to select a demultiplexer instead of a pin number
+    /// * `id` The unique id of the device
+    /// * `name` The name of the device
+    /// * `pin_num` The GPIO pin nubmer of the device (if set)
+    /// * `required_pin_type` The [PinType] required by the device
+    /// * `device_config` The current device config for the ESP
+    /// * `demultiplexer_id` The demultiplexer the device is connected to (if set)
+    /// * `demultiplexer_output_num` The output number of the demultiplexer the device is connected to (if set)
+    /// * `esp_id` The id of the [Esp] the device is connected to
+    pub fn new_with_demultiplexer(
+        id: Option<u16>,
+        name: Option<String>,
+        pin_num: Option<u8>,
+        required_pin_type: PinType,
+        device_config: &Devices,
+        demultiplexer_id: Option<u16>,
+        demultiplexer_output_num: Option<u16>,
+        esp_id: String,
+    ) -> Self {
+        let occupied_pins = get_pins_occupied_by_blocking_devices(device_config);
         Self {
             id_and_name: DeviceIdAndNameInputParameters::new(id, name, esp_id),
             pin_parameters: PinParameters::new_with_occupied_pins(
@@ -113,7 +142,8 @@ impl DeviceBaseAttributesInputParameters {
             demultiplexer_parameters: DemultiplexerParameters::new(
                 demultiplexer_id,
                 demultiplexer_output_num,
-                available_demultiplexers,
+                device_config.demultiplexers.clone(),
+                true,
             ),
             error: use_signal(|| None),
         }
@@ -129,15 +159,6 @@ pub struct PinParameters {
 }
 
 impl PinParameters {
-    /// Create a new instance. All pins are available for selection in the respective [PinNumSelect].
-    pub fn new(pin_num: Option<u8>, required_pin_type: PinType) -> Self {
-        Self {
-            pin_num: use_signal(|| pin_num),
-            required_pin_type,
-            occupied_pins: Vec::new(),
-        }
-    }
-
     /// Create a new instance.The `occupied_pins` are not available for selection in the respective [PinNumSelect].
     pub fn new_with_occupied_pins(
         pin_num: Signal<Option<u8>>,
@@ -159,6 +180,7 @@ pub struct DemultiplexerParameters {
     pub output_num: Signal<Option<u16>>,
     pub available_demultiplexers: Signal<Vec<Demultiplexer>>,
     pub demultiplexer_used: Signal<bool>,
+    pub demultiplexer_allowed: bool,
 }
 
 impl DemultiplexerParameters {
@@ -166,12 +188,14 @@ impl DemultiplexerParameters {
         demultiplexer_id: Option<u16>,
         output_num: Option<u16>,
         available_demultiplexers: Vec<Demultiplexer>,
+        demultiplexer_allowed: bool,
     ) -> Self {
         Self {
             demultiplexer_id: use_signal(|| demultiplexer_id),
             output_num: use_signal(|| output_num),
             available_demultiplexers: use_signal(|| available_demultiplexers),
             demultiplexer_used: use_signal(|| demultiplexer_id.is_some()),
+            demultiplexer_allowed,
         }
     }
 }
@@ -246,7 +270,6 @@ fn get_next_allowed_device_id(
 /// A component containing inputs for base attributes of a device connected to the ESP. Contains id, name, pin number.
 #[component]
 pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters) -> Element {
-    let demultiplexer_allowed = parameters.pin_parameters.required_pin_type == PinType::Input;
     // On render verify selected demultiplexer still exists
     let parameters_signal = use_signal(|| parameters);
     use_effect(move || {
@@ -275,7 +298,7 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
         }
     });
 
-    let mut validate_demux_output_num = move || {
+    let validate_demux_output_num = move || {
         let demux_id = (parameters_signal()
             .demultiplexer_parameters
             .demultiplexer_id)();
@@ -344,7 +367,7 @@ pub fn DeviceBaseAttributesInput(parameters: DeviceBaseAttributesInputParameters
 
     rsx! {
         DeviceIdAndNameInput { parameters: parameters_signal().id_and_name }
-        if demultiplexer_allowed {
+        if parameters_signal().demultiplexer_parameters.demultiplexer_allowed {
             Checkbox {
                 checked: parameters_signal().demultiplexer_parameters.demultiplexer_used,
                 label: t!("EditEspDevice_ConnectToDemultiplexer").to_string(),
@@ -435,7 +458,6 @@ fn DemultiplexerDataInput(parameters: DemultiplexerParameters) -> Element {
                         );
                         rsx! {
                             option {
-                                key: "{demux.id}",
                                 value: "{demux.id}",
                                 initial_selected: "{initially_selected_demux_id == demux.id}",
                                 "{option_text}"
@@ -485,15 +507,15 @@ pub fn PinNumSelect(parameters: PinParameters, label: String, data_testid: Strin
                 parameters
                     .required_pin_type
                     .get_matching_pins()
-                    .iter()
+                    .into_iter()
                     .map(|pin| {
                         let pin_label = format!("GPIO {}", pin);
                         rsx! {
                             option {
                                 key: "{pin}",
                                 value: "{pin}",
-                                disabled: "{parameters.occupied_pins.contains(pin)}",
-                                initial_selected: "{initially_selected_pin == *pin}",
+                                disabled: "{parameters.occupied_pins.contains(&pin)}",
+                                initial_selected: "{initially_selected_pin == pin}",
                                 "data-testid": "option-pin-".to_owned() + &pin.to_string(),
                                 "{pin_label}"
                             }

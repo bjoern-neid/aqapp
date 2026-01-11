@@ -11,17 +11,15 @@ use crate::components::input_validation::{
 };
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{
-    extract_rgb_hex_string, get_identifiers_of_aqlight_masters, hex_to_rgb, rgb_to_hex,
-    AQLightChangeNodeAddressView, AQLightNotifyInputRegistersActionInput,
-    AQLightSetDutyActionInput, AQLightSetModeActionInput, EventInput,
-    NotificationTargetsCheckboxSelect, COLOR_CHANNEL_MAX,
+    AQLightNotifyInputRegistersActionInput, AQLightSetDutyActionInput, AQLightSetModeActionInput,
+    COLOR_CHANNEL_MAX, EventInput, NotificationTargetsCheckboxSelect, extract_rgb_hex_string,
+    get_identifiers_of_aqlight_masters, hex_to_rgb,
 };
-use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::action::Action;
-use aqlib::schemas::devices::ds18b20::DS18B20Node;
+use aqlib::schemas::action::action_type::ActionType;
 use aqlib::schemas::devices::Devices;
-use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::event::Event;
+use aqlib::schemas::event::event_type::EventType;
 use aqlib::schemas::notification::severity_level::SeverityLevel;
 use aqlib::units::Milliliter;
 use dioxus::prelude::*;
@@ -169,8 +167,6 @@ pub fn EditActionInput(
         submit_action();
     });
 
-    // Option 1: Use form tag for nested form but move it outside the outer form.
-    // Option 2: Do not use form tag for nested form. Manually validate via parameters.valid_value on click of submit button.
     rsx! {
         div {
             class: {
@@ -283,7 +279,11 @@ fn ActionTypeSelect(action_type_signal: Signal<ActionType>) -> Element {
             },
             "data-testid": "select-action-type",
             {
-                ActionTypeWrapper::iter()
+                let mut action_types_sorted: Vec<ActionTypeWrapper> = ActionTypeWrapper::iter()
+                    .collect();
+                action_types_sorted.sort_by_key(|action_type| action_type.to_string());
+                action_types_sorted
+                    .into_iter()
                     .map(|type_wrapper| {
                         let type_identifier = type_wrapper.to_string();
                         let type_label = type_wrapper.get_label();
@@ -322,19 +322,16 @@ pub fn TargetDeviceSelect(
 
     let allowed_devices = get_allowed_device_identifiers(device_type, &device_config);
     let allowed_devices_clone = allowed_devices.clone();
-    dioxus::logger::tracing::info!("{:?}", allowed_devices.clone());
 
     // Unset action target if it no longer exists
     let mut unset_invalid_target = use_effect(move || {
-        dioxus::logger::tracing::info!("Inside unset target device");
         let allowed_device_ids: Vec<u16> =
             allowed_devices_clone.iter().map(|(_, id)| *id).collect();
         let current_action_target = *selected_device_id.peek();
-        if let Some(action_target) = current_action_target {
-            if !allowed_device_ids.contains(&action_target) {
-                dioxus::logger::tracing::info!("Unset target device");
-                selected_device_id.set(None);
-            }
+        if let Some(action_target) = current_action_target
+            && !allowed_device_ids.contains(&action_target)
+        {
+            selected_device_id.set(None);
         }
     });
     // Check validity of selected target on every render since device_type can change
@@ -343,6 +340,7 @@ pub fn TargetDeviceSelect(
     rsx! {
         label { class: "input-label", {label} }
         select {
+            value: selected_device_id().unwrap_or(NO_TARGET_DEVICE_SELECTED),
             onchange: move |event| {
                 let selected_id = event.parsed::<u16>().ok();
                 match selected_id {
@@ -352,7 +350,6 @@ pub fn TargetDeviceSelect(
             },
             "data-testid": "select-target-device",
             option {
-                key: "{NO_TARGET_DEVICE_SELECTED}",
                 value: "{NO_TARGET_DEVICE_SELECTED}",
                 "data-testid": "option-no-target-device-selected",
                 {t!("EditRoutine_SelectActionTarget")}
@@ -364,7 +361,6 @@ pub fn TargetDeviceSelect(
                         let device_label = format!("{name} ({id})");
                         rsx! {
                             option {
-                                key: "{id}",
                                 value: "{id}",
                                 initial_selected: "{initially_selected_target_id == *id}",
                                 "data-testid": "option-target-device".to_owned() + &device_label,
@@ -543,14 +539,16 @@ pub fn DS18B20NodeSelect(
 
     // Unset node if the selected node no longer exists
     let nodes_clone = nodes.clone();
-    use_effect(move || {
+    let mut check_availability_of_selected_node = use_effect(move || {
         let current_node = selected_node.peek().clone();
-        if let Some(node_name) = current_node {
-            if !nodes_clone.contains(&node_name) {
-                selected_node.set(None);
-            }
+        if let Some(node_name) = current_node
+            && !nodes_clone.contains(&node_name)
+        {
+            selected_node.set(None);
         }
     });
+    // Check validity of selected node on every render since selected DS18B20 master can change
+    check_availability_of_selected_node.mark_dirty();
 
     rsx! {
         label { class: "input-label", {t!("EditRoutine_DS18B20Node")} }
@@ -564,10 +562,7 @@ pub fn DS18B20NodeSelect(
                 }
             },
             "data-testid": "select-ds18b20-node",
-            option {
-                key: "",
-                value: "",
-                "data-testid": "option-ds18b20-node-none-selected",
+            option { value: "", "data-testid": "option-ds18b20-node-none-selected",
                 {t!("EditRoutine_SelectDS18B20Node")}
             }
             {
@@ -576,7 +571,6 @@ pub fn DS18B20NodeSelect(
                     .map(|node_name| {
                         rsx! {
                             option {
-                                key: "{node_name}",
                                 value: "{node_name}",
                                 initial_selected: "{initially_selected_node == *node_name}",
                                 "data-testid": "option-ds18b20-node-".to_owned() + node_name,

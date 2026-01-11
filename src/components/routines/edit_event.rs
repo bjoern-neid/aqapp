@@ -6,6 +6,7 @@ use crate::components::input_validation::{ValidatedNumberInput, ValidatedNumberI
 use crate::components::persistency::{AquariumHintParameters, AquariumHints};
 use crate::components::{DS18B20NodeSelect, DeviceType, TargetDeviceSelect};
 use aqlib::api_error::APIError;
+use aqlib::schemas::event::Event;
 use aqlib::schemas::event::and_event::AndEvent;
 use aqlib::schemas::event::clock_event::ClockEvent;
 use aqlib::schemas::event::ds18b20_temperature_event::DS18B20TemperatureEvent;
@@ -17,7 +18,6 @@ use aqlib::schemas::event::or_event::OrEvent;
 use aqlib::schemas::event::simple_sensor_high_event::SimpleSensorHighEvent;
 use aqlib::schemas::event::simple_sensor_low_event::SimpleSensorLowEvent;
 use aqlib::schemas::event::tds_sensor_value_event::TDSSensorValueEvent;
-use aqlib::schemas::event::Event;
 use aqlib::units::{DegreesCelsius, PartsPerMillion, Second};
 use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use dioxus::prelude::*;
@@ -31,8 +31,14 @@ const DS18B20_TEMPERATURE_THRESHOLD_MAX: DegreesCelsius = 70.;
 const EVENT_TIMEOUT_MIN: Second = 1;
 const EVENT_TIMEOUT_DEFAULT: Second = 120;
 const TDS_THRESHOLD_MIN: PartsPerMillion = 0.0;
+const DEVICE_SPECIFIC_EVENTS: [EventType; 4] = [
+    EventType::DS18B20TemperatureEvent,
+    EventType::SimpleSensorHighEvent,
+    EventType::SimpleSensorLowEvent,
+    EventType::TDSSensorValueEvent,
+];
 
-/// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`] .
+/// Renders input fields  to edit the given [Action]. They are dynamically rendered based on [`Action::action_type`].
 /// * `event_to_edit` The event which shall be edited.
 /// * `valid_event_signal` [Signal] containing the edited [Event] if it is valid.
 /// * `esp_id` The id of the [Esp] on which the event will triggered.
@@ -44,7 +50,6 @@ pub fn EventInput(
     esp_id: String,
     errors_signal: Signal<Vec<String>>,
 ) -> Element {
-    dioxus::logger::tracing::info!("{:?}", event_to_edit.clone());
     // Needed for the first render of the view if the event to edit comes from the JSON editor. Is reset to default event after first render.
     let mut initial_valid_event = use_signal(|| event_to_edit.clone());
     // Necessary in order to continue editing an incomplete event from the GUI in the JSON editor.
@@ -251,7 +256,7 @@ fn create_clock_event_first_trigger(event: Event) -> Option<NaiveDateTime> {
 /// Returns a [Vec] containing all validation errors. If the event is valid, an empty [Vec] is returned.
 fn validate_event(event: &Event) -> Vec<String> {
     let mut errors: Vec<String> = Vec::new();
-    if event.event_type != EventType::ClockEvent {
+    if DEVICE_SPECIFIC_EVENTS.contains(&event.event_type) {
         if event.event_target_id.is_none() {
             errors.push(
                 t!(
@@ -415,7 +420,10 @@ fn EventTypeSelect(event_type_signal: Signal<EventType>) -> Element {
             },
             "data-testid": "select-event-type",
             {
-                EventType::iter()
+                let mut event_types_sorted: Vec<EventType> = EventType::iter().collect();
+                event_types_sorted.sort_by_key(|event_type| event_type.to_string());
+                event_types_sorted
+                    .into_iter()
                     .map(|event_type| {
                         let type_identifier = event_type.to_string();
                         let type_label = get_event_type_label(&event_type);
@@ -497,10 +505,6 @@ fn FrequencySelect(frequency: Signal<Option<Frequency>>) -> Element {
         }
     });
 
-    use_effect(move || {
-        dioxus::logger::tracing::info!("{:?}", frequency());
-    });
-
     rsx! {
         label { class: "input-label", {t!("EditEvent_FrequencyType")} }
         select {
@@ -538,7 +542,7 @@ fn get_frequency_label(frequency: &Frequency) -> String {
         Frequency::Daily => t!("EditEvent_FrequencyDaily").to_string(),
         Frequency::Monthly => t!("EditEvent_FrequencyMonthly").to_string(),
         Frequency::Yearly => t!("EditEvent_FrequencyYearly").to_string(),
-        Frequency::Custom { seconds } => t!("EditEvent_FrequencyCustom").to_string(),
+        Frequency::Custom { seconds: _seconds } => t!("EditEvent_FrequencyCustom").to_string(),
     }
 }
 
@@ -564,17 +568,14 @@ fn DateTimePicker(label: String, date_time_utc: Signal<Option<NaiveDateTime>>) -
         }
     });
 
-    use_effect(move || dioxus::logger::tracing::info!("{:?}", date_time_utc()));
-
     rsx! {
         label { class: "input-label", {label} }
         input {
             r#type: "datetime-local",
-            value: {datetime_string},
+            value: datetime_string,
             onchange: move |event| {
                 let new_datetime_string = event.value();
                 datetime_string.set(new_datetime_string.clone());
-                dioxus::logger::tracing::info!("{:?}", new_datetime_string.clone());
                 match NaiveDateTime::parse_from_str(&new_datetime_string, DATETIME_FORMAT) {
                     Ok(local_datetime) => {
                         let utc_datetime = local_datetime - timezone_offset_duration;

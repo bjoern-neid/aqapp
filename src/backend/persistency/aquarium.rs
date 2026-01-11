@@ -1,7 +1,7 @@
 //! This module contains structs and functions used to store aquarium instances on the user's device.
 
-use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
-use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
+use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -112,16 +112,6 @@ impl AquariumBuilder {
         self
     }
 
-    pub fn add_esp(&mut self, esp_id: String) -> &mut Self {
-        self.esps.insert(esp_id);
-        self
-    }
-
-    pub fn remove_esp(&mut self, esp_id: String) -> &mut Self {
-        self.esps.remove(&esp_id);
-        self
-    }
-
     pub fn build(&mut self) -> Aquarium {
         Aquarium {
             id: self.id.clone(),
@@ -156,7 +146,6 @@ fn get_aquariums_from_context() -> Signal<Aquariums> {
 /// Returns all existing [Aquarium]s.
 pub fn get_existing_aquariums() -> Aquariums {
     let aquariums = get_aquariums_from_context();
-    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&aquariums).unwrap());
     aquariums()
 }
 

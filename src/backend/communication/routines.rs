@@ -2,6 +2,7 @@
 
 use crate::backend::communication::commons::get_esp_or_error;
 use crate::backend::persistency::esp::Esp;
+use crate::backend::persistency::routine::sort_routines_by_name;
 use aqlib::schemas::routine::Routine;
 use dioxus::signals::Signal;
 use std::collections::HashMap;
@@ -13,11 +14,13 @@ pub async fn get_routines_from_esp(
     esps_signal: Signal<HashMap<String, Esp>>,
 ) -> Result<Vec<Routine>, String> {
     let mut esp = get_esp_or_error(esp_id, esps_signal).map_err(|err| err.to_string())?;
-    return esp
+    let mut routines = esp
         .get_instance()
         .get_config_routines()
         .await
-        .map_err(|err| err.to_string());
+        .map_err(|err| err.to_string())?;
+    sort_routines_by_name(&mut routines);
+    Ok(routines)
 }
 
 /// Saves the given routine configuration on the ESP with the given id.

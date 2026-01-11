@@ -1,6 +1,6 @@
 //! This module contains structs and functions used to persist locally edited [Devices] configurations on the user device.
 
-use crate::components::AQLightNodes;
+use aqlib::schemas::devices::Devices;
 use aqlib::schemas::devices::aqlight::{AQLightMaster, AQLightNode};
 use aqlib::schemas::devices::demultiplexer::Demultiplexer;
 use aqlib::schemas::devices::demultiplexer_data::DemultiplexerData;
@@ -8,11 +8,10 @@ use aqlib::schemas::devices::ds18b20::{DS18B20Master, DS18B20Node, MeasureResolu
 use aqlib::schemas::devices::simple_pump::SimplePump;
 use aqlib::schemas::devices::simple_sensor::SimpleSensor;
 use aqlib::schemas::devices::tds_sensor::{Attenuation, Calibration, Resolution, TDSSensor};
-use aqlib::schemas::devices::Devices;
 use aqlib::units::DegreesCelsius;
-use dioxus::prelude::{use_context, use_context_provider, Signal, Writable};
+use dioxus::prelude::{Signal, Writable, use_context, use_context_provider};
 use dioxus::signals::Readable;
-use dioxus_sdk::storage::{use_synced_storage, LocalStorage};
+use dioxus_sdk::storage::{LocalStorage, use_synced_storage};
 use std::collections::HashMap;
 
 /// Initializes a persistent signal containing a map from [Esp::id] to the locally edited [Devices].
@@ -38,7 +37,9 @@ pub fn get_device_config_or_default(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
 ) -> Devices {
-    signal().get(esp_id).cloned().unwrap_or_default()
+    let mut devices = signal().get(esp_id).cloned().unwrap_or_default();
+    sort_device_config_by_ids(&mut devices);
+    devices
 }
 
 /// Returns the persisted [Devices] for the given ESP id or an empty default device configuration if no config was persisted for the ESP yet.
@@ -47,7 +48,19 @@ pub fn get_device_config_or_default_without_subscribing(
     esp_id: &str,
     signal: &Signal<HashMap<String, Devices>>,
 ) -> Devices {
-    signal.peek().get(esp_id).cloned().unwrap_or_default()
+    let mut devices = signal.peek().get(esp_id).cloned().unwrap_or_default();
+    sort_device_config_by_ids(&mut devices);
+    devices
+}
+
+/// Sorts the devices in each category by their ids to avoid showing diffs for re-ordered but unchanged elements.
+pub fn sort_device_config_by_ids(device_config: &mut Devices) {
+    device_config.simple_pumps.sort_by_key(|device| device.id);
+    device_config.demultiplexers.sort_by_key(|device| device.id);
+    device_config.ds18b20.sort_by_key(|device| device.id);
+    device_config.simple_sensors.sort_by_key(|device| device.id);
+    device_config.tds_sensors.sort_by_key(|device| device.id);
+    device_config.aqlight.sort_by_key(|device| device.id);
 }
 
 /// Persist the given device config for the given ESP.
@@ -58,7 +71,6 @@ pub fn save_device_config(
 ) {
     let mut configs = signal.peek().clone();
     configs.insert(esp_id.to_string(), config.clone());
-    dioxus::logger::tracing::info!("{}", serde_json::to_string_pretty(&configs).unwrap());
     signal.set(configs);
 }
 
@@ -627,11 +639,6 @@ impl AQLightMasterBuilder {
         self
     }
 
-    pub fn nodes(&mut self, nodes: Vec<AQLightNode>) -> &mut Self {
-        self.nodes = nodes;
-        self
-    }
-
     pub fn preferred_notification_target_ids(
         &mut self,
         preferred_notification_target_ids: Vec<u8>,
@@ -708,6 +715,94 @@ pub fn get_aqlight_node(node_name: &str, aqlight_master: &AQLightMaster) -> Opti
         .cloned()
 }
 
+/// Returns all GPIO pins occupied by any device. Those pins shall not be re-used for a demultiplexer.
+/// * `device_config` The device configuration of the [ESP] currently being edited.
+/// * `ignored_device_id` Id of a device whose pins shall not be part of the result.
+pub fn get_pins_occupied_by_any_device(
+    device_config: &Devices,
+    ignored_device_id: Option<u16>,
+) -> Vec<u8> {
+    let mut occupied_pins: Vec<u8> = Vec::new();
+
+    device_config
+        .simple_pumps
+        .iter()
+        .filter(|pump| {
+            if let Some(ignored_id) = ignored_device_id {
+                pump.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .filter_map(|pump| pump.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .ds18b20
+        .iter()
+        .filter(|sensor| {
+            if let Some(ignored_id) = ignored_device_id {
+                sensor.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .simple_sensors
+        .iter()
+        .filter(|sensor| {
+            if let Some(ignored_id) = ignored_device_id {
+                sensor.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .tds_sensors
+        .iter()
+        .filter(|sensor| {
+            if let Some(ignored_id) = ignored_device_id {
+                sensor.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .map(|sensor| sensor.pin_num)
+        .for_each(|pin| occupied_pins.push(pin));
+    device_config
+        .aqlight
+        .iter()
+        .filter(|aqlight| {
+            if let Some(ignored_id) = ignored_device_id {
+                aqlight.id != ignored_id
+            } else {
+                true
+            }
+        })
+        .for_each(|aqlight| {
+            occupied_pins.push(aqlight.rx);
+            occupied_pins.push(aqlight.tx);
+            if let Some(rs_485_pin) = aqlight.rs_485 {
+                occupied_pins.push(rs_485_pin);
+            }
+        });
+    for demux in device_config.demultiplexers.iter() {
+        if let Some(ignored_id) = ignored_device_id {
+            if demux.id == ignored_id {
+                continue;
+            }
+        }
+
+        let pins_of_demux = get_pins_occupied_by_demultiplexer(demux);
+        occupied_pins.extend(pins_of_demux.iter());
+    }
+
+    occupied_pins
+}
+
 /// Struct containing information about occupied pin numbers of a [Demultiplexer] which is currently edited.
 /// * `demux_id` The id of the [Demultipelxer] which is currently being edited.
 /// * `en_pin_num` The enable pin of the [Demultipelxer].
@@ -722,74 +817,23 @@ pub struct DemultiplexerPinConfig {
     pub additional_select_pin: Signal<Option<u8>>,
 }
 
-/// Returns all GPIO pins occupied by any device or the `current_demultiplexer`. Those pins shall not be re-used for another demultiplexer.
+/// Returns all GPIO pins occupied by devices which do not allow the pins to be re-used for other devices. Those include [Demultiplexer]s and [AQLightMaster]s.
 /// * `device_config` The device configuration of the [ESP] currently being edited.
-/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
-pub fn get_pins_occupied_by_any_device(
-    device_config: &Devices,
-    current_demultiplexer: &DemultiplexerPinConfig,
-) -> Vec<u8> {
+pub fn get_pins_occupied_by_blocking_devices(device_config: &Devices) -> Vec<u8> {
     let mut occupied_pins: Vec<u8> = Vec::new();
 
     device_config
-        .simple_pumps
-        .iter()
-        .filter_map(|pump| pump.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config
-        .ds18b20
-        .iter()
-        .map(|sensor| sensor.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config
-        .simple_sensors
-        .iter()
-        .map(|sensor| sensor.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config
-        .tds_sensors
-        .iter()
-        .map(|sensor| sensor.pin_num)
-        .for_each(|pin| occupied_pins.push(pin));
-    device_config.aqlight.iter().for_each(|aqlight| {
-        occupied_pins.push(aqlight.rx);
-        occupied_pins.push(aqlight.tx);
-    });
-    for demux in device_config.demultiplexers.iter() {
-        if let Some(current_id) = current_demultiplexer.demux_id {
-            // Pins of current demultiplexer are handled below
-            if demux.id == current_id {
-                continue;
-            }
-        }
-        let pins_of_demux = get_pins_occupied_by_demultiplexer(demux);
-        occupied_pins.extend(pins_of_demux.iter());
-    }
-
-    if let Some(pin) = (current_demultiplexer.en_pin_num)() {
-        occupied_pins.push(pin)
-    }
-    if let Some(pin) = (current_demultiplexer.sig_pin_num)() {
-        occupied_pins.push(pin)
-    }
-    if let Some(pin) = (current_demultiplexer.additional_select_pin)() {
-        occupied_pins.push(pin)
-    }
-    occupied_pins.extend((current_demultiplexer.select_pins)().iter());
-
-    occupied_pins
-}
-
-/// Returns all GPIO pins occupied by any [Demultiplexer]. Those pins shall not be re-used for another device or demultiplexer.
-/// * `device_config` The device configuration of the [ESP] currently being edited.
-/// * `current_demultiplexer` The [DemultiplexerPinConfig] of the [Demultiplexer] currently being edited.
-pub fn get_pins_occupied_by_demultiplexers(demultiplexers: Vec<Demultiplexer>) -> Vec<u8> {
-    let mut occupied_pins: Vec<u8> = Vec::new();
-
-    demultiplexers
+        .demultiplexers
         .iter()
         .map(get_pins_occupied_by_demultiplexer)
         .for_each(|pins| occupied_pins.extend(pins.iter()));
+    device_config.aqlight.iter().for_each(|aqlight| {
+        occupied_pins.push(aqlight.rx);
+        occupied_pins.push(aqlight.tx);
+        if let Some(rs_485_pin) = aqlight.rs_485 {
+            occupied_pins.push(rs_485_pin);
+        }
+    });
 
     occupied_pins
 }
@@ -859,7 +903,6 @@ pub fn remove_ds18b20_node(
     node_name: String,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) -> DS18B20Master {
-    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
     let old_node_idx = ds18b20_master
         .nodes
         .iter()
@@ -884,7 +927,6 @@ pub fn remove_aqlight_node(
     node_name: String,
     signal: &mut Signal<HashMap<String, Devices>>,
 ) -> AQLightMaster {
-    dioxus::logger::tracing::info!("Remove node: {:?}", node_name);
     let old_node_idx = aqlight_master
         .nodes
         .iter()

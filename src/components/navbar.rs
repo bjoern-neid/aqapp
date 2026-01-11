@@ -1,15 +1,17 @@
 //! This module contains the navbar view component and helper functions needed by the view.
 
-use crate::backend::persistency::global_signals::{
-    get_info_banner_parameters, InfoBannerParameters,
-};
 use crate::Route;
+use crate::backend::persistency::global_signals::{
+    InfoBannerParameters, get_info_banner_parameters,
+};
 use dioxus::prelude::*;
 use rust_i18n::t;
 
 static ICON_BARS: Asset = asset!("/assets/bars-solid.svg");
 static ICON_XMARK: Asset = asset!("/assets/square-xmark.svg");
 static ICON_ARROW_FROM_SQUARE: Asset = asset!("/assets/arrow-up-right-from-square.svg");
+static ICON_BACKWARD: Asset = asset!("/assets/backward-solid.svg");
+static ICON_HOME: Asset = asset!("/assets/house-solid.svg");
 
 /*
  * When the Router component is rendered, it looks for an Outlet within it. If an Outlet is present, the current route is rendered inside it.
@@ -46,10 +48,6 @@ pub fn NavBar() -> Element {
             config_type: "default".to_string(),
         });
     };
-    let loadCfg = move |_| {
-        toggle_expand_menu();
-        router.push(Route::LoadConfig);
-    };
     let actions = move |_| {
         toggle_expand_menu();
         router.push(Route::ActionsView);
@@ -75,18 +73,27 @@ pub fn NavBar() -> Element {
 
                 h1 { class: "navbar-item", "AQapp" }
 
-                button {
-                    class: "button primary-button navbar-item",
+                img {
+                    class: "button navbar-item",
+                    src: ICON_BACKWARD,
                     onclick: move |_| {
                         if router.can_go_back() {
                             router.go_back();
                         }
                     },
                     "data-testid": "button-navbar-back",
-                    "<"
+                    title: t!("Navbar_GoBack").to_string(),
                 }
 
-                Link { class: "navbar-item", to: Route::MenuView, id: "home", "〽️" }
+                img {
+                    class: "button navbar-item",
+                    src: ICON_HOME,
+                    onclick: move |_| {
+                        router.push(Route::MenuView);
+                    },
+                    "data-testid": "button-navbar-home",
+                    title: t!("Navbar_Home").to_string(),
+                }
             }
         }
         if navbar_expanded() {
@@ -128,12 +135,11 @@ pub fn NavBar() -> Element {
                 {t!("Navbar_ConfigCompare")}
             }
             button {
-                onclick: loadCfg,
+                onclick: actions,
                 class: "button menu-button navbar-item",
-                "data-testid": "button-expand-menu-load-config",
-                {t!("Navbar_LoadConfigFile")}
+                "data-testid": "button-expand-menu-actions",
+                {t!("Navbar_Actions")}
             }
-            button { onclick: actions, class: "button menu-button navbar-item", {t!("Navbar_Actions")} }
             button {
                 onclick: aquariums,
                 class: "button menu-button navbar-item",
@@ -181,6 +187,7 @@ pub fn InfoBanner() -> Element {
                         hide_info_banner();
                     },
                     "data-testid": "button-info-banner-close",
+                    title: t!("Navbar_Close").to_string(),
                 }
             }
         }

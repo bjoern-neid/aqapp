@@ -8,17 +8,18 @@ Note that each device needs to be assigned a unique numeric id.
 While the id can be manually changed, it is recommended to use the automatically assigned id when adding a new device.
 
 ## Connecting the Device to the ESP
-Ensure to connect the device to a compatible pin or [demultiplexer](/devices/demultiplexer.md).
+Ensure to connect the device to a compatible GPIO pin or [demultiplexer](/devices/demultiplexer.md).
 When configuring a device in the app, only the compatible connection options are shown.
 
 ### Actuators
 
-Actuators can be directly connected to an Input or I/O pin of the ESP.
-They can additionally be connected to a [demultiplexer](/devices/demultiplexer.md).
+Actuators can be directly connected to a GPIO pin of the ESP.
+Some actuators can additionally be connected to a [demultiplexer](/devices/demultiplexer.md).
+Please check the documentation for the respective device type to find details on how to connect the device.
 
 ### Sensors
 
-Sensors must be connected to an I/O pin of the ESP.
+Sensors must be connected to a GPIO pin of the ESP.
 The usage of a [demultiplexer](/devices/demultiplexer.md) is not possible.
 
 ## Adding a New Device
