@@ -1,18 +1,37 @@
 [package]
-name = "a-qtest"
+name = "AQApp"
 version = "0.1.0"
 authors = ["yurii <yuriiharkavenko@gmail.com>"]
-edition = "2021"
+edition = "2024"
+rust-version = "1.90"
+build = "build.rs"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-dioxus = { version = "0.6.0", features = ["fullstack", "router"] }
+dioxus = { version = "0.6.3", features = ["fullstack", "router"] }
 aqlib = { path = "../aqlib" }
-#tokio = { version = "1", features = ["full"] }
+# Tokio only has limited support for WASM targets: https://docs.rs/tokio/latest/tokio/#wasm-support
+# When including new features, check compatibility first
+tokio = { version = "1.45.1", features = ["rt", "time"] }
+tokio_with_wasm = { version = "0.8.6", features = ["rt", "time"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+rust-i18n = "3.1.4"
+dioxus-sdk = { version = "0.6", features = ["storage"] }
+uuid = { version = "1.16.0", features = ["v4"] }
+validator = { version = "0.20", features = ["derive"] }
 once_cell = "1.18"
+num-traits = "0.2.19"
+strum = "0.27"
+strum_macros = "0.27"
+chrono = "0.4.41"
+reqwest = { version = "0.12", features = ["json"] }
+difference = "2.0.0"
+hex_color = "3.0.0"
+
+[target.'cfg(target_os = "android")'.dependencies]
+openssl = { version = "0.10.72", features = ["vendored"] }
 
 [features]
 default = ["web"]

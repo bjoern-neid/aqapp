@@ -1,0 +1,27 @@
+//! This module contains functions used to send requests to the ESP in order to run actions.
+
+use crate::backend::communication::commons::get_esp_or_error;
+use crate::backend::error_handling::UserError;
+use crate::backend::persistency::esp::Esp;
+use aqlib::schemas::action::Action;
+use dioxus::signals::Signal;
+use rust_i18n::t;
+use std::collections::HashMap;
+
+/// Attempts to run the given [Action] on the ESP with the given id.
+pub async fn run_actions(
+    esp_id: &str,
+    action: &Action,
+    esps_signal: Signal<HashMap<String, Esp>>,
+) -> Result<(), UserError> {
+    let mut esp = get_esp_or_error(esp_id, esps_signal)?;
+    let aq_server = esp.get_instance();
+
+    match aq_server.post_action_run(action).await {
+        Ok(_) => Ok(()),
+        Err(e) => Err(UserError::RequestExecutionFailedError {
+            what: t!("Actions_RunActionRequest").to_string(),
+            why: e.to_string(),
+        }),
+    }
+}
