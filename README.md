@@ -1,9 +1,12 @@
 # AQapp
 
-This is an Android application for controlling and configuring an automated aquarium. The app is written in Rust, using [Dioxus](https://dioxuslabs.com/).
+This is an application for controlling and configuring an automated aquarium. The app is written in Rust, using [Dioxus](https://dioxuslabs.com/).
+
+The app can currently be compiled for and run on Windows, Linux and WASM.
+Support for Android is planned once the Dioxus SDK storage module (see [Dioxus SDK](https://github.com/DioxusLabs/sdk)) supports persistency on Android.
 
 ## 📌 Getting Started
-A step-by-step guide on installing the necessary dependencies for a Tauri project. 
+A step-by-step guide on installing the necessary dependencies for the project. 
 
 👉 Find current information and alternative installation paths on the official website: [Dioxus Setup](https://dioxuslabs.com/learn/0.6/guide/tooling#)
 
